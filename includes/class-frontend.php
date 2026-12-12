@@ -1,0 +1,216 @@
+<?php
+/**
+ * Front end: course, lesson and quiz pages are built inside the theme's
+ * content area, so it works with classic and block themes alike.
+ *
+ * @package Ta3lim
+ */
+
+namespace Ta3lim;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Renders the learning pages.
+ */
+class Frontend {
+
+	/**
+	 * Avoids rendering twice when a theme calls the_content again.
+	 *
+	 * @var bool
+	 */
+	private static $rendering = false;
+
+	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_filter( 'the_content', array( __CLASS__, 'content' ), 20 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+	}
+
+	/**
+	 * Styles and scripts.
+	 */
+	public static function assets() {
+		wp_register_style( 'ta3lim', TA3LIM_URL . 'assets/css/front.css', array(), TA3LIM_VERSION );
+		$color = sanitize_hex_color( ta3lim_option( 'brand_color' ) );
+		if ( $color ) {
+			wp_add_inline_style( 'ta3lim', ':root{--ta3lim-brand:' . $color . ';}' );
+		}
+		wp_register_script( 'ta3lim', TA3LIM_URL . 'assets/js/front.js', array(), TA3LIM_VERSION, true );
+		wp_localize_script(
+			'ta3lim',
+			'ta3lim',
+			array(
+				'timeUp'  => __( 'Time is up. Your answers are being sent.', 'ta3lim' ),
+				'confirm' => __( 'Hand in the quiz now? You will not be able to change your answers.', 'ta3lim' ),
+				'left'    => __( 'Time left', 'ta3lim' ),
+			)
+		);
+		if ( self::is_learning_page() ) {
+			wp_enqueue_style( 'ta3lim' );
+			wp_enqueue_script( 'ta3lim' );
+		}
+	}
+
+	/**
+	 * Is this a course, lesson, quiz or a page with a Ta3lim shortcode?
+	 *
+	 * @return bool
+	 */
+	public static function is_learning_page() {
+		if ( is_singular( array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ) ) ) {
+			return true;
+		}
+		$post = get_queried_object();
+		return $post instanceof \WP_Post && ( has_shortcode( $post->post_content, 'ta3lim_courses' ) || has_shortcode( $post->post_content, 'ta3lim_dashboard' ) );
+	}
+
+	/**
+	 * Body class for themes that want to style around us.
+	 *
+	 * @param string[] $classes Classes.
+	 * @return string[]
+	 */
+	public static function body_class( $classes ) {
+		if ( self::is_learning_page() ) {
+			$classes[] = 'ta3lim-page';
+		}
+		return $classes;
+	}
+
+	/**
+	 * Replaces the content of course, lesson and quiz pages.
+	 *
+	 * @param string $content Post content.
+	 * @return string
+	 */
+	public static function content( $content ) {
+		if ( self::$rendering || is_admin() || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+		$post = get_post();
+		if ( ! $post || (int) $post->ID !== (int) get_queried_object_id() ) {
+			return $content;
+		}
+		$methods = array(
+			'ta3lim_course' => 'course',
+			'ta3lim_lesson' => 'lesson',
+			'ta3lim_quiz'   => 'quiz',
+		);
+		if ( ! isset( $methods[ $post->post_type ] ) ) {
+			return $content;
+		}
+		wp_enqueue_style( 'ta3lim' );
+		wp_enqueue_script( 'ta3lim' );
+		self::$rendering = true;
+		$html            = call_user_func( array( __CLASS__, $methods[ $post->post_type ] ), $post, $content );
+		self::$rendering = false;
+		return $html;
+	}
+
+	/**
+	 * Course page.
+	 *
+	 * @param \WP_Post $post    Course.
+	 * @param string   $content Description.
+	 * @return string
+	 */
+	public static function course( $post, $content ) {
+		$user_id = get_current_user_id();
+		$row     = $user_id ? Enrollment::get( $user_id, $post->ID ) : null;
+		$enrolled = $row && 'cancelled' !== $row->status;
+		return ta3lim_template(
+			'course',
+			array(
+				'course'      => $post,
+				'content'     => $content,
+				'user_id'     => $user_id,
+				'enrolled'    => $enrolled,
+				'enrollment'  => $row,
+				'manager'     => ta3lim_can_manage_course( $post->ID ),
+				'percent'     => $enrolled ? Progress::percent( $user_id, $post->ID ) : 0,
+				'done'        => $enrolled ? Progress::completed_items( $user_id, $post->ID ) : array(),
+				'next'        => $enrolled ? Progress::next_item( $user_id, $post->ID ) : 0,
+				'can_enroll'  => $user_id ? Enrollment::can_enroll( $user_id, $post->ID ) : true,
+				'certificate' => $user_id ? Certificate::get_for( $user_id, $post->ID ) : null,
+				'students'    => Enrollment::count_students( $post->ID ),
+			)
+		);
+	}
+
+	/**
+	 * Lesson page.
+	 *
+	 * @param \WP_Post $post    Lesson.
+	 * @param string   $content Lesson content.
+	 * @return string
+	 */
+	public static function lesson( $post, $content ) {
+		$user_id   = get_current_user_id();
+		$course_id = ta3lim_item_course( $post->ID );
+		return ta3lim_template(
+			'lesson',
+			array(
+				'lesson'    => $post,
+				'content'   => $content,
+				'course_id' => $course_id,
+				'user_id'   => $user_id,
+				'access'    => ta3lim_can_access_item( $post->ID ),
+				'locked'    => Progress::is_locked( $user_id, $post->ID ),
+				'enrolled'  => Enrollment::is_enrolled( $user_id, $course_id ),
+				'done'      => $user_id ? Progress::completed_items( $user_id, $course_id ) : array(),
+				'complete'  => $user_id && Progress::is_complete( $user_id, $post->ID ),
+				'around'    => Progress::neighbours( $post->ID ),
+			)
+		);
+	}
+
+	/**
+	 * Quiz page: intro, questions or result.
+	 *
+	 * @param \WP_Post $post    Quiz.
+	 * @param string   $content Quiz description.
+	 * @return string
+	 */
+	public static function quiz( $post, $content ) {
+		$user_id   = get_current_user_id();
+		$course_id = ta3lim_item_course( $post->ID );
+		$args      = array(
+			'quiz'      => $post,
+			'content'   => $content,
+			'course_id' => $course_id,
+			'user_id'   => $user_id,
+			'access'    => ta3lim_can_access_item( $post->ID ),
+			'locked'    => Progress::is_locked( $user_id, $post->ID ),
+			'settings'  => Quiz::settings( $post->ID ),
+			'count'     => count( Quiz::questions( $post->ID ) ),
+			'done'      => $user_id ? Progress::completed_items( $user_id, $course_id ) : array(),
+			'around'    => Progress::neighbours( $post->ID ),
+			'attempt'   => null,
+			'view'      => 'intro',
+			'attempts'  => array(),
+			'left'      => null,
+		);
+		if ( $user_id && $args['access'] ) {
+			$shown = isset( $_GET['attempt'] ) ? absint( $_GET['attempt'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$current = Quiz::in_progress( $user_id, $post->ID );
+			if ( $current ) {
+				$args['view']    = 'form';
+				$args['attempt'] = $current;
+			} elseif ( $shown ) {
+				$attempt = Quiz::get_attempt( $shown );
+				if ( $attempt && (int) $attempt->user_id === $user_id && (int) $attempt->quiz_id === (int) $post->ID ) {
+					$args['view']    = 'result';
+					$args['attempt'] = $attempt;
+				}
+			}
+			$args['attempts'] = Quiz::user_attempts( $user_id, $post->ID );
+			$args['left']     = Quiz::attempts_left( $user_id, $post->ID );
+		}
+		return ta3lim_template( 'quiz', $args );
+	}
+}

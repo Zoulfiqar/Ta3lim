@@ -1,0 +1,287 @@
+<?php
+/**
+ * Helper functions available everywhere (themes included).
+ *
+ * @package Ta3lim
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Default values of the settings.
+ *
+ * @return array
+ */
+function ta3lim_default_settings() {
+	return array(
+		'courses_page'         => 0,
+		'dashboard_page'       => 0,
+		'courses_per_page'     => 12,
+		'instructor_publish'   => 0,
+		'allow_applications'   => 1,
+		'brand_color'          => '#2563eb',
+		'certificate_org'      => '',
+		'certificate_signer'   => '',
+		'delete_on_uninstall'  => 0,
+	);
+}
+
+/**
+ * Read one setting.
+ *
+ * @param string $key     Setting name.
+ * @param mixed  $default Fallback when not set.
+ * @return mixed
+ */
+function ta3lim_option( $key, $default = null ) {
+	$settings = get_option( 'ta3lim_settings', array() );
+	$defaults = ta3lim_default_settings();
+	if ( is_array( $settings ) && array_key_exists( $key, $settings ) ) {
+		return $settings[ $key ];
+	}
+	if ( null !== $default ) {
+		return $default;
+	}
+	return isset( $defaults[ $key ] ) ? $defaults[ $key ] : null;
+}
+
+/**
+ * Render a template. A theme can override it with yourtheme/ta3lim/<name>.php.
+ *
+ * @param string $name Template name without extension.
+ * @param array  $args Variables given to the template.
+ * @return string HTML.
+ */
+function ta3lim_template( $name, $args = array() ) {
+	$name     = sanitize_file_name( $name );
+	$override = locate_template( 'ta3lim/' . $name . '.php' );
+	$file     = $override ? $override : TA3LIM_DIR . 'templates/' . $name . '.php';
+	$file     = apply_filters( 'ta3lim_template_file', $file, $name, $args );
+	if ( ! is_readable( $file ) ) {
+		return '';
+	}
+	ob_start();
+	( static function ( $ta3lim_file, $args ) {
+		include $ta3lim_file;
+	} )( $file, $args );
+	return (string) ob_get_clean();
+}
+
+/**
+ * The curriculum of a course: a list of topics, each with its items.
+ *
+ * @param int $course_id Course ID.
+ * @return array[] Topics: title, summary, items (type, id).
+ */
+function ta3lim_curriculum( $course_id ) {
+	$raw = get_post_meta( $course_id, '_ta3lim_curriculum', true );
+	$data = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+	return is_array( $data ) ? $data : array();
+}
+
+/**
+ * The lessons and quizzes of a course, in order, as post IDs.
+ *
+ * @param int  $course_id     Course ID.
+ * @param bool $published_only Leave out drafts (used for progress).
+ * @return int[]
+ */
+function ta3lim_course_items( $course_id, $published_only = true ) {
+	$ids = array();
+	foreach ( ta3lim_curriculum( $course_id ) as $topic ) {
+		if ( empty( $topic['items'] ) || ! is_array( $topic['items'] ) ) {
+			continue;
+		}
+		foreach ( $topic['items'] as $item ) {
+			$id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
+			$post = $id ? get_post( $id ) : null;
+			if ( ! $post || ! in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) ) {
+				continue;
+			}
+			if ( $published_only && 'publish' !== $post->post_status ) {
+				continue;
+			}
+			$ids[] = $id;
+		}
+	}
+	return array_values( array_unique( $ids ) );
+}
+
+/**
+ * The course a lesson or quiz belongs to.
+ *
+ * @param int $item_id Lesson or quiz ID.
+ * @return int Course ID or 0.
+ */
+function ta3lim_item_course( $item_id ) {
+	return absint( get_post_meta( $item_id, '_ta3lim_course_id', true ) );
+}
+
+/**
+ * Can this user edit (and so see everything of) the course?
+ *
+ * @param int      $course_id Course ID.
+ * @param int|null $user_id   User, current one by default.
+ * @return bool
+ */
+function ta3lim_can_manage_course( $course_id, $user_id = null ) {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	return $user_id && $course_id && user_can( $user_id, 'edit_post', $course_id );
+}
+
+/**
+ * Can this user open a lesson or a quiz?
+ *
+ * @param int      $item_id Lesson or quiz ID.
+ * @param int|null $user_id User, current one by default.
+ * @return bool
+ */
+function ta3lim_can_access_item( $item_id, $user_id = null ) {
+	$user_id   = null === $user_id ? get_current_user_id() : (int) $user_id;
+	$course_id = ta3lim_item_course( $item_id );
+	if ( ! $course_id ) {
+		return $user_id && user_can( $user_id, 'edit_post', $item_id );
+	}
+	if ( ta3lim_can_manage_course( $course_id, $user_id ) ) {
+		return true;
+	}
+	if ( 'ta3lim_lesson' === get_post_type( $item_id ) && get_post_meta( $item_id, '_ta3lim_preview', true ) ) {
+		return true;
+	}
+	return $user_id && \Ta3lim\Enrollment::is_enrolled( $user_id, $course_id );
+}
+
+/**
+ * Embed a video from a URL (YouTube, Vimeo... or a direct file).
+ *
+ * @param string $url Video URL.
+ * @return string HTML.
+ */
+function ta3lim_video_html( $url ) {
+	$url = esc_url_raw( trim( (string) $url ) );
+	if ( '' === $url ) {
+		return '';
+	}
+	if ( preg_match( '/\.(mp4|webm|ogv|m4v|mov)(\?.*)?$/i', $url ) ) {
+		$html = wp_video_shortcode( array( 'src' => $url ) );
+	} else {
+		$html = wp_oembed_get( $url );
+	}
+	if ( ! $html ) {
+		$html = '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $url ) . '</a>';
+	}
+	return '<div class="ta3lim-video">' . $html . '</div>';
+}
+
+/**
+ * Human readable duration from minutes.
+ *
+ * @param int $minutes Minutes.
+ * @return string
+ */
+function ta3lim_duration( $minutes ) {
+	$minutes = absint( $minutes );
+	if ( ! $minutes ) {
+		return '';
+	}
+	$h = intdiv( $minutes, 60 );
+	$m = $minutes % 60;
+	if ( $h && $m ) {
+		/* translators: 1: hours, 2: minutes */
+		return sprintf( __( '%1$d h %2$d min', 'ta3lim' ), $h, $m );
+	}
+	if ( $h ) {
+		/* translators: %d: hours */
+		return sprintf( __( '%d h', 'ta3lim' ), $h );
+	}
+	/* translators: %d: minutes */
+	return sprintf( __( '%d min', 'ta3lim' ), $m );
+}
+
+/**
+ * Course levels.
+ *
+ * @return string[]
+ */
+function ta3lim_levels() {
+	return array(
+		'all'          => __( 'All levels', 'ta3lim' ),
+		'beginner'     => __( 'Beginner', 'ta3lim' ),
+		'intermediate' => __( 'Intermediate', 'ta3lim' ),
+		'expert'       => __( 'Expert', 'ta3lim' ),
+	);
+}
+
+/**
+ * URL of the front-end dashboard, optionally on a tab.
+ *
+ * @param string $tab Tab slug.
+ * @return string
+ */
+function ta3lim_dashboard_url( $tab = '' ) {
+	$page = (int) ta3lim_option( 'dashboard_page' );
+	$url  = $page ? get_permalink( $page ) : home_url( '/' );
+	return $tab ? add_query_arg( 'tab', $tab, $url ) : $url;
+}
+
+/**
+ * URL of a form handler (admin-post.php) action.
+ *
+ * @return string
+ */
+function ta3lim_action_url() {
+	return admin_url( 'admin-post.php' );
+}
+
+/**
+ * Hidden fields every front-end form needs.
+ *
+ * @param string $action Action name.
+ * @return string HTML.
+ */
+function ta3lim_form_fields( $action ) {
+	return '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">'
+		. wp_nonce_field( $action, '_ta3lim_nonce', true, false );
+}
+
+/**
+ * A date stored in UTC, shown in the site's timezone and format.
+ *
+ * @param string $gmt MySQL datetime in UTC.
+ * @return string
+ */
+function ta3lim_date( $gmt ) {
+	if ( ! $gmt ) {
+		return '';
+	}
+	return get_date_from_gmt( $gmt, get_option( 'date_format' ) );
+}
+
+/**
+ * Show a one-time notice after a redirect (?ta3lim_msg=...).
+ *
+ * @return string HTML.
+ */
+function ta3lim_flash() {
+	$code = isset( $_GET['ta3lim_msg'] ) ? sanitize_key( wp_unslash( $_GET['ta3lim_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( '' === $code ) {
+		return '';
+	}
+	$messages = array(
+		'enrolled'      => array( 'success', __( 'You are enrolled. Happy learning!', 'ta3lim' ) ),
+		'completed'     => array( 'success', __( 'Lesson completed.', 'ta3lim' ) ),
+		'course_done'   => array( 'success', __( 'Congratulations, you have completed this course!', 'ta3lim' ) ),
+		'applied'       => array( 'success', __( 'Your application has been sent. An administrator will review it.', 'ta3lim' ) ),
+		'locked'        => array( 'error', __( 'Finish the previous steps first.', 'ta3lim' ) ),
+		'no_access'     => array( 'error', __( 'You need to enroll in this course first.', 'ta3lim' ) ),
+		'full'          => array( 'error', __( 'This course is full.', 'ta3lim' ) ),
+		'closed'        => array( 'error', __( 'Enrollment is closed for this course.', 'ta3lim' ) ),
+		'prerequisites' => array( 'error', __( 'Complete the required courses first.', 'ta3lim' ) ),
+		'no_attempts'   => array( 'error', __( 'You have no attempts left for this quiz.', 'ta3lim' ) ),
+		'error'         => array( 'error', __( 'Something went wrong. Please try again.', 'ta3lim' ) ),
+	);
+	if ( ! isset( $messages[ $code ] ) ) {
+		return '';
+	}
+	return '<div class="ta3lim-notice ta3lim-notice--' . esc_attr( $messages[ $code ][0] ) . '" role="status">' . esc_html( $messages[ $code ][1] ) . '</div>';
+}

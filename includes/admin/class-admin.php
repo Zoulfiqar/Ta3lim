@@ -1,0 +1,307 @@
+<?php
+/**
+ * Admin menu, assets and list columns.
+ *
+ * @package Ta3lim
+ */
+
+namespace Ta3lim\Admin;
+
+use Ta3lim\Enrollment;
+use Ta3lim\Quiz;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Admin glue.
+ */
+class Admin {
+
+	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 9 );
+		add_action( 'admin_menu', array( __CLASS__, 'submenus' ), 20 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_filter( 'parent_file', array( __CLASS__, 'parent_file' ) );
+		add_filter( 'manage_ta3lim_course_posts_columns', array( __CLASS__, 'course_columns' ) );
+		add_action( 'manage_ta3lim_course_posts_custom_column', array( __CLASS__, 'course_column' ), 10, 2 );
+		add_filter( 'manage_ta3lim_lesson_posts_columns', array( __CLASS__, 'item_columns' ) );
+		add_filter( 'manage_ta3lim_quiz_posts_columns', array( __CLASS__, 'item_columns' ) );
+		add_action( 'manage_ta3lim_lesson_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
+		add_action( 'manage_ta3lim_quiz_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
+		add_action( 'pre_get_posts', array( __CLASS__, 'own_content_only' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( TA3LIM_FILE ), array( __CLASS__, 'plugin_links' ) );
+	}
+
+	/**
+	 * Top-level menu (the post types add themselves under it).
+	 */
+	public static function menu() {
+		add_menu_page( 'Ta3lim', 'Ta3lim', 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ), 'dashicons-welcome-learn-more', 26 );
+		add_submenu_page( 'ta3lim', __( 'Overview', 'ta3lim' ), __( 'Overview', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ) );
+	}
+
+	/**
+	 * Pages after the post types.
+	 */
+	public static function submenus() {
+		add_submenu_page( 'ta3lim', __( 'Course categories', 'ta3lim' ), __( 'Categories', 'ta3lim' ), 'manage_ta3lim', 'edit-tags.php?taxonomy=ta3lim_course_cat&post_type=ta3lim_course' );
+		add_submenu_page( 'ta3lim', __( 'Students', 'ta3lim' ), __( 'Students', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-students', array( 'Ta3lim\\Admin\\Pages', 'students' ) );
+		$pending = Quiz::query( array( 'status' => 'pending', 'quiz_ids' => self::my_ids( 'ta3lim_quiz' ), 'limit' => 100 ) );
+		$bubble  = $pending ? ' <span class="awaiting-mod">' . count( $pending ) . '</span>' : '';
+		add_submenu_page( 'ta3lim', __( 'Quiz attempts', 'ta3lim' ), __( 'Quiz attempts', 'ta3lim' ) . $bubble, 'edit_ta3lim_courses', 'ta3lim-attempts', array( 'Ta3lim\\Admin\\Pages', 'attempts' ) );
+		add_submenu_page( 'ta3lim', __( 'Instructors', 'ta3lim' ), __( 'Instructors', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-instructors', array( 'Ta3lim\\Admin\\Pages', 'instructors' ) );
+		add_submenu_page( 'ta3lim', __( 'Settings', 'ta3lim' ), __( 'Settings', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-settings', array( 'Ta3lim\\Admin\\Settings', 'page' ) );
+	}
+
+	/**
+	 * Keeps the Ta3lim menu open on the category screens.
+	 *
+	 * @param string $file Parent file.
+	 * @return string
+	 */
+	public static function parent_file( $file ) {
+		$screen = get_current_screen();
+		if ( $screen && in_array( $screen->taxonomy, array( 'ta3lim_course_cat', 'ta3lim_course_tag' ), true ) ) {
+			return 'ta3lim';
+		}
+		return $file;
+	}
+
+	/**
+	 * IDs of the posts the current user may manage (null = all of them).
+	 *
+	 * @param string $post_type Post type.
+	 * @return int[]|null
+	 */
+	public static function my_ids( $post_type ) {
+		if ( current_user_can( 'edit_others_ta3lim_courses' ) ) {
+			return null;
+		}
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => $post_type,
+					'post_status'    => 'any',
+					'author'         => get_current_user_id(),
+					'fields'         => 'ids',
+					'posts_per_page' => -1,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Instructors only see their own courses, lessons and quizzes in the lists.
+	 *
+	 * @param \WP_Query $query Query.
+	 */
+	public static function own_content_only( $query ) {
+		if ( ! is_admin() || ! $query->is_main_query() || current_user_can( 'edit_others_ta3lim_courses' ) ) {
+			return;
+		}
+		$type = $query->get( 'post_type' );
+		if ( in_array( $type, array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ), true ) ) {
+			$query->set( 'author', get_current_user_id() );
+		}
+	}
+
+	/**
+	 * Scripts and styles of our screens.
+	 *
+	 * @param string $hook Screen hook.
+	 */
+	public static function assets( $hook ) {
+		$screen = get_current_screen();
+		$ours   = $screen && ( in_array( $screen->post_type, array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ), true ) || false !== strpos( $hook, 'ta3lim' ) );
+		if ( ! $ours ) {
+			return;
+		}
+		wp_enqueue_style( 'ta3lim-admin', TA3LIM_URL . 'assets/css/admin.css', array(), TA3LIM_VERSION );
+
+		if ( 'post' !== $screen->base ) {
+			return;
+		}
+		if ( 'ta3lim_course' === $screen->post_type ) {
+			wp_enqueue_script( 'ta3lim-builder', TA3LIM_URL . 'assets/js/builder.js', array(), TA3LIM_VERSION, true );
+			wp_localize_script(
+				'ta3lim-builder',
+				'ta3limBuilder',
+				array(
+					'rest'  => esc_url_raw( rest_url( 'ta3lim/v1/items' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+					'i18n'  => array(
+						'topic'        => __( 'Topic', 'ta3lim' ),
+						'newTopic'     => __( 'New topic', 'ta3lim' ),
+						'topicTitle'   => __( 'Topic title', 'ta3lim' ),
+						'summary'      => __( 'Short summary (optional)', 'ta3lim' ),
+						'addLesson'    => __( 'Add a lesson', 'ta3lim' ),
+						'addQuiz'      => __( 'Add a quiz', 'ta3lim' ),
+						'lessonTitle'  => __( 'Title of the new lesson:', 'ta3lim' ),
+						'quizTitle'    => __( 'Title of the new quiz:', 'ta3lim' ),
+						'lesson'       => __( 'Lesson', 'ta3lim' ),
+						'quiz'         => __( 'Quiz', 'ta3lim' ),
+						'edit'         => __( 'Edit', 'ta3lim' ),
+						'remove'       => __( 'Remove from the course', 'ta3lim' ),
+						'removeTopic'  => __( 'Delete this topic', 'ta3lim' ),
+						'confirmTopic' => __( 'Delete this topic? Its lessons and quizzes stay in the site, outside the course.', 'ta3lim' ),
+						'up'           => __( 'Move up', 'ta3lim' ),
+						'down'         => __( 'Move down', 'ta3lim' ),
+						'draft'        => __( 'Draft', 'ta3lim' ),
+						'empty'        => __( 'Drop lessons and quizzes here, or add new ones.', 'ta3lim' ),
+						'loose'        => __( 'Linked to this course but not in the curriculum:', 'ta3lim' ),
+						'add'          => __( 'Add', 'ta3lim' ),
+						'error'        => __( 'It could not be created. Save the course first, then try again.', 'ta3lim' ),
+					),
+				)
+			);
+		}
+		if ( 'ta3lim_quiz' === $screen->post_type ) {
+			wp_enqueue_script( 'ta3lim-quiz-editor', TA3LIM_URL . 'assets/js/quiz-editor.js', array(), TA3LIM_VERSION, true );
+			wp_localize_script(
+				'ta3lim-quiz-editor',
+				'ta3limQuiz',
+				array(
+					'types' => Quiz::type_labels(),
+					'i18n'  => array(
+						'question'    => __( 'Question', 'ta3lim' ),
+						'text'        => __( 'Question text', 'ta3lim' ),
+						'points'      => __( 'Points', 'ta3lim' ),
+						'type'        => __( 'Type', 'ta3lim' ),
+						'answers'     => __( 'Answers (tick the right ones)', 'ta3lim' ),
+						'answer'      => __( 'Answer', 'ta3lim' ),
+						'addAnswer'   => __( 'Add an answer', 'ta3lim' ),
+						'accepted'    => __( 'Accepted answers, one per line (case and accents are ignored)', 'ta3lim' ),
+						'openHelp'    => __( 'The student writes freely. You grade it in Ta3lim > Quiz attempts.', 'ta3lim' ),
+						'trueRight'   => __( 'The right answer is True', 'ta3lim' ),
+						'falseRight'  => __( 'The right answer is False', 'ta3lim' ),
+						'explanation' => __( 'Explanation shown after the quiz (optional)', 'ta3lim' ),
+						'add'         => __( 'Add a question', 'ta3lim' ),
+						'remove'      => __( 'Delete', 'ta3lim' ),
+						'confirm'     => __( 'Delete this question?', 'ta3lim' ),
+						'duplicate'   => __( 'Duplicate', 'ta3lim' ),
+						'up'          => __( 'Move up', 'ta3lim' ),
+						'down'        => __( 'Move down', 'ta3lim' ),
+						'none'        => __( 'No questions yet. Add the first one.', 'ta3lim' ),
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Course list columns.
+	 *
+	 * @param string[] $columns Columns.
+	 * @return string[]
+	 */
+	public static function course_columns( $columns ) {
+		$new = array();
+		foreach ( $columns as $key => $label ) {
+			$new[ $key ] = $label;
+			if ( 'title' === $key ) {
+				$new['ta3lim_steps']    = __( 'Steps', 'ta3lim' );
+				$new['ta3lim_students'] = __( 'Students', 'ta3lim' );
+			}
+		}
+		return $new;
+	}
+
+	/**
+	 * Course list cells.
+	 *
+	 * @param string $column  Column.
+	 * @param int    $post_id Course.
+	 */
+	public static function course_column( $column, $post_id ) {
+		if ( 'ta3lim_steps' === $column ) {
+			echo (int) count( ta3lim_course_items( $post_id, false ) );
+		} elseif ( 'ta3lim_students' === $column ) {
+			$n = Enrollment::count_students( $post_id );
+			printf( '<a href="%s">%d</a>', esc_url( admin_url( 'admin.php?page=ta3lim-students&course=' . $post_id ) ), (int) $n );
+		}
+	}
+
+	/**
+	 * Lesson and quiz list columns.
+	 *
+	 * @param string[] $columns Columns.
+	 * @return string[]
+	 */
+	public static function item_columns( $columns ) {
+		$new = array();
+		foreach ( $columns as $key => $label ) {
+			$new[ $key ] = $label;
+			if ( 'title' === $key ) {
+				$new['ta3lim_course'] = __( 'Course', 'ta3lim' );
+			}
+		}
+		return $new;
+	}
+
+	/**
+	 * Lesson and quiz list cells.
+	 *
+	 * @param string $column  Column.
+	 * @param int    $post_id Item.
+	 */
+	public static function item_column( $column, $post_id ) {
+		if ( 'ta3lim_course' !== $column ) {
+			return;
+		}
+		$course = ta3lim_item_course( $post_id );
+		if ( $course && get_post( $course ) ) {
+			printf( '<a href="%s">%s</a>', esc_url( (string) get_edit_post_link( $course ) ), esc_html( get_the_title( $course ) ) );
+		} else {
+			echo '<span aria-hidden="true">—</span>';
+		}
+	}
+
+	/**
+	 * "Settings" link on the plugins screen.
+	 *
+	 * @param string[] $links Links.
+	 * @return string[]
+	 */
+	public static function plugin_links( $links ) {
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=ta3lim-settings' ) ) . '">' . esc_html__( 'Settings', 'ta3lim' ) . '</a>' );
+		return $links;
+	}
+
+	/**
+	 * Courses the current user can attach lessons and quizzes to.
+	 *
+	 * @return \WP_Post[]
+	 */
+	public static function editable_courses() {
+		$args = array(
+			'post_type'      => 'ta3lim_course',
+			'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+			'posts_per_page' => 500,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		);
+		if ( ! current_user_can( 'edit_others_ta3lim_courses' ) ) {
+			$args['author'] = get_current_user_id();
+		}
+		return get_posts( $args );
+	}
+
+	/**
+	 * A <select> of courses.
+	 *
+	 * @param string $name     Field name.
+	 * @param int    $selected Selected course.
+	 */
+	public static function course_select( $name, $selected ) {
+		echo '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" class="widefat">';
+		echo '<option value="0">' . esc_html__( '— No course —', 'ta3lim' ) . '</option>';
+		foreach ( self::editable_courses() as $course ) {
+			printf( '<option value="%d" %s>%s</option>', (int) $course->ID, selected( (int) $selected, (int) $course->ID, false ), esc_html( get_the_title( $course ) ) );
+		}
+		echo '</select>';
+	}
+}

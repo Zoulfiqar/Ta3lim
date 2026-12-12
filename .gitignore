@@ -1,0 +1,6 @@
+build/
+node_modules/
+.playground/
+*.zip
+.DS_Store
+Thumbs.db

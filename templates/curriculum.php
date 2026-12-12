@@ -1,0 +1,105 @@
+<?php
+/**
+ * Curriculum list: topics with their lessons and quizzes.
+ *
+ * Override: yourtheme/ta3lim/curriculum.php
+ *
+ * @package Ta3lim
+ * @var array $args course_id, done (int[]), current (int), open (bool).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$ta3lim_course_id = (int) $args['course_id'];
+$ta3lim_done      = isset( $args['done'] ) ? (array) $args['done'] : array();
+$ta3lim_current   = isset( $args['current'] ) ? (int) $args['current'] : 0;
+$ta3lim_user      = get_current_user_id();
+$ta3lim_manager   = ta3lim_can_manage_course( $ta3lim_course_id );
+$ta3lim_enrolled  = Ta3lim\Enrollment::is_enrolled( $ta3lim_user, $ta3lim_course_id );
+$ta3lim_visible   = ta3lim_course_items( $ta3lim_course_id, ! $ta3lim_manager );
+$ta3lim_seq       = get_post_meta( $ta3lim_course_id, '_ta3lim_sequential', true ) && ! $ta3lim_manager;
+$ta3lim_blocked   = false;
+$ta3lim_topics    = ta3lim_curriculum( $ta3lim_course_id );
+
+if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
+	echo '<p class="ta3lim-muted">' . esc_html__( 'The curriculum is being prepared.', 'ta3lim' ) . '</p>';
+	return;
+}
+?>
+<div class="ta3lim-curriculum">
+	<?php
+	foreach ( $ta3lim_topics as $ta3lim_topic ) :
+		$ta3lim_items = array();
+		foreach ( (array) ( isset( $ta3lim_topic['items'] ) ? $ta3lim_topic['items'] : array() ) as $ta3lim_item ) {
+			$ta3lim_id = isset( $ta3lim_item['id'] ) ? (int) $ta3lim_item['id'] : 0;
+			if ( in_array( $ta3lim_id, $ta3lim_visible, true ) ) {
+				$ta3lim_items[] = $ta3lim_id;
+			}
+		}
+		if ( ! $ta3lim_items ) {
+			continue;
+		}
+		$ta3lim_has_current = in_array( $ta3lim_current, $ta3lim_items, true );
+		?>
+		<details class="ta3lim-topic" <?php echo ( ! empty( $args['open'] ) || $ta3lim_has_current ) ? 'open' : ''; ?>>
+			<summary>
+				<span class="ta3lim-topic__title"><?php echo esc_html( isset( $ta3lim_topic['title'] ) ? $ta3lim_topic['title'] : '' ); ?></span>
+				<span class="ta3lim-topic__count">
+					<?php
+					/* translators: %d: number of steps */
+					echo esc_html( sprintf( _n( '%d step', '%d steps', count( $ta3lim_items ), 'ta3lim' ), count( $ta3lim_items ) ) );
+					?>
+				</span>
+			</summary>
+			<?php if ( ! empty( $ta3lim_topic['summary'] ) ) : ?>
+				<p class="ta3lim-topic__summary"><?php echo esc_html( $ta3lim_topic['summary'] ); ?></p>
+			<?php endif; ?>
+			<ol class="ta3lim-items">
+				<?php
+				foreach ( $ta3lim_items as $ta3lim_id ) :
+					$ta3lim_is_quiz  = 'ta3lim_quiz' === get_post_type( $ta3lim_id );
+					$ta3lim_is_done  = in_array( $ta3lim_id, $ta3lim_done, true );
+					$ta3lim_preview  = ! $ta3lim_is_quiz && get_post_meta( $ta3lim_id, '_ta3lim_preview', true );
+					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview );
+					$ta3lim_classes  = array( 'ta3lim-item', $ta3lim_is_quiz ? 'is-quiz' : 'is-lesson' );
+					if ( $ta3lim_is_done ) {
+						$ta3lim_classes[] = 'is-done';
+					}
+					if ( $ta3lim_current === $ta3lim_id ) {
+						$ta3lim_classes[] = 'is-current';
+					}
+					if ( ! $ta3lim_is_open ) {
+						$ta3lim_classes[] = 'is-locked';
+					}
+					$ta3lim_minutes = $ta3lim_is_quiz ? Ta3lim\Quiz::settings( $ta3lim_id )['time_limit'] : get_post_meta( $ta3lim_id, '_ta3lim_duration', true );
+					?>
+					<li class="<?php echo esc_attr( implode( ' ', $ta3lim_classes ) ); ?>">
+						<span class="ta3lim-item__icon" aria-hidden="true"></span>
+						<?php if ( $ta3lim_is_open ) : ?>
+							<a href="<?php echo esc_url( get_permalink( $ta3lim_id ) ); ?>" <?php echo $ta3lim_current === $ta3lim_id ? 'aria-current="page"' : ''; ?>><?php echo esc_html( get_the_title( $ta3lim_id ) ); ?></a>
+						<?php else : ?>
+							<span><?php echo esc_html( get_the_title( $ta3lim_id ) ); ?></span>
+						<?php endif; ?>
+						<span class="ta3lim-item__meta">
+							<?php if ( $ta3lim_is_quiz ) : ?>
+								<span class="ta3lim-tag"><?php esc_html_e( 'Quiz', 'ta3lim' ); ?></span>
+							<?php endif; ?>
+							<?php if ( $ta3lim_preview && ! $ta3lim_enrolled && ! $ta3lim_manager ) : ?>
+								<span class="ta3lim-tag ta3lim-tag--accent"><?php esc_html_e( 'Free preview', 'ta3lim' ); ?></span>
+							<?php endif; ?>
+							<?php echo esc_html( ta3lim_duration( $ta3lim_minutes ) ); ?>
+						</span>
+						<?php if ( $ta3lim_is_done ) : ?>
+							<span class="screen-reader-text"><?php esc_html_e( 'Completed', 'ta3lim' ); ?></span>
+						<?php endif; ?>
+					</li>
+					<?php
+					if ( $ta3lim_seq && ! $ta3lim_is_done ) {
+						$ta3lim_blocked = true;
+					}
+				endforeach;
+				?>
+			</ol>
+		</details>
+	<?php endforeach; ?>
+</div>

@@ -1,0 +1,9 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"landingPage": "/wp-admin/admin.php?page=ta3lim",
+	"login": true,
+	"steps": [
+		{ "step": "activatePlugin", "pluginPath": "ta3lim/ta3lim.php" },
+		{ "step": "setSiteOptions", "options": { "users_can_register": 1, "permalink_structure": "/%postname%/" } }
+	]
+}

@@ -1,0 +1,338 @@
+<?php
+/**
+ * Course editing: curriculum builder, course details, lesson settings.
+ *
+ * @package Ta3lim
+ */
+
+namespace Ta3lim\Admin;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Meta boxes of courses and lessons.
+ */
+class Course_Builder {
+
+	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_action( 'add_meta_boxes', array( __CLASS__, 'boxes' ) );
+		add_action( 'save_post_ta3lim_course', array( __CLASS__, 'save_course' ), 10, 2 );
+		add_action( 'save_post_ta3lim_lesson', array( __CLASS__, 'save_lesson' ), 10, 2 );
+	}
+
+	/**
+	 * Registers the boxes.
+	 */
+	public static function boxes() {
+		add_meta_box( 'ta3lim-curriculum', __( 'Curriculum', 'ta3lim' ), array( __CLASS__, 'curriculum_box' ), 'ta3lim_course', 'normal', 'high' );
+		add_meta_box( 'ta3lim-details', __( 'Course details', 'ta3lim' ), array( __CLASS__, 'details_box' ), 'ta3lim_course', 'normal', 'default' );
+		add_meta_box( 'ta3lim-lesson', __( 'Lesson settings', 'ta3lim' ), array( __CLASS__, 'lesson_box' ), 'ta3lim_lesson', 'side', 'high' );
+	}
+
+	/**
+	 * Can the current user save this post?
+	 *
+	 * @param int    $post_id Post.
+	 * @param string $nonce   Nonce field and action.
+	 * @return bool
+	 */
+	private static function can_save( $post_id, $nonce ) {
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) ) {
+			return false;
+		}
+		if ( ! isset( $_POST[ $nonce ] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $nonce ] ) ), $nonce ) ) {
+			return false;
+		}
+		return current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
+	 * Information about every item a course may show in the builder.
+	 *
+	 * @param int $course_id Course.
+	 * @return array[] id => title, type, status, edit.
+	 */
+	private static function items_info( $course_id ) {
+		$ids = ta3lim_course_items( $course_id, false );
+		$linked = get_posts(
+			array(
+				'post_type'      => array( 'ta3lim_lesson', 'ta3lim_quiz' ),
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page' => 500,
+				'fields'         => 'ids',
+				'meta_key'       => '_ta3lim_course_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => $course_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		$info = array();
+		foreach ( array_unique( array_merge( $ids, array_map( 'intval', $linked ) ) ) as $id ) {
+			$info[ $id ] = array(
+				'title'  => get_the_title( $id ),
+				'type'   => 'ta3lim_quiz' === get_post_type( $id ) ? 'quiz' : 'lesson',
+				'status' => get_post_status( $id ),
+				'edit'   => (string) get_edit_post_link( $id, 'raw' ),
+			);
+		}
+		return $info;
+	}
+
+	/**
+	 * Curriculum builder (filled by assets/js/builder.js).
+	 *
+	 * @param \WP_Post $post Course.
+	 */
+	public static function curriculum_box( $post ) {
+		wp_nonce_field( 'ta3lim_course', 'ta3lim_course' );
+		$topics = ta3lim_curriculum( $post->ID );
+		$clean  = array();
+		foreach ( $topics as $topic ) {
+			$items = array();
+			foreach ( (array) ( isset( $topic['items'] ) ? $topic['items'] : array() ) as $item ) {
+				if ( ! empty( $item['id'] ) && get_post( (int) $item['id'] ) ) {
+					$items[] = array( 'id' => (int) $item['id'] );
+				}
+			}
+			$clean[] = array(
+				'title'   => isset( $topic['title'] ) ? $topic['title'] : '',
+				'summary' => isset( $topic['summary'] ) ? $topic['summary'] : '',
+				'items'   => $items,
+			);
+		}
+		if ( ! $clean ) {
+			$clean[] = array( 'title' => __( 'Introduction', 'ta3lim' ), 'summary' => '', 'items' => array() );
+		}
+		?>
+		<div id="ta3lim-builder" data-course="<?php echo (int) $post->ID; ?>" data-items="<?php echo esc_attr( wp_json_encode( (object) self::items_info( $post->ID ) ) ); ?>"></div>
+		<input type="hidden" name="ta3lim_curriculum" id="ta3lim-curriculum-data" value="<?php echo esc_attr( wp_json_encode( $clean ) ); ?>">
+		<p>
+			<button type="button" class="button" id="ta3lim-add-topic"><?php esc_html_e( 'Add a topic', 'ta3lim' ); ?></button>
+		</p>
+		<noscript><p><?php esc_html_e( 'The curriculum builder needs JavaScript.', 'ta3lim' ); ?></p></noscript>
+		<?php
+	}
+
+	/**
+	 * Course details.
+	 *
+	 * @param \WP_Post $post Course.
+	 */
+	public static function details_box( $post ) {
+		$id      = $post->ID;
+		$level   = get_post_meta( $id, '_ta3lim_level', true );
+		$prereq  = array_map( 'intval', (array) get_post_meta( $id, '_ta3lim_prerequisites', true ) );
+		$courses = get_posts(
+			array(
+				'post_type'      => 'ta3lim_course',
+				'post_status'    => 'publish',
+				'posts_per_page' => 500,
+				'exclude'        => array( $id ),
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		);
+		?>
+		<div class="ta3lim-fields">
+			<p>
+				<label for="ta3lim_level"><?php esc_html_e( 'Level', 'ta3lim' ); ?></label>
+				<select name="ta3lim_level" id="ta3lim_level">
+					<?php foreach ( ta3lim_levels() as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $level, $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+			<p>
+				<label for="ta3lim_duration"><?php esc_html_e( 'Total duration (minutes)', 'ta3lim' ); ?></label>
+				<input type="number" min="0" step="1" name="ta3lim_duration" id="ta3lim_duration" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_duration', true ) ); ?>">
+			</p>
+			<p>
+				<label for="ta3lim_access"><?php esc_html_e( 'Enrollment', 'ta3lim' ); ?></label>
+				<select name="ta3lim_access" id="ta3lim_access">
+					<option value="open"><?php esc_html_e( 'Open: anyone with an account can enroll', 'ta3lim' ); ?></option>
+					<option value="closed" <?php selected( get_post_meta( $id, '_ta3lim_access', true ), 'closed' ); ?>><?php esc_html_e( 'Closed: only you enroll students', 'ta3lim' ); ?></option>
+				</select>
+			</p>
+			<p>
+				<label for="ta3lim_max_students"><?php esc_html_e( 'Maximum students (0 = no limit)', 'ta3lim' ); ?></label>
+				<input type="number" min="0" step="1" name="ta3lim_max_students" id="ta3lim_max_students" value="<?php echo esc_attr( (int) get_post_meta( $id, '_ta3lim_max_students', true ) ); ?>">
+			</p>
+			<p class="ta3lim-fields__wide">
+				<label for="ta3lim_video"><?php esc_html_e( 'Intro video (YouTube, Vimeo or file URL)', 'ta3lim' ); ?></label>
+				<input type="url" class="widefat" name="ta3lim_video" id="ta3lim_video" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_video', true ) ); ?>">
+			</p>
+			<p class="ta3lim-fields__wide">
+				<label for="ta3lim_outcomes"><?php esc_html_e( 'What students will learn (one per line)', 'ta3lim' ); ?></label>
+				<textarea class="widefat" rows="4" name="ta3lim_outcomes" id="ta3lim_outcomes"><?php echo esc_textarea( get_post_meta( $id, '_ta3lim_outcomes', true ) ); ?></textarea>
+			</p>
+			<p class="ta3lim-fields__wide">
+				<label for="ta3lim_requirements"><?php esc_html_e( 'Requirements (one per line)', 'ta3lim' ); ?></label>
+				<textarea class="widefat" rows="3" name="ta3lim_requirements" id="ta3lim_requirements"><?php echo esc_textarea( get_post_meta( $id, '_ta3lim_requirements', true ) ); ?></textarea>
+			</p>
+			<?php if ( $courses ) : ?>
+				<p class="ta3lim-fields__wide">
+					<label for="ta3lim_prerequisites"><?php esc_html_e( 'Courses to complete first', 'ta3lim' ); ?></label>
+					<select multiple size="4" class="widefat" name="ta3lim_prerequisites[]" id="ta3lim_prerequisites">
+						<?php foreach ( $courses as $course ) : ?>
+							<option value="<?php echo (int) $course->ID; ?>" <?php selected( in_array( (int) $course->ID, $prereq, true ) ); ?>><?php echo esc_html( get_the_title( $course ) ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+			<?php endif; ?>
+			<p class="ta3lim-fields__wide">
+				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
+				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Saves the course.
+	 *
+	 * @param int      $post_id Course.
+	 * @param \WP_Post $post    Course.
+	 */
+	public static function save_course( $post_id, $post ) {
+		unset( $post );
+		if ( ! self::can_save( $post_id, 'ta3lim_course' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in can_save().
+		$raw    = isset( $_POST['ta3lim_curriculum'] ) ? json_decode( wp_unslash( $_POST['ta3lim_curriculum'] ), true ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$topics = array();
+		foreach ( is_array( $raw ) ? array_slice( $raw, 0, 100 ) : array() as $topic ) {
+			if ( ! is_array( $topic ) ) {
+				continue;
+			}
+			$items = array();
+			foreach ( isset( $topic['items'] ) && is_array( $topic['items'] ) ? $topic['items'] : array() as $item ) {
+				$id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
+				$type = $id ? get_post_type( $id ) : '';
+				if ( ! in_array( $type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) || ! current_user_can( 'edit_post', $id ) ) {
+					continue;
+				}
+				$items[] = array( 'type' => 'ta3lim_quiz' === $type ? 'quiz' : 'lesson', 'id' => $id );
+				update_post_meta( $id, '_ta3lim_course_id', $post_id );
+			}
+			$topics[] = array(
+				'title'   => isset( $topic['title'] ) ? sanitize_text_field( $topic['title'] ) : '',
+				'summary' => isset( $topic['summary'] ) ? sanitize_textarea_field( $topic['summary'] ) : '',
+				'items'   => $items,
+			);
+		}
+		update_post_meta( $post_id, '_ta3lim_curriculum', wp_slash( $topics ) );
+
+		$level = isset( $_POST['ta3lim_level'] ) ? sanitize_key( $_POST['ta3lim_level'] ) : 'all';
+		update_post_meta( $post_id, '_ta3lim_level', array_key_exists( $level, ta3lim_levels() ) ? $level : 'all' );
+		update_post_meta( $post_id, '_ta3lim_duration', isset( $_POST['ta3lim_duration'] ) ? absint( $_POST['ta3lim_duration'] ) : 0 );
+		update_post_meta( $post_id, '_ta3lim_access', isset( $_POST['ta3lim_access'] ) && 'closed' === $_POST['ta3lim_access'] ? 'closed' : 'open' );
+		update_post_meta( $post_id, '_ta3lim_max_students', isset( $_POST['ta3lim_max_students'] ) ? absint( $_POST['ta3lim_max_students'] ) : 0 );
+		update_post_meta( $post_id, '_ta3lim_video', isset( $_POST['ta3lim_video'] ) ? esc_url_raw( wp_unslash( $_POST['ta3lim_video'] ) ) : '' );
+		update_post_meta( $post_id, '_ta3lim_outcomes', isset( $_POST['ta3lim_outcomes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ta3lim_outcomes'] ) ) : '' );
+		update_post_meta( $post_id, '_ta3lim_requirements', isset( $_POST['ta3lim_requirements'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ta3lim_requirements'] ) ) : '' );
+		$prereq = isset( $_POST['ta3lim_prerequisites'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_prerequisites'] ) ) : array();
+		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
+		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
+		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );
+		// phpcs:enable
+
+		// Lessons and quizzes of a live course go live with it (they are only reachable through it).
+		if ( 'publish' === get_post_status( $post_id ) ) {
+			foreach ( ta3lim_course_items( $post_id, false ) as $item_id ) {
+				if ( 'draft' === get_post_status( $item_id ) ) {
+					wp_update_post( array( 'ID' => $item_id, 'post_status' => 'publish' ) );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Lesson settings.
+	 *
+	 * @param \WP_Post $post Lesson.
+	 */
+	public static function lesson_box( $post ) {
+		wp_nonce_field( 'ta3lim_lesson', 'ta3lim_lesson' );
+		$course = ta3lim_item_course( $post->ID );
+		?>
+		<p>
+			<label for="ta3lim_course_id"><strong><?php esc_html_e( 'Course', 'ta3lim' ); ?></strong></label>
+			<?php Admin::course_select( 'ta3lim_course_id', $course ); ?>
+		</p>
+		<?php if ( $course ) : ?>
+			<p><a href="<?php echo esc_url( (string) get_edit_post_link( $course ) ); ?>"><?php esc_html_e( 'Open the curriculum', 'ta3lim' ); ?></a></p>
+		<?php endif; ?>
+		<p>
+			<label for="ta3lim_video"><strong><?php esc_html_e( 'Video URL', 'ta3lim' ); ?></strong></label>
+			<input type="url" class="widefat" name="ta3lim_video" id="ta3lim_video" value="<?php echo esc_attr( get_post_meta( $post->ID, '_ta3lim_video', true ) ); ?>" placeholder="https://www.youtube.com/watch?v=…">
+		</p>
+		<p>
+			<label for="ta3lim_duration"><strong><?php esc_html_e( 'Duration (minutes)', 'ta3lim' ); ?></strong></label>
+			<input type="number" min="0" class="small-text" name="ta3lim_duration" id="ta3lim_duration" value="<?php echo esc_attr( get_post_meta( $post->ID, '_ta3lim_duration', true ) ); ?>">
+		</p>
+		<p>
+			<label><input type="checkbox" name="ta3lim_preview" value="1" <?php checked( (bool) get_post_meta( $post->ID, '_ta3lim_preview', true ) ); ?>> <?php esc_html_e( 'Free preview: visitors can watch it without enrolling', 'ta3lim' ); ?></label>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Saves the lesson settings.
+	 *
+	 * @param int      $post_id Lesson.
+	 * @param \WP_Post $post    Lesson.
+	 */
+	public static function save_lesson( $post_id, $post ) {
+		unset( $post );
+		if ( ! self::can_save( $post_id, 'ta3lim_lesson' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in can_save().
+		self::save_course_link( $post_id );
+		update_post_meta( $post_id, '_ta3lim_video', isset( $_POST['ta3lim_video'] ) ? esc_url_raw( wp_unslash( $_POST['ta3lim_video'] ) ) : '' );
+		update_post_meta( $post_id, '_ta3lim_duration', isset( $_POST['ta3lim_duration'] ) ? absint( $_POST['ta3lim_duration'] ) : 0 );
+		update_post_meta( $post_id, '_ta3lim_preview', empty( $_POST['ta3lim_preview'] ) ? '' : '1' );
+		// phpcs:enable
+	}
+
+	/**
+	 * Saves the course a lesson or quiz belongs to (only a course the user can edit).
+	 *
+	 * @param int $post_id Lesson or quiz.
+	 */
+	public static function save_course_link( $post_id ) {
+		$course = isset( $_POST['ta3lim_course_id'] ) ? absint( $_POST['ta3lim_course_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( $course && ( 'ta3lim_course' !== get_post_type( $course ) || ! current_user_can( 'edit_post', $course ) ) ) {
+			return;
+		}
+		$old = ta3lim_item_course( $post_id );
+		if ( $old && $old !== $course ) {
+			self::remove_from_curriculum( $old, $post_id );
+		}
+		update_post_meta( $post_id, '_ta3lim_course_id', $course );
+	}
+
+	/**
+	 * Takes an item out of a course's curriculum.
+	 *
+	 * @param int $course_id Course.
+	 * @param int $item_id   Item.
+	 */
+	private static function remove_from_curriculum( $course_id, $item_id ) {
+		$topics = ta3lim_curriculum( $course_id );
+		foreach ( $topics as &$topic ) {
+			$topic['items'] = array_values(
+				array_filter(
+					isset( $topic['items'] ) ? (array) $topic['items'] : array(),
+					static function ( $item ) use ( $item_id ) {
+						return (int) $item['id'] !== (int) $item_id;
+					}
+				)
+			);
+		}
+		unset( $topic );
+		update_post_meta( $course_id, '_ta3lim_curriculum', wp_slash( $topics ) );
+	}
+}

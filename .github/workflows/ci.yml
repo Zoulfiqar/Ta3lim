@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP syntax
+        run: |
+          php --version
+          find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Translations
+        run: node tools/i18n.js
+
+      - name: JavaScript syntax
+        run: for f in assets/js/*.js tools/*.js; do node --check "$f"; done
+
+      - name: Build the plugin zip
+        run: |
+          mkdir -p build/ta3lim
+          cp -r ta3lim.php uninstall.php readme.txt includes templates assets languages build/ta3lim/
+          cd build && zip -qr ta3lim.zip ta3lim
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ta3lim
+          path: build/ta3lim.zip
