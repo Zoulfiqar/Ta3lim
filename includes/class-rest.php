@@ -10,7 +10,7 @@ namespace Ta3lim;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Route ta3lim/v1/items: creates a lesson or quiz inside a course.
+ * Route ta3lim/v1/items: creates a lesson, quiz or assignment inside a course.
  */
 class Rest {
 
@@ -36,7 +36,7 @@ class Rest {
 				},
 				'args'                => array(
 					'course_id' => array( 'required' => true, 'type' => 'integer' ),
-					'type'      => array( 'required' => true, 'type' => 'string', 'enum' => array( 'lesson', 'quiz' ) ),
+					'type'      => array( 'required' => true, 'type' => 'string', 'enum' => array( 'lesson', 'quiz', 'assignment' ) ),
 					'title'     => array( 'required' => true, 'type' => 'string' ),
 				),
 			)
@@ -44,14 +44,14 @@ class Rest {
 	}
 
 	/**
-	 * Creates the lesson or quiz and links it to the course.
+	 * Creates the step and links it to the course.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function create_item( $request ) {
 		$course_id = absint( $request['course_id'] );
-		$type      = 'quiz' === $request['type'] ? 'ta3lim_quiz' : 'ta3lim_lesson';
+		$type      = 'ta3lim_' . ( in_array( $request['type'], array( 'quiz', 'assignment' ), true ) ? $request['type'] : 'lesson' );
 		$title     = sanitize_text_field( $request['title'] );
 		if ( '' === $title ) {
 			return new \WP_Error( 'ta3lim_title', __( 'A title is required.', 'ta3lim' ), array( 'status' => 400 ) );
@@ -73,7 +73,7 @@ class Rest {
 		return rest_ensure_response(
 			array(
 				'id'     => $id,
-				'type'   => 'ta3lim_quiz' === $type ? 'quiz' : 'lesson',
+				'type'   => substr( $type, 7 ),
 				'title'  => $title,
 				'status' => get_post_status( $id ),
 				'edit'   => get_edit_post_link( $id, 'raw' ),

@@ -17,9 +17,14 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 - **Des cours en chapitres.** On glisse et on dépose les leçons et les quiz dans le programme, et on les crée sans quitter la page.
 - **Des leçons** avec une vidéo (YouTube, Vimeo ou un fichier), une durée, et un aperçu gratuit quand on le veut.
 - **Des quiz** : choix unique, choix multiple, vrai ou faux, réponse courte (les majuscules et les accents ne comptent pas), réponse libre corrigée à la main. On peut aussi régler un temps limite, un nombre d'essais et une note de réussite, et mélanger les questions.
-- **La progression** de chaque élève. On peut imposer l'ordre des étapes et demander qu'un cours soit terminé avant d'en ouvrir un autre.
-- **Un espace élève** : ses cours, ses notes de quiz, ses certificats.
-- **Des formateurs** qui gèrent leurs propres cours, leurs élèves et leurs corrections. Un élève peut demander à enseigner, et l'administrateur accepte ou refuse.
+- **Des devoirs** : l'élève rend un texte et des fichiers avant une date limite, le formateur note et commente, et un devoir réussi fait avancer le cours.
+- **La progression** de chaque élève. On peut imposer l'ordre des étapes, ouvrir les leçons peu à peu (quelques jours après l'inscription, ou à une date), et demander qu'un cours soit terminé avant d'en ouvrir un autre.
+- **Des fichiers à télécharger** sous chaque leçon.
+- **La vie de la classe** : des avis notés sur chaque cours, des questions et réponses, des annonces envoyées aux élèves, une liste d'envies pour les cours qu'on garde pour plus tard.
+- **Un espace élève** : ses cours, ses notes, un calendrier des leçons qui s'ouvrent et des devoirs à rendre, les annonces, les notifications et ses certificats. Il peut aussi effacer sa progression et recommencer un cours.
+- **Des formateurs** qui gèrent leurs propres cours, leurs élèves et leurs corrections, seuls ou à plusieurs sur un même cours. Un carnet de notes et des rapports leur montrent où en est la classe. Un élève peut demander à enseigner, et l'administrateur accepte ou refuse.
+- **Des e-mails** à chaque moment qui compte, que l'on coupe un par un dans les réglages.
+- **Des quiz qui voyagent** : on les exporte en fichier et on les importe dans un autre cours ou un autre site.
 - **Des certificats** à imprimer ou à enregistrer en PDF, avec un code que chacun peut vérifier.
 - Elle marche avec les thèmes classiques comme avec les thèmes en blocs. Chaque gabarit se remplace en le copiant dans `votre-theme/ta3lim/`.
 
@@ -35,9 +40,9 @@ Les mises à jour arrivent ensuite comme pour toute extension : quand une nouvel
 
 ## Venir de Tutor LMS
 
-Si votre site tourne sous Tutor LMS, le menu *Ta3lim > Importer* apparaît. Il recopie vos cours, leurs chapitres, leçons et quiz, puis vos élèves avec leur progression, leurs résultats et leurs certificats, dont les codes restent valables. Tutor n'est jamais modifié : on peut relancer l'import autant de fois qu'on veut, les copies se mettent à jour sans se doubler.
+Si votre site tourne sous Tutor LMS, le menu *Ta3lim > Importer* apparaît. Il recopie vos cours, leurs chapitres, leçons, quiz et devoirs, leurs fichiers, leurs formateurs et l'ouverture progressive, puis vos élèves avec leur progression, leurs résultats, leurs devoirs rendus et leurs certificats, dont les codes restent valables. Les avis, les questions et réponses, les annonces et les listes d'envies suivent aussi. Tutor n'est jamais modifié : on peut relancer l'import autant de fois qu'on veut, les copies se mettent à jour sans se doubler.
 
-Quelques morceaux ne passent pas encore : les devoirs, les leçons en direct, la vente des cours, et certains types de questions (associer, remettre dans l'ordre, images), qui deviennent des questions ouvertes corrigées à la main. Le compte-rendu de l'import les nomme un par un. Faites une sauvegarde avant le premier import.
+Quelques morceaux ne passent pas encore : les leçons en direct, la vente des cours, et certains types de questions (associer, remettre dans l'ordre, images), qui deviennent des questions ouvertes corrigées à la main. Le compte-rendu de l'import les nomme un par un. Faites une sauvegarde avant le premier import.
 
 ## Codes courts
 
@@ -46,7 +51,7 @@ Quelques morceaux ne passent pas encore : les devoirs, les leçons en direct, la
 
 ## Pour les développeurs
 
-Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued` et `ta3lim_instructor_approved`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs` et `ta3lim_template_file`.
+Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued`, `ta3lim_instructor_approved`, `ta3lim_quiz_reviewed` et `ta3lim_course_reset`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs`, `ta3lim_template_file`, `ta3lim_item_locked` (pour fermer une étape selon vos propres règles) et `ta3lim_assignment_mimes` (les fichiers acceptés pour les devoirs).
 
 Pour vérifier les traductions : `node tools/i18n.js`.
 

@@ -10,19 +10,27 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$ta3lim_course  = $args['course'];
-$ta3lim_id      = (int) $ta3lim_course->ID;
-$ta3lim_items   = ta3lim_course_items( $ta3lim_id );
-$ta3lim_quizzes = count( array_filter( $ta3lim_items, static function ( $id ) {
-	return 'ta3lim_quiz' === get_post_type( $id );
-} ) );
-$ta3lim_lessons  = count( $ta3lim_items ) - $ta3lim_quizzes;
+$ta3lim_course = $args['course'];
+$ta3lim_id     = (int) $ta3lim_course->ID;
+$ta3lim_items  = ta3lim_course_items( $ta3lim_id );
+$ta3lim_count  = array(
+	'lesson'     => 0,
+	'quiz'       => 0,
+	'assignment' => 0,
+);
+foreach ( $ta3lim_items as $ta3lim_item ) {
+	$ta3lim_kind = ta3lim_item_kind( $ta3lim_item );
+	if ( isset( $ta3lim_count[ $ta3lim_kind ] ) ) {
+		++$ta3lim_count[ $ta3lim_kind ];
+	}
+}
 $ta3lim_level    = get_post_meta( $ta3lim_id, '_ta3lim_level', true );
 $ta3lim_levels   = ta3lim_levels();
 $ta3lim_duration = ta3lim_duration( get_post_meta( $ta3lim_id, '_ta3lim_duration', true ) );
 $ta3lim_outcomes = array_filter( array_map( 'trim', explode( "\n", (string) get_post_meta( $ta3lim_id, '_ta3lim_outcomes', true ) ) ) );
 $ta3lim_require  = array_filter( array_map( 'trim', explode( "\n", (string) get_post_meta( $ta3lim_id, '_ta3lim_requirements', true ) ) ) );
 $ta3lim_video    = get_post_meta( $ta3lim_id, '_ta3lim_video', true );
+$ta3lim_teachers = ta3lim_course_instructors( $ta3lim_id );
 $ta3lim_author   = (int) $ta3lim_course->post_author;
 $ta3lim_reasons  = array(
 	'closed'        => __( 'Enrollment is closed for this course.', 'ta3lim' ),
@@ -30,35 +38,53 @@ $ta3lim_reasons  = array(
 	'prerequisites' => __( 'Complete the required courses first.', 'ta3lim' ),
 	'error'         => __( 'This course is not open yet.', 'ta3lim' ),
 );
-$ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3lim_id, '_ta3lim_prerequisites', true ) ) );
+$ta3lim_prereq   = array_filter( array_map( 'absint', (array) get_post_meta( $ta3lim_id, '_ta3lim_prerequisites', true ) ) );
+$ta3lim_reviews  = ta3lim_option( 'reviews' ) && ta3lim_show( 'reviews' );
+$ta3lim_rating   = $ta3lim_reviews ? Ta3lim\Reviews::stats( $ta3lim_id ) : null;
+$ta3lim_news     = $args['enrolled'] || $args['manager'] ? Ta3lim\Announcements::for_courses( array( $ta3lim_id ), 5 ) : array();
 ?>
 <div class="ta3lim ta3lim-course">
 	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 	<ul class="ta3lim-facts">
-		<li><?php echo get_avatar( $ta3lim_author, 28 ); ?> <?php echo esc_html( get_the_author_meta( 'display_name', $ta3lim_author ) ); ?></li>
-		<?php if ( $ta3lim_level && isset( $ta3lim_levels[ $ta3lim_level ] ) ) : ?>
+		<?php if ( ta3lim_show( 'author' ) ) : ?>
+			<li><?php echo get_avatar( $ta3lim_author, 28 ); ?> <?php echo esc_html( implode( ', ', array_map( static function ( $u ) { return get_the_author_meta( 'display_name', $u ); }, $ta3lim_teachers ) ) ); ?></li>
+		<?php endif; ?>
+		<?php if ( $ta3lim_rating && $ta3lim_rating['count'] ) : ?>
+			<li><a href="#ta3lim-reviews"><?php echo Ta3lim\Reviews::stars( $ta3lim_rating['avg'], $ta3lim_rating['count'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a></li>
+		<?php endif; ?>
+		<?php if ( ta3lim_show( 'level' ) && $ta3lim_level && isset( $ta3lim_levels[ $ta3lim_level ] ) ) : ?>
 			<li><?php echo esc_html( $ta3lim_levels[ $ta3lim_level ] ); ?></li>
 		<?php endif; ?>
-		<?php if ( $ta3lim_duration ) : ?>
+		<?php if ( ta3lim_show( 'duration' ) && $ta3lim_duration ) : ?>
 			<li><?php echo esc_html( $ta3lim_duration ); ?></li>
 		<?php endif; ?>
 		<li>
 			<?php
-			/* translators: %d: number of lessons */
-			echo esc_html( sprintf( _n( '%d lesson', '%d lessons', $ta3lim_lessons, 'ta3lim' ), $ta3lim_lessons ) );
-			if ( $ta3lim_quizzes ) {
-				/* translators: %d: number of quizzes */
-				echo ' · ' . esc_html( sprintf( _n( '%d quiz', '%d quizzes', $ta3lim_quizzes, 'ta3lim' ), $ta3lim_quizzes ) );
+			$ta3lim_parts = array();
+			if ( $ta3lim_count['lesson'] ) {
+				/* translators: %d: number of lessons */
+				$ta3lim_parts[] = sprintf( _n( '%d lesson', '%d lessons', $ta3lim_count['lesson'], 'ta3lim' ), $ta3lim_count['lesson'] );
 			}
+			if ( $ta3lim_count['quiz'] ) {
+				/* translators: %d: number of quizzes */
+				$ta3lim_parts[] = sprintf( _n( '%d quiz', '%d quizzes', $ta3lim_count['quiz'], 'ta3lim' ), $ta3lim_count['quiz'] );
+			}
+			if ( $ta3lim_count['assignment'] ) {
+				/* translators: %d: number of assignments */
+				$ta3lim_parts[] = sprintf( _n( '%d assignment', '%d assignments', $ta3lim_count['assignment'], 'ta3lim' ), $ta3lim_count['assignment'] );
+			}
+			echo esc_html( $ta3lim_parts ? implode( ', ', $ta3lim_parts ) : __( 'No lessons yet', 'ta3lim' ) );
 			?>
 		</li>
-		<li>
-			<?php
-			/* translators: %d: number of students */
-			echo esc_html( sprintf( _n( '%d student', '%d students', $args['students'], 'ta3lim' ), $args['students'] ) );
-			?>
-		</li>
+		<?php if ( ta3lim_show( 'students' ) ) : ?>
+			<li>
+				<?php
+				/* translators: %d: number of students */
+				echo esc_html( sprintf( _n( '%d student', '%d students', $args['students'], 'ta3lim' ), $args['students'] ) );
+				?>
+			</li>
+		<?php endif; ?>
 	</ul>
 
 	<div class="ta3lim-course__layout">
@@ -69,9 +95,22 @@ $ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3l
 			}
 			?>
 
+			<?php if ( $ta3lim_news ) : ?>
+				<section class="ta3lim-box ta3lim-news">
+					<h2><?php esc_html_e( 'Announcements', 'ta3lim' ); ?></h2>
+					<?php foreach ( $ta3lim_news as $ta3lim_post ) : ?>
+						<article class="ta3lim-announcement">
+							<h3><?php echo esc_html( get_the_title( $ta3lim_post ) ); ?></h3>
+							<p class="ta3lim-muted"><?php echo esc_html( get_the_date( '', $ta3lim_post ) ); ?></p>
+							<?php echo wp_kses_post( wpautop( $ta3lim_post->post_content ) ); ?>
+						</article>
+					<?php endforeach; ?>
+				</section>
+			<?php endif; ?>
+
 			<div class="ta3lim-course__description"><?php echo $args['content']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the post content. ?></div>
 
-			<?php if ( $ta3lim_outcomes ) : ?>
+			<?php if ( ta3lim_show( 'outcomes' ) && $ta3lim_outcomes ) : ?>
 				<section class="ta3lim-box">
 					<h2><?php esc_html_e( 'What you will learn', 'ta3lim' ); ?></h2>
 					<ul class="ta3lim-checklist">
@@ -82,13 +121,15 @@ $ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3l
 				</section>
 			<?php endif; ?>
 
-			<?php if ( $ta3lim_require || $ta3lim_prereq ) : ?>
+			<?php if ( ( ta3lim_show( 'requirements' ) && $ta3lim_require ) || $ta3lim_prereq ) : ?>
 				<section>
 					<h2><?php esc_html_e( 'Requirements', 'ta3lim' ); ?></h2>
 					<ul>
-						<?php foreach ( $ta3lim_require as $ta3lim_line ) : ?>
-							<li><?php echo esc_html( $ta3lim_line ); ?></li>
-						<?php endforeach; ?>
+						<?php if ( ta3lim_show( 'requirements' ) ) : ?>
+							<?php foreach ( $ta3lim_require as $ta3lim_line ) : ?>
+								<li><?php echo esc_html( $ta3lim_line ); ?></li>
+							<?php endforeach; ?>
+						<?php endif; ?>
 						<?php foreach ( $ta3lim_prereq as $ta3lim_req ) : ?>
 							<li>
 								<?php esc_html_e( 'Complete the course', 'ta3lim' ); ?>
@@ -113,16 +154,27 @@ $ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3l
 				?>
 			</section>
 
-			<section class="ta3lim-instructor">
-				<h2><?php esc_html_e( 'Your instructor', 'ta3lim' ); ?></h2>
-				<div class="ta3lim-instructor__card">
-					<?php echo get_avatar( $ta3lim_author, 72 ); ?>
-					<div>
-						<strong><?php echo esc_html( get_the_author_meta( 'display_name', $ta3lim_author ) ); ?></strong>
-						<p><?php echo esc_html( get_the_author_meta( 'description', $ta3lim_author ) ); ?></p>
-					</div>
-				</div>
-			</section>
+			<?php if ( ta3lim_show( 'instructor' ) ) : ?>
+				<section class="ta3lim-instructor">
+					<h2><?php echo esc_html( _n( 'Your instructor', 'Your instructors', count( $ta3lim_teachers ), 'ta3lim' ) ); ?></h2>
+					<?php foreach ( $ta3lim_teachers as $ta3lim_teacher ) : ?>
+						<div class="ta3lim-instructor__card">
+							<?php echo get_avatar( $ta3lim_teacher, 72 ); ?>
+							<div>
+								<strong><?php echo esc_html( get_the_author_meta( 'display_name', $ta3lim_teacher ) ); ?></strong>
+								<p><?php echo esc_html( get_the_author_meta( 'description', $ta3lim_teacher ) ); ?></p>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</section>
+			<?php endif; ?>
+
+			<?php
+			if ( $ta3lim_reviews ) {
+				echo ta3lim_template( 'reviews', array( 'course_id' => $ta3lim_id, 'stats' => $ta3lim_rating ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+			echo ta3lim_template( 'discussion', array( 'post_id' => $ta3lim_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			?>
 		</div>
 
 		<aside class="ta3lim-course__side">
@@ -156,6 +208,17 @@ $ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3l
 							</a>
 						<?php endif; ?>
 					<?php endif; ?>
+					<?php if ( ta3lim_option( 'course_reset' ) && $args['done'] ) : ?>
+						<details class="ta3lim-reset">
+							<summary><?php esc_html_e( 'Start over', 'ta3lim' ); ?></summary>
+							<p class="ta3lim-muted"><?php esc_html_e( 'Your progress is cleared. Your grades and your certificate stay.', 'ta3lim' ); ?></p>
+							<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+								<?php echo ta3lim_form_fields( 'ta3lim_course_reset' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<input type="hidden" name="course_id" value="<?php echo (int) $ta3lim_id; ?>">
+								<button type="submit" class="ta3lim-button ta3lim-button--ghost ta3lim-button--small"><?php esc_html_e( 'Clear my progress', 'ta3lim' ); ?></button>
+							</form>
+						</details>
+					<?php endif; ?>
 				<?php elseif ( $args['manager'] ) : ?>
 					<p class="ta3lim-muted"><?php esc_html_e( 'You manage this course.', 'ta3lim' ); ?></p>
 					<a class="ta3lim-button" href="<?php echo esc_url( get_edit_post_link( $ta3lim_id ) ); ?>"><?php esc_html_e( 'Edit course', 'ta3lim' ); ?></a>
@@ -179,17 +242,25 @@ $ta3lim_prereq = array_filter( array_map( 'absint', (array) get_post_meta( $ta3l
 					</form>
 				<?php endif; ?>
 
+				<?php
+				if ( $args['user_id'] && ! $args['enrolled'] && ! $args['manager'] ) {
+					echo Ta3lim\Wishlist::button( $ta3lim_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				}
+				?>
+
 				<ul class="ta3lim-enroll__facts">
 					<?php if ( '0' !== get_post_meta( $ta3lim_id, '_ta3lim_certificate', true ) ) : ?>
 						<li><?php esc_html_e( 'Certificate of completion', 'ta3lim' ); ?></li>
 					<?php endif; ?>
-					<li><?php esc_html_e( 'Learn at your own pace', 'ta3lim' ); ?></li>
-					<li>
-						<?php
-						/* translators: %s: date */
-						echo esc_html( sprintf( __( 'Updated %s', 'ta3lim' ), get_the_modified_date( '', $ta3lim_course ) ) );
-						?>
-					</li>
+					<li><?php echo Ta3lim\Drip::mode( $ta3lim_id ) ? esc_html__( 'Lessons open step by step', 'ta3lim' ) : esc_html__( 'Learn at your own pace', 'ta3lim' ); ?></li>
+					<?php if ( ta3lim_show( 'updated' ) ) : ?>
+						<li>
+							<?php
+							/* translators: %s: date */
+							echo esc_html( sprintf( __( 'Updated %s', 'ta3lim' ), get_the_modified_date( '', $ta3lim_course ) ) );
+							?>
+						</li>
+					<?php endif; ?>
 				</ul>
 			</div>
 		</aside>

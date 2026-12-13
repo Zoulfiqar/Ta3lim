@@ -31,6 +31,8 @@ class Admin {
 		add_filter( 'manage_ta3lim_quiz_posts_columns', array( __CLASS__, 'item_columns' ) );
 		add_action( 'manage_ta3lim_lesson_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
 		add_action( 'manage_ta3lim_quiz_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
+		add_filter( 'manage_ta3lim_assignment_posts_columns', array( __CLASS__, 'item_columns' ) );
+		add_action( 'manage_ta3lim_assignment_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
 		add_action( 'pre_get_posts', array( __CLASS__, 'own_content_only' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TA3LIM_FILE ), array( __CLASS__, 'plugin_links' ) );
 	}
@@ -52,6 +54,13 @@ class Admin {
 		$pending = Quiz::query( array( 'status' => 'pending', 'quiz_ids' => self::my_ids( 'ta3lim_quiz' ), 'limit' => 100 ) );
 		$bubble  = $pending ? ' <span class="awaiting-mod">' . count( $pending ) . '</span>' : '';
 		add_submenu_page( 'ta3lim', __( 'Quiz attempts', 'ta3lim' ), __( 'Quiz attempts', 'ta3lim' ) . $bubble, 'edit_ta3lim_courses', 'ta3lim-attempts', array( 'Ta3lim\\Admin\\Pages', 'attempts' ) );
+		$mine    = self::my_ids( 'ta3lim_assignment' );
+		$waiting = null === $mine || $mine ? \Ta3lim\Assignments::query( array( 'status' => 'submitted', 'assignment_ids' => null === $mine ? null : $mine, 'limit' => 100 ) ) : array();
+		$bubble  = $waiting ? ' <span class="awaiting-mod">' . count( $waiting ) . '</span>' : '';
+		add_submenu_page( 'ta3lim', __( 'Handed-in assignments', 'ta3lim' ), __( 'Handed-in assignments', 'ta3lim' ) . $bubble, 'edit_ta3lim_courses', 'ta3lim-assignments', array( 'Ta3lim\\Admin\\Learning', 'assignments' ) );
+		add_submenu_page( 'ta3lim', __( 'Announcements', 'ta3lim' ), __( 'Announcements', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-announcements', array( 'Ta3lim\\Admin\\Learning', 'announcements' ) );
+		add_submenu_page( 'ta3lim', __( 'Gradebook', 'ta3lim' ), __( 'Gradebook', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-gradebook', array( 'Ta3lim\\Admin\\Learning', 'gradebook' ) );
+		add_submenu_page( 'ta3lim', __( 'Reports', 'ta3lim' ), __( 'Reports', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-reports', array( 'Ta3lim\\Admin\\Learning', 'reports' ) );
 		add_submenu_page( 'ta3lim', __( 'Instructors', 'ta3lim' ), __( 'Instructors', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-instructors', array( 'Ta3lim\\Admin\\Pages', 'instructors' ) );
 		add_submenu_page( 'ta3lim', __( 'Settings', 'ta3lim' ), __( 'Settings', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-settings', array( 'Ta3lim\\Admin\\Settings', 'page' ) );
 	}
@@ -80,18 +89,7 @@ class Admin {
 		if ( current_user_can( 'edit_others_ta3lim_courses' ) ) {
 			return null;
 		}
-		return array_map(
-			'intval',
-			get_posts(
-				array(
-					'post_type'      => $post_type,
-					'post_status'    => 'any',
-					'author'         => get_current_user_id(),
-					'fields'         => 'ids',
-					'posts_per_page' => -1,
-				)
-			)
-		);
+		return \Ta3lim\Instructors::manageable_ids( get_current_user_id(), $post_type );
 	}
 
 	/**
@@ -104,8 +102,9 @@ class Admin {
 			return;
 		}
 		$type = $query->get( 'post_type' );
-		if ( in_array( $type, array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ), true ) ) {
-			$query->set( 'author', get_current_user_id() );
+		if ( is_string( $type ) && in_array( $type, array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ), true ) ) {
+			$ids = self::my_ids( $type );
+			$query->set( 'post__in', $ids ? $ids : array( 0 ) );
 		}
 	}
 
@@ -116,7 +115,7 @@ class Admin {
 	 */
 	public static function assets( $hook ) {
 		$screen = get_current_screen();
-		$ours   = $screen && ( in_array( $screen->post_type, array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ), true ) || false !== strpos( $hook, 'ta3lim' ) );
+		$ours   = $screen && ( in_array( $screen->post_type, array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ), true ) || false !== strpos( $hook, 'ta3lim' ) );
 		if ( ! $ours ) {
 			return;
 		}
@@ -124,6 +123,19 @@ class Admin {
 
 		if ( 'post' !== $screen->base ) {
 			return;
+		}
+		if ( in_array( $screen->post_type, array( 'ta3lim_lesson', 'ta3lim_assignment' ), true ) ) {
+			wp_enqueue_media();
+			wp_enqueue_script( 'ta3lim-files', TA3LIM_URL . 'assets/js/files.js', array( 'jquery' ), TA3LIM_VERSION, true );
+			wp_localize_script(
+				'ta3lim-files',
+				'ta3limFiles',
+				array(
+					'title'  => __( 'Files for this step', 'ta3lim' ),
+					'button' => __( 'Attach', 'ta3lim' ),
+					'remove' => __( 'Remove', 'ta3lim' ),
+				)
+			);
 		}
 		if ( 'ta3lim_course' === $screen->post_type ) {
 			wp_enqueue_script( 'ta3lim-builder', TA3LIM_URL . 'assets/js/builder.js', array(), TA3LIM_VERSION, true );
@@ -140,8 +152,11 @@ class Admin {
 						'summary'      => __( 'Short summary (optional)', 'ta3lim' ),
 						'addLesson'    => __( 'Add a lesson', 'ta3lim' ),
 						'addQuiz'      => __( 'Add a quiz', 'ta3lim' ),
+						'addAssignment' => __( 'Add an assignment', 'ta3lim' ),
 						'lessonTitle'  => __( 'Title of the new lesson', 'ta3lim' ),
 						'quizTitle'    => __( 'Title of the new quiz', 'ta3lim' ),
+						'assignmentTitle' => __( 'Title of the new assignment', 'ta3lim' ),
+						'assignment'   => __( 'Assignment', 'ta3lim' ),
 						'create'       => __( 'Create', 'ta3lim' ),
 						'cancel'       => __( 'Cancel', 'ta3lim' ),
 						'lesson'       => __( 'Lesson', 'ta3lim' ),
@@ -188,6 +203,10 @@ class Admin {
 						'up'          => __( 'Move up', 'ta3lim' ),
 						'down'        => __( 'Move down', 'ta3lim' ),
 						'none'        => __( 'No questions yet. Add the first one.', 'ta3lim' ),
+						'export'      => __( 'Export the questions', 'ta3lim' ),
+						'import'      => __( 'Import questions', 'ta3lim' ),
+						'imported'    => __( 'Questions added. Save the quiz to keep them.', 'ta3lim' ),
+						'badFile'     => __( 'This file is not a Ta3lim quiz export.', 'ta3lim' ),
 					),
 				)
 			);
@@ -287,7 +306,8 @@ class Admin {
 			'order'          => 'ASC',
 		);
 		if ( ! current_user_can( 'edit_others_ta3lim_courses' ) ) {
-			$args['author'] = get_current_user_id();
+			$ids              = \Ta3lim\Instructors::course_ids( get_current_user_id() );
+			$args['post__in'] = $ids ? $ids : array( 0 );
 		}
 		return get_posts( $args );
 	}

@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -45,6 +45,8 @@ class Installer {
 		self::create_tables();
 		Roles::install();
 		update_option( 'ta3lim_db_version', self::DB_VERSION );
+		// New content types (assignments, announcements) need their addresses.
+		flush_rewrite_rules();
 	}
 
 	/**
@@ -106,6 +108,34 @@ CREATE TABLE {$p}certificates (
   PRIMARY KEY  (id),
   UNIQUE KEY code (code),
   UNIQUE KEY user_course (user_id,course_id)
+) $collate;
+CREATE TABLE {$p}submissions (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  user_id bigint(20) unsigned NOT NULL,
+  assignment_id bigint(20) unsigned NOT NULL,
+  course_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  content longtext NULL,
+  files text NULL,
+  status varchar(20) NOT NULL DEFAULT 'submitted',
+  grade decimal(10,2) DEFAULT NULL,
+  feedback text NULL,
+  submitted_at datetime NOT NULL,
+  graded_at datetime DEFAULT NULL,
+  graded_by bigint(20) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (id),
+  KEY user_assignment (user_id,assignment_id),
+  KEY assignment_status (assignment_id,status)
+) $collate;
+CREATE TABLE {$p}notifications (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  user_id bigint(20) unsigned NOT NULL,
+  type varchar(40) NOT NULL DEFAULT '',
+  message text NOT NULL,
+  url varchar(500) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  read_at datetime DEFAULT NULL,
+  PRIMARY KEY  (id),
+  KEY user_read (user_id,read_at)
 ) $collate;"
 		);
 	}

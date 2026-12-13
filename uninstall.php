@@ -17,7 +17,7 @@ global $wpdb;
 
 $ta3lim_posts = get_posts(
 	array(
-		'post_type'      => array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ),
+		'post_type'      => array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz', 'ta3lim_assignment', 'ta3lim_announcement' ),
 		'post_status'    => 'any',
 		'posts_per_page' => -1,
 		'fields'         => 'ids',
@@ -27,8 +27,14 @@ foreach ( $ta3lim_posts as $ta3lim_id ) {
 	wp_delete_post( $ta3lim_id, true );
 }
 
-foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates' ) as $ta3lim_table ) {
+foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications' ) as $ta3lim_table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}ta3lim_{$ta3lim_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
+}
+
+// Reviews and questions left behind (deleting the posts above removes most of them).
+$ta3lim_comments = $wpdb->get_col( "SELECT comment_ID FROM {$wpdb->comments} WHERE comment_type IN ('ta3lim_review','ta3lim_question')" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+foreach ( $ta3lim_comments as $ta3lim_comment ) {
+	wp_delete_comment( (int) $ta3lim_comment, true );
 }
 
 foreach ( array( 'ta3lim_course_cat', 'ta3lim_course_tag' ) as $ta3lim_tax ) {

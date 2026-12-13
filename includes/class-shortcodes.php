@@ -93,15 +93,27 @@ class Shortcodes {
 		if ( ! $user_id ) {
 			return ta3lim_template( 'dashboard-login', array() );
 		}
-		$tabs = array(
-			'overview'     => __( 'Overview', 'ta3lim' ),
-			'courses'      => __( 'My courses', 'ta3lim' ),
-			'quizzes'      => __( 'Quiz attempts', 'ta3lim' ),
-			'certificates' => __( 'Certificates', 'ta3lim' ),
+		$unread = Notifications::unread( $user_id );
+		$tabs   = array(
+			'overview'      => __( 'Overview', 'ta3lim' ),
+			'courses'       => __( 'My courses', 'ta3lim' ),
+			'quizzes'       => __( 'Quiz attempts', 'ta3lim' ),
+			'grades'        => __( 'Grades', 'ta3lim' ),
+			'calendar'      => __( 'Calendar', 'ta3lim' ),
+			'announcements' => __( 'Announcements', 'ta3lim' ),
+			'certificates'  => __( 'Certificates', 'ta3lim' ),
 		);
-		$teacher = Roles::is_instructor( $user_id );
+		if ( ta3lim_option( 'wishlist' ) ) {
+			$tabs['wishlist'] = __( 'Wishlist', 'ta3lim' );
+		}
+		/* translators: %d: number of unread notifications */
+		$tabs['notifications'] = $unread ? sprintf( __( 'Notifications (%d)', 'ta3lim' ), $unread ) : __( 'Notifications', 'ta3lim' );
+		$teacher               = Roles::is_instructor( $user_id );
 		if ( $teacher ) {
 			$tabs['teaching'] = __( 'Teaching', 'ta3lim' );
+			if ( ta3lim_option( 'discussions' ) ) {
+				$tabs['questions'] = __( 'Questions', 'ta3lim' );
+			}
 		} elseif ( ta3lim_option( 'allow_applications' ) ) {
 			$tabs['teach'] = __( 'Become an instructor', 'ta3lim' );
 		}
@@ -123,25 +135,46 @@ class Shortcodes {
 		if ( 'quizzes' === $tab ) {
 			$data['attempts'] = Quiz::query( array( 'user_id' => $user_id, 'limit' => 100 ) );
 		}
+		$course_ids = wp_list_pluck( $enrollments, 'course_id' );
+		if ( 'grades' === $tab ) {
+			$data['grades'] = array();
+			foreach ( $course_ids as $course ) {
+				if ( Gradebook::graded_items( (int) $course ) ) {
+					$data['grades'][ (int) $course ] = Gradebook::course( $user_id, (int) $course );
+				}
+			}
+		}
+		if ( 'calendar' === $tab ) {
+			$data['events'] = Calendar::events( $user_id );
+		}
+		if ( 'announcements' === $tab ) {
+			$data['announcements'] = Announcements::for_courses( $course_ids, 30 );
+		}
+		if ( 'wishlist' === $tab ) {
+			$data['wishlist'] = Wishlist::get( $user_id );
+		}
+		if ( 'notifications' === $tab ) {
+			$data['notifications'] = Notifications::for_user( $user_id, 50 );
+			Notifications::mark_read( $user_id );
+		}
+		if ( 'questions' === $tab ) {
+			$data['questions'] = Discussions::for_instructor( $user_id, true, 50 );
+		}
 		if ( 'teaching' === $tab ) {
-			$data['teaching'] = get_posts(
+			$taught           = Instructors::course_ids( $user_id );
+			$data['teaching'] = $taught ? get_posts(
 				array(
 					'post_type'      => 'ta3lim_course',
 					'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
-					'author'         => $user_id,
+					'post__in'       => $taught,
 					'posts_per_page' => 100,
 				)
-			);
-			$quiz_ids         = get_posts(
-				array(
-					'post_type'      => 'ta3lim_quiz',
-					'post_status'    => 'any',
-					'author'         => $user_id,
-					'fields'         => 'ids',
-					'posts_per_page' => -1,
-				)
-			);
-			$data['pending']  = Quiz::query( array( 'status' => 'pending', 'quiz_ids' => $quiz_ids, 'limit' => 20 ) );
+			) : array();
+			$data['stats']    = Reports::instructor( $taught );
+			$quiz_ids         = Instructors::manageable_ids( $user_id, 'ta3lim_quiz' );
+			$data['pending']  = $quiz_ids ? Quiz::query( array( 'status' => 'pending', 'quiz_ids' => $quiz_ids, 'limit' => 20 ) ) : array();
+			$assignment_ids   = Instructors::manageable_ids( $user_id, 'ta3lim_assignment' );
+			$data['to_grade'] = $assignment_ids ? Assignments::query( array( 'status' => 'submitted', 'assignment_ids' => $assignment_ids, 'limit' => 50 ) ) : array();
 		}
 		if ( 'teach' === $tab ) {
 			$data['application'] = get_user_meta( $user_id, '_ta3lim_instructor_application', true );

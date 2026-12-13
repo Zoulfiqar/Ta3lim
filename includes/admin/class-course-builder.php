@@ -21,6 +21,8 @@ class Course_Builder {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'boxes' ) );
 		add_action( 'save_post_ta3lim_course', array( __CLASS__, 'save_course' ), 10, 2 );
 		add_action( 'save_post_ta3lim_lesson', array( __CLASS__, 'save_lesson' ), 10, 2 );
+		add_action( 'save_post_ta3lim_assignment', array( __CLASS__, 'save_assignment' ), 10, 2 );
+		add_action( 'save_post', array( __CLASS__, 'save_step_extras' ), 10, 2 );
 	}
 
 	/**
@@ -30,6 +32,152 @@ class Course_Builder {
 		add_meta_box( 'ta3lim-curriculum', __( 'Curriculum', 'ta3lim' ), array( __CLASS__, 'curriculum_box' ), 'ta3lim_course', 'normal', 'high' );
 		add_meta_box( 'ta3lim-details', __( 'Course details', 'ta3lim' ), array( __CLASS__, 'details_box' ), 'ta3lim_course', 'normal', 'default' );
 		add_meta_box( 'ta3lim-lesson', __( 'Lesson settings', 'ta3lim' ), array( __CLASS__, 'lesson_box' ), 'ta3lim_lesson', 'side', 'high' );
+		add_meta_box( 'ta3lim-assignment', __( 'Assignment settings', 'ta3lim' ), array( __CLASS__, 'assignment_box' ), 'ta3lim_assignment', 'side', 'high' );
+		add_meta_box( 'ta3lim-files', __( 'Files', 'ta3lim' ), array( __CLASS__, 'files_box' ), array( 'ta3lim_lesson', 'ta3lim_assignment' ), 'normal', 'default' );
+		add_meta_box( 'ta3lim-drip', __( 'Opening', 'ta3lim' ), array( __CLASS__, 'drip_box' ), ta3lim_item_types(), 'side', 'default' );
+	}
+
+	/**
+	 * Assignment settings.
+	 *
+	 * @param \WP_Post $post Assignment.
+	 */
+	public static function assignment_box( $post ) {
+		wp_nonce_field( 'ta3lim_assignment', 'ta3lim_assignment' );
+		$s = \Ta3lim\Assignments::settings( $post->ID );
+		?>
+		<p>
+			<label for="ta3lim_course_id"><strong><?php esc_html_e( 'Course', 'ta3lim' ); ?></strong></label>
+			<?php Admin::course_select( 'ta3lim_course_id', ta3lim_item_course( $post->ID ) ); ?>
+		</p>
+		<p>
+			<label for="ta3lim_points"><strong><?php esc_html_e( 'Total points', 'ta3lim' ); ?></strong></label>
+			<input type="number" min="1" step="0.5" class="small-text" name="ta3lim_points" id="ta3lim_points" value="<?php echo esc_attr( $s['points'] ); ?>">
+		</p>
+		<p>
+			<label for="ta3lim_pass_points"><strong><?php esc_html_e( 'Points to pass', 'ta3lim' ); ?></strong></label>
+			<input type="number" min="0" step="0.5" class="small-text" name="ta3lim_pass_points" id="ta3lim_pass_points" value="<?php echo esc_attr( $s['pass'] ); ?>">
+		</p>
+		<p>
+			<label for="ta3lim_deadline_days"><strong><?php esc_html_e( 'Deadline (days after enrolling, 0 = none)', 'ta3lim' ); ?></strong></label>
+			<input type="number" min="0" class="small-text" name="ta3lim_deadline_days" id="ta3lim_deadline_days" value="<?php echo esc_attr( $s['days'] ); ?>">
+		</p>
+		<p>
+			<label for="ta3lim_max_files"><strong><?php esc_html_e( 'Files the student can attach (0 = text only)', 'ta3lim' ); ?></strong></label>
+			<input type="number" min="0" max="10" class="small-text" name="ta3lim_max_files" id="ta3lim_max_files" value="<?php echo esc_attr( $s['files'] ); ?>">
+		</p>
+		<?php
+	}
+
+	/**
+	 * Saves the assignment settings.
+	 *
+	 * @param int      $post_id Assignment.
+	 * @param \WP_Post $post    Assignment.
+	 */
+	public static function save_assignment( $post_id, $post ) {
+		unset( $post );
+		if ( ! self::can_save( $post_id, 'ta3lim_assignment' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in can_save().
+		self::save_course_link( $post_id );
+		$points = isset( $_POST['ta3lim_points'] ) ? max( 1, min( 10000, (float) $_POST['ta3lim_points'] ) ) : 10;
+		$pass   = isset( $_POST['ta3lim_pass_points'] ) ? max( 0, min( $points, (float) $_POST['ta3lim_pass_points'] ) ) : $points / 2;
+		update_post_meta( $post_id, '_ta3lim_points', $points );
+		update_post_meta( $post_id, '_ta3lim_pass_points', $pass );
+		update_post_meta( $post_id, '_ta3lim_deadline_days', isset( $_POST['ta3lim_deadline_days'] ) ? min( 3650, absint( $_POST['ta3lim_deadline_days'] ) ) : 0 );
+		update_post_meta( $post_id, '_ta3lim_max_files', isset( $_POST['ta3lim_max_files'] ) ? min( 10, absint( $_POST['ta3lim_max_files'] ) ) : 1 );
+		// phpcs:enable
+	}
+
+	/**
+	 * Files attached to a lesson or an assignment.
+	 *
+	 * @param \WP_Post $post Step.
+	 */
+	public static function files_box( $post ) {
+		// The nonce is printed by drip_box(), shown on every step.
+		$files = array_filter( array_map( 'absint', (array) get_post_meta( $post->ID, '_ta3lim_files', true ) ) );
+		?>
+		<div class="ta3lim-files-box">
+			<ul class="ta3lim-files-box__list">
+				<?php foreach ( $files as $file ) : ?>
+					<?php
+					if ( ! get_post( $file ) ) {
+						continue;
+					}
+					?>
+					<li data-id="<?php echo (int) $file; ?>">
+						<span><?php echo esc_html( get_the_title( $file ) ); ?></span>
+						<button type="button" class="button-link ta3lim-files-box__remove"><?php esc_html_e( 'Remove', 'ta3lim' ); ?></button>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<input type="hidden" name="ta3lim_files" class="ta3lim-files-box__ids" value="<?php echo esc_attr( implode( ',', $files ) ); ?>">
+			<button type="button" class="button ta3lim-files-box__add"><?php esc_html_e( 'Add files', 'ta3lim' ); ?></button>
+			<p class="description"><?php esc_html_e( 'Students download them below the content.', 'ta3lim' ); ?></p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * When the step opens (content drip).
+	 *
+	 * @param \WP_Post $post Step.
+	 */
+	public static function drip_box( $post ) {
+		wp_nonce_field( 'ta3lim_step_extras', 'ta3lim_step_extras' );
+		$course = ta3lim_item_course( $post->ID );
+		$mode   = $course ? \Ta3lim\Drip::mode( $course ) : '';
+		if ( 'days' === $mode ) :
+			?>
+			<p>
+				<label for="ta3lim_drip_days"><?php esc_html_e( 'Opens this many days after enrolling', 'ta3lim' ); ?></label>
+				<input type="number" min="0" class="small-text" name="ta3lim_drip_days" id="ta3lim_drip_days" value="<?php echo esc_attr( (int) get_post_meta( $post->ID, '_ta3lim_drip_days', true ) ); ?>">
+			</p>
+		<?php elseif ( 'date' === $mode ) : ?>
+			<p>
+				<label for="ta3lim_drip_date"><?php esc_html_e( 'Opens on', 'ta3lim' ); ?></label>
+				<input type="date" name="ta3lim_drip_date" id="ta3lim_drip_date" value="<?php echo esc_attr( get_post_meta( $post->ID, '_ta3lim_drip_date', true ) ); ?>">
+			</p>
+		<?php else : ?>
+			<p class="description"><?php esc_html_e( 'All steps are open. To open them little by little, choose a schedule in the course details.', 'ta3lim' ); ?></p>
+			<?php
+		endif;
+	}
+
+	/**
+	 * Saves the files and the opening of a step.
+	 *
+	 * @param int      $post_id Step.
+	 * @param \WP_Post $post    Step.
+	 */
+	public static function save_step_extras( $post_id, $post ) {
+		if ( ! in_array( $post->post_type, ta3lim_item_types(), true ) || ! self::can_save( $post_id, 'ta3lim_step_extras' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in can_save().
+		if ( isset( $_POST['ta3lim_files'] ) ) {
+			$ids = array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['ta3lim_files'] ) ) ) ) );
+			$ids = array_values(
+				array_filter(
+					array_unique( $ids ),
+					static function ( $id ) {
+						return 'attachment' === get_post_type( $id );
+					}
+				)
+			);
+			update_post_meta( $post_id, '_ta3lim_files', array_slice( $ids, 0, 50 ) );
+		}
+		if ( isset( $_POST['ta3lim_drip_days'] ) ) {
+			update_post_meta( $post_id, '_ta3lim_drip_days', min( 3650, absint( $_POST['ta3lim_drip_days'] ) ) );
+		}
+		if ( isset( $_POST['ta3lim_drip_date'] ) ) {
+			$date = sanitize_text_field( wp_unslash( $_POST['ta3lim_drip_date'] ) );
+			update_post_meta( $post_id, '_ta3lim_drip_date', preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : '' );
+		}
+		// phpcs:enable
 	}
 
 	/**
@@ -59,7 +207,7 @@ class Course_Builder {
 		$ids = ta3lim_course_items( $course_id, false );
 		$linked = get_posts(
 			array(
-				'post_type'      => array( 'ta3lim_lesson', 'ta3lim_quiz' ),
+				'post_type'      => ta3lim_item_types(),
 				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
 				'posts_per_page' => 500,
 				'fields'         => 'ids',
@@ -71,7 +219,7 @@ class Course_Builder {
 		foreach ( array_unique( array_merge( $ids, array_map( 'intval', $linked ) ) ) as $id ) {
 			$info[ $id ] = array(
 				'title'  => get_the_title( $id ),
-				'type'   => 'ta3lim_quiz' === get_post_type( $id ) ? 'quiz' : 'lesson',
+				'type'   => ta3lim_item_kind( $id ),
 				'status' => get_post_status( $id ),
 				'edit'   => (string) get_edit_post_link( $id, 'raw' ),
 			);
@@ -180,6 +328,43 @@ class Course_Builder {
 					</select>
 				</p>
 			<?php endif; ?>
+			<p>
+				<label for="ta3lim_drip"><?php esc_html_e( 'Steps open', 'ta3lim' ); ?></label>
+				<select name="ta3lim_drip" id="ta3lim_drip">
+					<option value=""><?php esc_html_e( 'All at once', 'ta3lim' ); ?></option>
+					<option value="days" <?php selected( \Ta3lim\Drip::mode( $id ), 'days' ); ?>><?php esc_html_e( 'Some days after enrolling', 'ta3lim' ); ?></option>
+					<option value="date" <?php selected( \Ta3lim\Drip::mode( $id ), 'date' ); ?>><?php esc_html_e( 'On fixed dates', 'ta3lim' ); ?></option>
+				</select>
+				<span class="description"><?php esc_html_e( 'Set the day of each step in its "Opening" box.', 'ta3lim' ); ?></span>
+			</p>
+			<?php
+			$author = (int) $post->post_author;
+			if ( ! $author || $author === get_current_user_id() || current_user_can( 'edit_others_ta3lim_courses' ) ) :
+				$others = get_users(
+					array(
+						'capability' => 'edit_ta3lim_courses',
+						'exclude'    => array( $author ? $author : get_current_user_id() ),
+						'orderby'    => 'display_name',
+						'number'     => 300,
+						'fields'     => array( 'ID', 'display_name' ),
+					)
+				);
+				$chosen = array_map( 'absint', (array) get_post_meta( $id, '_ta3lim_instructors', true ) );
+				if ( $others ) :
+					?>
+					<p class="ta3lim-fields__wide">
+						<input type="hidden" name="ta3lim_instructors_sent" value="1">
+						<label for="ta3lim_instructors"><?php esc_html_e( 'Co-instructors (they can edit the course and grade its students)', 'ta3lim' ); ?></label>
+						<select multiple size="4" class="widefat" name="ta3lim_instructors[]" id="ta3lim_instructors">
+							<?php foreach ( $others as $user ) : ?>
+								<option value="<?php echo (int) $user->ID; ?>" <?php selected( in_array( (int) $user->ID, $chosen, true ) ); ?>><?php echo esc_html( $user->display_name ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</p>
+					<?php
+				endif;
+			endif;
+			?>
 			<p class="ta3lim-fields__wide">
 				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
@@ -210,10 +395,10 @@ class Course_Builder {
 			foreach ( isset( $topic['items'] ) && is_array( $topic['items'] ) ? $topic['items'] : array() as $item ) {
 				$id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
 				$type = $id ? get_post_type( $id ) : '';
-				if ( ! in_array( $type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) || ! current_user_can( 'edit_post', $id ) ) {
+				if ( ! in_array( $type, ta3lim_item_types(), true ) || ! current_user_can( 'edit_post', $id ) ) {
 					continue;
 				}
-				$items[] = array( 'type' => 'ta3lim_quiz' === $type ? 'quiz' : 'lesson', 'id' => $id );
+				$items[] = array( 'type' => ta3lim_item_kind( $id ), 'id' => $id );
 				update_post_meta( $id, '_ta3lim_course_id', $post_id );
 			}
 			$topics[] = array(
@@ -236,6 +421,22 @@ class Course_Builder {
 		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
 		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
 		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );
+		$drip = isset( $_POST['ta3lim_drip'] ) ? sanitize_key( $_POST['ta3lim_drip'] ) : '';
+		update_post_meta( $post_id, '_ta3lim_drip', in_array( $drip, array( 'days', 'date' ), true ) ? $drip : '' );
+		// Only the author of the course (or an administrator) chooses the co-instructors.
+		if ( isset( $_POST['ta3lim_instructors_sent'] ) && ( (int) get_post_field( 'post_author', $post_id ) === get_current_user_id() || current_user_can( 'edit_others_ta3lim_courses' ) ) ) {
+			$author = (int) get_post_field( 'post_author', $post_id );
+			$chosen = isset( $_POST['ta3lim_instructors'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_instructors'] ) ) : array();
+			$chosen = array_values(
+				array_filter(
+					array_unique( $chosen ),
+					static function ( $user ) use ( $author ) {
+						return $user && $user !== $author && user_can( $user, 'edit_ta3lim_courses' );
+					}
+				)
+			);
+			update_post_meta( $post_id, '_ta3lim_instructors', array_slice( $chosen, 0, 20 ) );
+		}
 		// phpcs:enable
 
 		// Lessons and quizzes of a live course go live with it (they are only reachable through it).

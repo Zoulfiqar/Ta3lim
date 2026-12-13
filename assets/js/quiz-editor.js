@@ -219,5 +219,48 @@
 		}
 	} );
 
+	// Export and import: a JSON file that another Ta3lim site can read.
+	var addButton = document.getElementById( 'ta3lim-add-question' );
+	var tools = el( 'span', { class: 'ta3lim-q-io' } );
+	var picker = el( 'input', { type: 'file', accept: '.json,application/json', hidden: 'hidden' } );
+	tools.appendChild( el( 'button', { type: 'button', class: 'button', text: t.export, onclick: function () {
+		var title = document.getElementById( 'title' );
+		var data = { format: 'ta3lim-quiz', version: 1, title: title ? title.value : '', questions: questions };
+		var link = el( 'a', { href: URL.createObjectURL( new Blob( [ JSON.stringify( data, null, 2 ) ], { type: 'application/json' } ) ), download: ( data.title || 'quiz' ).replace( /[^\w\-]+/g, '-' ).toLowerCase() + '.json' } );
+		document.body.appendChild( link );
+		link.click();
+		link.remove();
+	} } ) );
+	tools.appendChild( el( 'button', { type: 'button', class: 'button', text: t.import, onclick: function () {
+		picker.click();
+	} } ) );
+	tools.appendChild( picker );
+	picker.addEventListener( 'change', function () {
+		var file = picker.files && picker.files[ 0 ];
+		picker.value = '';
+		if ( ! file ) {
+			return;
+		}
+		file.text().then( function ( text ) {
+			var data = JSON.parse( text );
+			if ( ! data || 'ta3lim-quiz' !== data.format || ! Array.isArray( data.questions ) ) {
+				throw new Error( 'format' );
+			}
+			data.questions.slice( 0, 200 ).forEach( function ( q ) {
+				if ( q && 'object' === typeof q && types[ q.type ] ) {
+					q.id = newId();
+					q.answers = Array.isArray( q.answers ) ? q.answers : [];
+					q.accepted = Array.isArray( q.accepted ) ? q.accepted : [];
+					questions.push( q );
+				}
+			} );
+			render();
+			window.alert( t.imported );
+		} ).catch( function () {
+			window.alert( t.badFile );
+		} );
+	} );
+	addButton.parentNode.insertBefore( tools, addButton.nextSibling );
+
 	render();
 }() );

@@ -1,4 +1,4 @@
-/* Ta3lim curriculum builder: topics, lessons and quizzes, drag and drop. */
+/* Ta3lim curriculum builder: topics, lessons, quizzes and assignments, drag and drop. */
 ( function () {
 	'use strict';
 
@@ -13,6 +13,8 @@
 	var info = JSON.parse( root.getAttribute( 'data-items' ) || '{}' );
 	var topics = JSON.parse( field.value || '[]' );
 	var dragged = null;
+	var labels = { lesson: t.lesson, quiz: t.quiz, assignment: t.assignment };
+	var titles = { lesson: t.lessonTitle, quiz: t.quizTitle, assignment: t.assignmentTitle };
 
 	function el( tag, attrs, children ) {
 		var node = document.createElement( tag );
@@ -73,7 +75,7 @@
 
 	// Shows a small inline form in place of the "Add" buttons of a topic.
 	function askTitle( type, topicIndex, actions ) {
-		var field = el( 'input', { type: 'text', class: 'ta3lim-b-new-title', 'aria-label': 'quiz' === type ? t.quizTitle : t.lessonTitle, placeholder: 'quiz' === type ? t.quizTitle : t.lessonTitle } );
+		var field = el( 'input', { type: 'text', class: 'ta3lim-b-new-title', 'aria-label': titles[ type ], placeholder: titles[ type ] } );
 		var ok = el( 'button', { type: 'button', class: 'button button-primary', text: t.create } );
 		var cancel = el( 'button', { type: 'button', class: 'button-link', text: t.cancel, onclick: render } );
 		function submit() {
@@ -126,7 +128,7 @@
 		var data = info[ item.id ] || { title: '#' + item.id, type: 'lesson', status: '', edit: '' };
 		var row = el( 'li', { class: 'ta3lim-b-item', draggable: 'true' }, [
 			el( 'span', { class: 'ta3lim-b-handle', 'aria-hidden': 'true', text: '⋮⋮' } ),
-			el( 'span', { class: 'ta3lim-b-type is-' + data.type, text: 'quiz' === data.type ? t.quiz : t.lesson } ),
+			el( 'span', { class: 'ta3lim-b-type is-' + data.type, text: labels[ data.type ] || t.lesson } ),
 			data.edit ? el( 'a', { href: data.edit, class: 'ta3lim-b-title', text: data.title } ) : el( 'span', { class: 'ta3lim-b-title', text: data.title } ),
 			'publish' !== data.status ? el( 'span', { class: 'ta3lim-b-status', text: t.draft } ) : null,
 			iconButton( t.up, '↑', function () {
@@ -225,6 +227,9 @@
 		actions.appendChild( el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addQuiz, onclick: function () {
 			askTitle( 'quiz', topicIndex, actions );
 		} } ) );
+		actions.appendChild( el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addAssignment, onclick: function () {
+			askTitle( 'assignment', topicIndex, actions );
+		} } ) );
 
 		return el( 'div', { class: 'ta3lim-b-topic' }, [
 			el( 'div', { class: 'ta3lim-b-topic-head' }, [
@@ -259,7 +264,7 @@
 		var list = el( 'ul', { class: 'ta3lim-b-loose' } );
 		loose.forEach( function ( id ) {
 			list.appendChild( el( 'li', {}, [
-				el( 'span', { class: 'ta3lim-b-type is-' + info[ id ].type, text: 'quiz' === info[ id ].type ? t.quiz : t.lesson } ),
+				el( 'span', { class: 'ta3lim-b-type is-' + info[ id ].type, text: labels[ info[ id ].type ] || t.lesson } ),
 				el( 'span', { text: info[ id ].title } ),
 				el( 'button', { type: 'button', class: 'button button-small', text: t.add, onclick: function () {
 					if ( ! topics.length ) {

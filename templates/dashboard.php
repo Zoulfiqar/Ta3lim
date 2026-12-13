@@ -139,9 +139,154 @@ $ta3lim_course_row = static function ( $row ) {
 			<?php
 			break;
 
-		case 'teaching':
+		case 'grades':
+			if ( empty( $args['grades'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'Your grades will appear here once you have taken a quiz or handed in an assignment.', 'ta3lim' ) . '</p>';
+				break;
+			}
+			foreach ( $args['grades'] as $ta3lim_cid => $ta3lim_g ) :
+				?>
+				<h2><?php echo esc_html( get_the_title( $ta3lim_cid ) ); ?></h2>
+				<table class="ta3lim-table">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Step', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Grade', 'ta3lim' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+					<?php foreach ( $ta3lim_g['items'] as $ta3lim_iid => $ta3lim_value ) : ?>
+						<tr>
+							<td><a href="<?php echo esc_url( get_permalink( $ta3lim_iid ) ); ?>"><?php echo esc_html( get_the_title( $ta3lim_iid ) ); ?></a></td>
+							<td><?php echo esc_html( Ta3lim\Gradebook::format( $ta3lim_value ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+					<tfoot>
+						<tr>
+							<th><?php esc_html_e( 'Average', 'ta3lim' ); ?></th>
+							<th><?php echo esc_html( Ta3lim\Gradebook::format( $ta3lim_g['average'] ) ); ?></th>
+						</tr>
+					</tfoot>
+				</table>
+				<?php
+			endforeach;
+			break;
+
+		case 'calendar':
+			if ( empty( $args['events'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'Nothing planned in the next three months.', 'ta3lim' ) . '</p>';
+				break;
+			}
 			?>
+			<ul class="ta3lim-agenda">
+				<?php foreach ( $args['events'] as $ta3lim_e ) : ?>
+					<li>
+						<time datetime="<?php echo esc_attr( gmdate( 'c', $ta3lim_e['time'] ) ); ?>"><?php echo esc_html( wp_date( get_option( 'date_format' ), $ta3lim_e['time'] ) ); ?></time>
+						<a href="<?php echo esc_url( $ta3lim_e['url'] ); ?>"><?php echo esc_html( $ta3lim_e['label'] ); ?></a>
+						<span class="ta3lim-muted"><?php echo esc_html( get_the_title( $ta3lim_e['course'] ) ); ?></span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php
+			break;
+
+		case 'announcements':
+			if ( empty( $args['announcements'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'No announcements in your courses.', 'ta3lim' ) . '</p>';
+				break;
+			}
+			foreach ( $args['announcements'] as $ta3lim_post ) :
+				?>
+				<article class="ta3lim-announcement">
+					<h3><?php echo esc_html( get_the_title( $ta3lim_post ) ); ?></h3>
+					<p class="ta3lim-muted"><?php echo esc_html( get_the_title( $ta3lim_post->post_parent ) . ', ' . get_the_date( '', $ta3lim_post ) ); ?></p>
+					<?php echo wp_kses_post( wpautop( $ta3lim_post->post_content ) ); ?>
+				</article>
+				<?php
+			endforeach;
+			break;
+
+		case 'wishlist':
+			if ( empty( $args['wishlist'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'Your wishlist is empty. Add a course from its page.', 'ta3lim' ) . '</p>';
+				break;
+			}
+			?>
+			<ul class="ta3lim-course-list">
+				<?php foreach ( $args['wishlist'] as $ta3lim_wid ) : ?>
+					<?php
+					if ( 'publish' !== get_post_status( $ta3lim_wid ) ) {
+						continue;
+					}
+					?>
+					<li class="ta3lim-course-row">
+						<a class="ta3lim-course-row__title" href="<?php echo esc_url( get_permalink( $ta3lim_wid ) ); ?>"><?php echo esc_html( get_the_title( $ta3lim_wid ) ); ?></a>
+						<?php echo Ta3lim\Wishlist::button( $ta3lim_wid ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php
+			break;
+
+		case 'notifications':
+			if ( empty( $args['notifications'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'No notifications yet.', 'ta3lim' ) . '</p>';
+				break;
+			}
+			?>
+			<ul class="ta3lim-notifications">
+				<?php foreach ( $args['notifications'] as $ta3lim_n ) : ?>
+					<li class="<?php echo $ta3lim_n->read_at ? '' : 'is-unread'; ?>">
+						<?php if ( $ta3lim_n->url ) : ?>
+							<a href="<?php echo esc_url( $ta3lim_n->url ); ?>"><?php echo esc_html( $ta3lim_n->message ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( $ta3lim_n->message ); ?>
+						<?php endif; ?>
+						<span class="ta3lim-muted"><?php echo esc_html( ta3lim_date( $ta3lim_n->created_at ) ); ?></span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php
+			break;
+
+		case 'questions':
+			if ( empty( $args['questions'] ) ) {
+				echo '<p class="ta3lim-muted">' . esc_html__( 'Every question has an answer. Well done.', 'ta3lim' ) . '</p>';
+				break;
+			}
+			?>
+			<ul class="ta3lim-notifications">
+				<?php foreach ( $args['questions'] as $ta3lim_q ) : ?>
+					<li>
+						<a href="<?php echo esc_url( get_permalink( $ta3lim_q->comment_post_ID ) . '#ta3lim-q-' . $ta3lim_q->comment_ID ); ?>"><?php echo esc_html( wp_trim_words( $ta3lim_q->comment_content, 20 ) ); ?></a>
+						<span class="ta3lim-muted"><?php echo esc_html( $ta3lim_q->comment_author . ', ' . get_the_title( $ta3lim_q->comment_post_ID ) ); ?></span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php
+			break;
+
+		case 'teaching':
+			$ta3lim_st = $args['stats'];
+			?>
+			<div class="ta3lim-stats">
+				<div class="ta3lim-stat"><strong><?php echo (int) $ta3lim_st['students']; ?></strong><span><?php esc_html_e( 'Students', 'ta3lim' ); ?></span></div>
+				<div class="ta3lim-stat"><strong><?php echo (int) $ta3lim_st['active']; ?></strong><span><?php esc_html_e( 'Active this month', 'ta3lim' ); ?></span></div>
+				<div class="ta3lim-stat"><strong><?php echo (int) $ta3lim_st['rate']; ?> %</strong><span><?php esc_html_e( 'Completion rate', 'ta3lim' ); ?></span></div>
+				<div class="ta3lim-stat"><strong><?php echo $ta3lim_st['rating'] ? esc_html( number_format_i18n( $ta3lim_st['rating'], 1 ) ) : '—'; ?></strong><span><?php esc_html_e( 'Average rating', 'ta3lim' ); ?></span></div>
+			</div>
 			<p><a class="ta3lim-button" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=ta3lim_course' ) ); ?>"><?php esc_html_e( 'Create a course', 'ta3lim' ); ?></a></p>
+			<?php if ( ! empty( $args['to_grade'] ) ) : ?>
+				<div class="ta3lim-notice ta3lim-notice--info">
+					<?php
+					$ta3lim_n = count( $args['to_grade'] );
+					/* translators: %d: number of assignments */
+					echo esc_html( sprintf( _n( '%d assignment is waiting for your grade.', '%d assignments are waiting for your grade.', $ta3lim_n, 'ta3lim' ), $ta3lim_n ) );
+					?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-assignments' ) ); ?>"><?php esc_html_e( 'Grade them', 'ta3lim' ); ?></a>
+				</div>
+			<?php endif; ?>
 			<?php if ( ! empty( $args['pending'] ) ) : ?>
 				<div class="ta3lim-notice ta3lim-notice--info">
 					<?php

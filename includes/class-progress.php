@@ -147,6 +147,24 @@ class Progress {
 	 * @return bool
 	 */
 	public static function is_locked( $user_id, $item_id ) {
+		/**
+		 * Is a step locked for a user? Content drip uses it.
+		 *
+		 * @param bool $locked  Locked by the order of the steps.
+		 * @param int  $user_id User.
+		 * @param int  $item_id Step.
+		 */
+		return (bool) apply_filters( 'ta3lim_item_locked', self::is_waiting( $user_id, $item_id ), $user_id, $item_id );
+	}
+
+	/**
+	 * Is the step waiting for previous steps (sequential course)?
+	 *
+	 * @param int $user_id User.
+	 * @param int $item_id Item.
+	 * @return bool
+	 */
+	public static function is_waiting( $user_id, $item_id ) {
 		$course_id = ta3lim_item_course( $item_id );
 		if ( ! $course_id || ! get_post_meta( $course_id, '_ta3lim_sequential', true ) || ta3lim_can_manage_course( $course_id, $user_id ) ) {
 			return false;

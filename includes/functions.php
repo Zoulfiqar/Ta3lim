@@ -23,7 +23,109 @@ function ta3lim_default_settings() {
 		'certificate_org'      => '',
 		'certificate_signer'   => '',
 		'delete_on_uninstall'  => 0,
+		// Courses.
+		'login_to_view'        => 0,
+		'course_reset'         => 1,
+		'hide_blocks'          => array(),
+		// Community.
+		'reviews'              => 1,
+		'reviews_moderation'   => 0,
+		'discussions'          => 1,
+		'wishlist'             => 1,
+		// Quizzes.
+		'quiz_grade_method'    => 'highest',
+		'quiz_time_up'         => 'submit',
+		// Assignments.
+		'assignment_max_mb'    => 10,
+		// Emails (event => on/off).
+		'emails'               => array_fill_keys( array( 'enrolled', 'course_completed', 'quiz_to_review', 'quiz_graded', 'assignment_submitted', 'assignment_graded', 'question', 'answer', 'announcement', 'review' ), 1 ),
 	);
+}
+
+/**
+ * Events that can send an e-mail, with their label.
+ *
+ * @return string[]
+ */
+function ta3lim_email_events() {
+	return array(
+		'enrolled'            => __( 'A student is enrolled in a course (to the student)', 'ta3lim' ),
+		'course_completed'    => __( 'A course is completed (to the student, with the certificate)', 'ta3lim' ),
+		'quiz_to_review'      => __( 'A quiz waits for a grade (to the instructors)', 'ta3lim' ),
+		'quiz_graded'         => __( 'A quiz has been graded (to the student)', 'ta3lim' ),
+		'assignment_submitted'=> __( 'An assignment is handed in (to the instructors)', 'ta3lim' ),
+		'assignment_graded'   => __( 'An assignment has been graded (to the student)', 'ta3lim' ),
+		'question'            => __( 'A student asks a question (to the instructors)', 'ta3lim' ),
+		'answer'              => __( 'Someone answers a question (to the person who asked)', 'ta3lim' ),
+		'announcement'        => __( 'A new announcement (to the students of the course)', 'ta3lim' ),
+		'review'              => __( 'A new review (to the instructors)', 'ta3lim' ),
+	);
+}
+
+/**
+ * Blocks of the course page that can be hidden in the settings.
+ *
+ * @return string[]
+ */
+function ta3lim_course_blocks() {
+	return array(
+		'author'       => __( 'Instructor name at the top', 'ta3lim' ),
+		'level'        => __( 'Level', 'ta3lim' ),
+		'duration'     => __( 'Duration', 'ta3lim' ),
+		'students'     => __( 'Number of students', 'ta3lim' ),
+		'updated'      => __( 'Last update date', 'ta3lim' ),
+		'outcomes'     => __( 'What you will learn', 'ta3lim' ),
+		'requirements' => __( 'Requirements', 'ta3lim' ),
+		'instructor'   => __( 'Instructor box', 'ta3lim' ),
+		'reviews'      => __( 'Reviews', 'ta3lim' ),
+	);
+}
+
+/**
+ * Should a block of the course page be shown?
+ *
+ * @param string $block Block key (see ta3lim_course_blocks()).
+ * @return bool
+ */
+function ta3lim_show( $block ) {
+	return ! in_array( $block, (array) ta3lim_option( 'hide_blocks' ), true );
+}
+
+/**
+ * Post types that can be a step of a course.
+ *
+ * @return string[]
+ */
+function ta3lim_item_types() {
+	return array( 'ta3lim_lesson', 'ta3lim_quiz', 'ta3lim_assignment' );
+}
+
+/**
+ * Short type of a step: lesson, quiz or assignment.
+ *
+ * @param int $item_id Item.
+ * @return string
+ */
+function ta3lim_item_kind( $item_id ) {
+	$types = array(
+		'ta3lim_lesson'     => 'lesson',
+		'ta3lim_quiz'       => 'quiz',
+		'ta3lim_assignment' => 'assignment',
+	);
+	$type  = get_post_type( $item_id );
+	return isset( $types[ $type ] ) ? $types[ $type ] : '';
+}
+
+/**
+ * Everyone who teaches a course: its author first, then the co-instructors.
+ *
+ * @param int $course_id Course.
+ * @return int[]
+ */
+function ta3lim_course_instructors( $course_id ) {
+	$author = (int) get_post_field( 'post_author', $course_id );
+	$others = array_map( 'absint', (array) get_post_meta( $course_id, '_ta3lim_instructors', true ) );
+	return array_values( array_unique( array_filter( array_merge( array( $author ), $others ) ) ) );
 }
 
 /**
@@ -95,7 +197,7 @@ function ta3lim_course_items( $course_id, $published_only = true ) {
 		foreach ( $topic['items'] as $item ) {
 			$id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
 			$post = $id ? get_post( $id ) : null;
-			if ( ! $post || ! in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) ) {
+			if ( ! $post || ! in_array( $post->post_type, ta3lim_item_types(), true ) ) {
 				continue;
 			}
 			if ( $published_only && 'publish' !== $post->post_status ) {
@@ -278,6 +380,17 @@ function ta3lim_flash() {
 		'closed'        => array( 'error', __( 'Enrollment is closed for this course.', 'ta3lim' ) ),
 		'prerequisites' => array( 'error', __( 'Complete the required courses first.', 'ta3lim' ) ),
 		'no_attempts'   => array( 'error', __( 'You have no attempts left for this quiz.', 'ta3lim' ) ),
+		'reviewed'      => array( 'success', __( 'Thank you for your review.', 'ta3lim' ) ),
+		'review_held'   => array( 'success', __( 'Thank you. Your review will appear once it is approved.', 'ta3lim' ) ),
+		'posted'        => array( 'success', __( 'Your message is posted.', 'ta3lim' ) ),
+		'wishlisted'    => array( 'success', __( 'Added to your wishlist.', 'ta3lim' ) ),
+		'unwishlisted'  => array( 'success', __( 'Removed from your wishlist.', 'ta3lim' ) ),
+		'reset'         => array( 'success', __( 'Your progress is reset. You can start the course again.', 'ta3lim' ) ),
+		'submitted'     => array( 'success', __( 'Your assignment is handed in.', 'ta3lim' ) ),
+		'too_late'      => array( 'error', __( 'The deadline of this assignment has passed.', 'ta3lim' ) ),
+		'file_error'    => array( 'error', __( 'A file could not be uploaded. Check its type and size.', 'ta3lim' ) ),
+		'empty'         => array( 'error', __( 'Write something first.', 'ta3lim' ) ),
+		'not_open'      => array( 'error', __( 'This step is not open yet.', 'ta3lim' ) ),
 		'error'         => array( 'error', __( 'Something went wrong. Please try again.', 'ta3lim' ) ),
 	);
 	if ( ! isset( $messages[ $code ] ) ) {

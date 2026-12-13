@@ -10,7 +10,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$ta3lim_item      = isset( $args['lesson'] ) ? $args['lesson'] : $args['quiz'];
+if ( isset( $args['lesson'] ) ) {
+	$ta3lim_item = $args['lesson'];
+} elseif ( isset( $args['assignment'] ) ) {
+	$ta3lim_item = $args['assignment'];
+} else {
+	$ta3lim_item = $args['quiz'];
+}
+$ta3lim_opens     = $args['user_id'] ? Ta3lim\Drip::opens_at( $args['user_id'], $ta3lim_item->ID ) : 0;
 $ta3lim_course_id = (int) $args['course_id'];
 $ta3lim_percent   = $args['user_id'] ? Ta3lim\Progress::percent( $args['user_id'], $ta3lim_course_id ) : 0;
 ?>
@@ -41,6 +48,11 @@ $ta3lim_percent   = $args['user_id'] ? Ta3lim\Progress::percent( $args['user_id'
 			<div class="ta3lim-gate">
 				<p><?php esc_html_e( 'This step is reserved for the students of the course.', 'ta3lim' ); ?></p>
 				<a class="ta3lim-button" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>"><?php esc_html_e( 'See the course', 'ta3lim' ); ?></a>
+			</div>
+		<?php elseif ( $args['locked'] && $ta3lim_opens && ! Ta3lim\Progress::is_waiting( $args['user_id'], $ta3lim_item->ID ) ) : ?>
+			<div class="ta3lim-gate">
+				<p><?php echo esc_html( Ta3lim\Drip::label( $ta3lim_opens ) ); ?></p>
+				<a class="ta3lim-button ta3lim-button--ghost" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>"><?php esc_html_e( 'See the course', 'ta3lim' ); ?></a>
 			</div>
 		<?php elseif ( $args['locked'] ) : ?>
 			<?php $ta3lim_next = Ta3lim\Progress::next_item( $args['user_id'], $ta3lim_course_id ); ?>

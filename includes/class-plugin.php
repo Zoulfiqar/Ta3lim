@@ -48,6 +48,14 @@ final class Plugin {
 		Shortcodes::hooks();
 		Certificate::hooks();
 		Rest::hooks();
+		Notifications::hooks();
+		Reviews::hooks();
+		Discussions::hooks();
+		Announcements::hooks();
+		Wishlist::hooks();
+		Instructors::hooks();
+		Drip::hooks();
+		Assignments::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();

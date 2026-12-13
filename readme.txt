@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,9 +17,14 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Courses with topics, lessons and quizzes, built with drag and drop.
 * Lessons with video (YouTube, Vimeo or file), free previews, durations.
 * Quizzes: single and multiple choice, true or false, short answer, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions.
-* Progress tracking, steps in order if you want, prerequisites between courses.
-* Student dashboard: courses, quiz results, certificates.
-* Instructors: their own courses, students and grading. Students can apply to teach.
+* Assignments: text and file hand-ins with a deadline, graded by the instructor.
+* Progress tracking, steps in order if you want, content drip (some days after enrolling or on a date), prerequisites between courses.
+* Downloadable files under each lesson.
+* Course reviews with ratings, questions and answers, announcements, wishlist.
+* Student dashboard: courses, grades, calendar, announcements, notifications, certificates. Students can start a course over.
+* Instructors: their own courses, students and grading, with co-instructors, a gradebook and reports. Students can apply to teach.
+* E-mails for every key moment, each one can be turned off.
+* Quiz export and import as a file.
 * Printable certificates with a public verification code.
 * Works with classic and block themes. Templates can be overridden in yourtheme/ta3lim/.
 * English and French.
@@ -31,6 +36,16 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.2.0 =
+* Assignments with file hand-ins, grading and deadlines.
+* Content drip, lesson files, course reset, login wall, blocks to hide on the course page.
+* Reviews with ratings, questions and answers, announcements, wishlist.
+* Notifications and e-mails, with one switch per e-mail.
+* Co-instructors, gradebook (best, average, first or last attempt), reports.
+* Student calendar, grades, announcements and notifications tabs.
+* Quiz export and import. Quiz time-up setting: grade what was answered, or drop the attempt.
+* Tutor LMS import now brings assignments and hand-ins, drip, lesson files, co-instructors, reviews, Q&A, announcements and wishlists.
 
 = 0.1.0 =
 * First version.

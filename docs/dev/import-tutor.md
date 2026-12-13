@@ -51,6 +51,25 @@ Pour relancer le banc d'essai : `tools/playground-tutor.json` installe Tutor dep
 - Leçon terminée : métadonnée utilisateur `_tutor_completed_lesson_id_{leçon}`, qui contient l'heure.
 - Cours terminé : un commentaire avec `comment_type` = `course_completed`, `comment_agent` = `TutorLMSPlugin`, `comment_post_ID` = le cours et `user_id` = l'élève. `comment_content` contient le code du certificat (16 caractères). Ce code est à garder pour que les anciens certificats restent vérifiables.
 
+## Devoirs, ouverture progressive, vie de la classe
+
+Ajouté pour la 0.2. Les clés marquées « vu » ont été retrouvées le 2026-12-13 dans le code de Tutor 4.2.4 (version gratuite). Les autres viennent de Tutor Pro, qu'on n'a pas : elles suivent sa documentation publique et restent à confirmer sur un vrai site Pro.
+
+- Devoir : type `tutor_assignments`, rangé dans un chapitre comme une leçon. Ses réglages sont dans `assignment_option` (vu) :
+  - `time_duration` = `{value, time}`, où time vaut `hours`, `days` ou `weeks` (vu : Tutor l'ajoute à la date d'inscription) ;
+  - `total_mark`, `pass_mark` et `upload_files_limit` (Pro).
+- Devoir rendu : un commentaire de type `tutor_assignment` (vu) sur le devoir, avec `comment_approved` = `submitted` (vu). La note est dans `assignment_mark`, le mot du formateur dans `instructor_note`, et les fichiers dans `uploaded_attachments` (Pro). Les fichiers ne sont pas recopiés : leurs liens sont ajoutés au texte du rendu.
+- Ouverture progressive :
+  - pour le cours, `_tutor_course_settings[enable_content_drip]` et `[content_drip_type]` (Pro) : `unlock_by_date` donne une date, `specific_days` un nombre de jours, `unlock_sequentially` l'ordre imposé. `after_finishing_prerequisites` n'a pas d'équivalent ;
+  - pour chaque étape, `_content_drip_settings` (vu), avec `unlock_date` ou `after_xdays_of_enroll` (Pro).
+- Avis : commentaire de type `tutor_course_rating` sur le cours (vu), note dans la métadonnée `tutor_rating` (vu), `comment_approved` = `approved` ou `hold`.
+- Questions et réponses : commentaires de type `tutor_q_and_a` (vu). Une réponse a pour parent la question.
+- Annonces : posts `tutor_announcements` (vu) dont le `post_parent` est le cours.
+- Liste d'envies : métadonnée utilisateur `_tutor_course_wishlist` (vu), une ligne par cours (`add_user_meta`).
+- Fichiers d'une leçon : `_tutor_attachments`, une liste d'identifiants de médias. Ils vont dans `_ta3lim_files`.
+
+Chaque commentaire recopié garde `_ta3lim_tutor_id`, pour ne pas le doubler au second import.
+
 ## Où c'est dans Ta3lim
 
 - `includes/class-importer-tutor.php` (`Ta3lim\Importer_Tutor`) lit la base directement, donc l'import marche même si Tutor est désactivé. Chaque contenu copié garde `_ta3lim_tutor_id`, ce qui rend l'import rejouable sans doublons.
@@ -61,4 +80,6 @@ Testé le 2026-12-13 dans Playground, avec les 3 cours d'exemple et un élève q
 
 ## Pistes
 
-Les devoirs, les questions d'association et de remise en ordre, les co-formateurs, et la vente des cours (en lien avec WooCommerce).
+Les questions d'association et de remise en ordre, les fichiers des devoirs rendus, et la vente des cours (en lien avec WooCommerce).
+
+Import étendu testé le 2026-12-13 dans Playground, avec un faux cours Tutor (devoir noté 40/50, ouverture après 3 jours, fichier de leçon, avis 5 étoiles, une question avec sa réponse, une annonce, une envie). Tout est arrivé, et le second import n'a rien doublé.

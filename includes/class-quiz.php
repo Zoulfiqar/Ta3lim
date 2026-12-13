@@ -463,6 +463,7 @@ class Quiz {
 			array( 'id' => $attempt->id )
 		);
 		self::after_status( $attempt, $status );
+		do_action( 'ta3lim_quiz_reviewed', $attempt, $status );
 		return $status;
 	}
 

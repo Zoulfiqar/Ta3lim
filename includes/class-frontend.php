@@ -31,6 +31,8 @@ class Frontend {
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'rest_prepare_ta3lim_lesson', array( __CLASS__, 'protect_rest' ), 10, 2 );
 		add_filter( 'rest_prepare_ta3lim_quiz', array( __CLASS__, 'protect_rest' ), 10, 2 );
+		add_filter( 'rest_prepare_ta3lim_assignment', array( __CLASS__, 'protect_rest' ), 10, 2 );
+		add_action( 'template_redirect', array( __CLASS__, 'login_wall' ) );
 		add_filter( 'get_the_excerpt', array( __CLASS__, 'protect_excerpt' ), 20, 2 );
 	}
 
@@ -58,6 +60,20 @@ class Frontend {
 	}
 
 	/**
+	 * With "login to view courses", visitors are sent to the login page.
+	 */
+	public static function login_wall() {
+		if ( is_user_logged_in() || ! ta3lim_option( 'login_to_view' ) ) {
+			return;
+		}
+		if ( self::is_learning_page() && ! is_singular( 'page' ) || is_post_type_archive( 'ta3lim_course' ) || is_tax( array( 'ta3lim_course_cat', 'ta3lim_course_tag' ) ) ) {
+			$url = is_singular() ? get_permalink() : home_url( add_query_arg( array() ) );
+			wp_safe_redirect( wp_login_url( $url ) );
+			exit;
+		}
+	}
+
+	/**
 	 * No excerpt of a lesson for people who cannot open it.
 	 *
 	 * @param string   $excerpt Excerpt.
@@ -66,7 +82,7 @@ class Frontend {
 	 */
 	public static function protect_excerpt( $excerpt, $post = null ) {
 		$post = get_post( $post );
-		if ( $post && in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+		if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
 			return '';
 		}
 		return $excerpt;
@@ -103,7 +119,7 @@ class Frontend {
 	 * @return bool
 	 */
 	public static function is_learning_page() {
-		if ( is_singular( array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz' ) ) ) {
+		if ( is_singular( array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ) ) ) {
 			return true;
 		}
 		$post = get_queried_object();
@@ -137,15 +153,16 @@ class Frontend {
 		$main = $post && is_singular() && in_the_loop() && is_main_query() && (int) $post->ID === (int) get_queried_object_id();
 		if ( ! $main ) {
 			// Elsewhere (query loops, widgets...), a lesson's content stays reserved to its students.
-			if ( $post && in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+			if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
 				return '';
 			}
 			return $content;
 		}
 		$methods = array(
-			'ta3lim_course' => 'course',
-			'ta3lim_lesson' => 'lesson',
-			'ta3lim_quiz'   => 'quiz',
+			'ta3lim_course'     => 'course',
+			'ta3lim_lesson'     => 'lesson',
+			'ta3lim_quiz'       => 'quiz',
+			'ta3lim_assignment' => 'assignment',
 		);
 		if ( ! isset( $methods[ $post->post_type ] ) ) {
 			return $content;
@@ -211,6 +228,36 @@ class Frontend {
 				'done'      => $user_id ? Progress::completed_items( $user_id, $course_id ) : array(),
 				'complete'  => $user_id && Progress::is_complete( $user_id, $post->ID ),
 				'around'    => Progress::neighbours( $post->ID ),
+			)
+		);
+	}
+
+	/**
+	 * Assignment page.
+	 *
+	 * @param \WP_Post $post    Assignment.
+	 * @param string   $content Instructions.
+	 * @return string
+	 */
+	public static function assignment( $post, $content ) {
+		$user_id   = get_current_user_id();
+		$course_id = ta3lim_item_course( $post->ID );
+		return ta3lim_template(
+			'assignment',
+			array(
+				'assignment' => $post,
+				'content'    => $content,
+				'course_id'  => $course_id,
+				'user_id'    => $user_id,
+				'access'     => ta3lim_can_access_item( $post->ID ),
+				'locked'     => Progress::is_locked( $user_id, $post->ID ),
+				'enrolled'   => Enrollment::is_enrolled( $user_id, $course_id ),
+				'done'       => $user_id ? Progress::completed_items( $user_id, $course_id ) : array(),
+				'around'     => Progress::neighbours( $post->ID ),
+				'settings'   => Assignments::settings( $post->ID ),
+				'submission' => $user_id ? Assignments::latest( $user_id, $post->ID ) : null,
+				'deadline'   => Assignments::deadline( $user_id, $post->ID ),
+				'can_submit' => Assignments::can_submit( $user_id, $post->ID ),
 			)
 		);
 	}

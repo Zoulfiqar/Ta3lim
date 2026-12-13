@@ -32,6 +32,26 @@ if ( $ta3lim_video ) {
 ?>
 <div class="ta3lim-lesson__content"><?php echo $args['content']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the post content. ?></div>
 
+<?php
+$ta3lim_files = array_filter( array_map( 'absint', (array) get_post_meta( $ta3lim_lesson->ID, '_ta3lim_files', true ) ) );
+if ( $ta3lim_files ) :
+	?>
+	<section class="ta3lim-box ta3lim-attachments">
+		<h2><?php esc_html_e( 'Files', 'ta3lim' ); ?></h2>
+		<ul class="ta3lim-files">
+			<?php foreach ( $ta3lim_files as $ta3lim_file ) : ?>
+				<?php $ta3lim_url = wp_get_attachment_url( $ta3lim_file ); ?>
+				<?php if ( $ta3lim_url ) : ?>
+					<li>
+						<a href="<?php echo esc_url( $ta3lim_url ); ?>" download><?php echo esc_html( get_the_title( $ta3lim_file ) ); ?></a>
+						<span class="ta3lim-muted"><?php echo esc_html( size_format( (int) @filesize( (string) get_attached_file( $ta3lim_file ) ) ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors ?></span>
+					</li>
+				<?php endif; ?>
+			<?php endforeach; ?>
+		</ul>
+	</section>
+<?php endif; ?>
+
 <div class="ta3lim-lesson__actions">
 	<?php if ( $args['complete'] ) : ?>
 		<p class="ta3lim-badge ta3lim-badge--success"><?php esc_html_e( 'Lesson completed', 'ta3lim' ); ?></p>
@@ -46,4 +66,5 @@ if ( $ta3lim_video ) {
 	<?php endif; ?>
 </div>
 <?php
+echo ta3lim_template( 'discussion', array( 'post_id' => $ta3lim_lesson->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 echo ta3lim_template( 'learning-end', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

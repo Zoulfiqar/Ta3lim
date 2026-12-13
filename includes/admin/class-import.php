@@ -102,6 +102,14 @@ class Import {
 			$r['students'],
 			$r['completions'],
 			$r['attempts']
+		) . ' ' . sprintf(
+			/* translators: 1: assignments, 2: handed-in assignments, 3: reviews, 4: questions, 5: announcements. */
+			__( '%1$d assignments (%2$d handed in), %3$d reviews, %4$d questions, %5$d announcements.', 'ta3lim' ),
+			$r['assignments'],
+			$r['submissions'],
+			$r['reviews'],
+			$r['questions_asked'],
+			$r['announcements']
 		);
 	}
 

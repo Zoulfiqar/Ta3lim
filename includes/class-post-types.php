@@ -103,6 +103,47 @@ class Post_Types {
 			)
 		);
 
+		register_post_type(
+			'ta3lim_assignment',
+			array(
+				'labels'              => array(
+					'name'          => __( 'Assignments', 'ta3lim' ),
+					'singular_name' => __( 'Assignment', 'ta3lim' ),
+					'add_new_item'  => __( 'Add a new assignment', 'ta3lim' ),
+					'edit_item'     => __( 'Edit assignment', 'ta3lim' ),
+					'view_item'     => __( 'View assignment', 'ta3lim' ),
+					'all_items'     => __( 'Assignments', 'ta3lim' ),
+					'not_found'     => __( 'No assignments found.', 'ta3lim' ),
+				),
+				'public'              => true,
+				'exclude_from_search' => true,
+				'show_in_rest'        => true,
+				'show_in_menu'        => 'ta3lim',
+				'show_in_nav_menus'   => false,
+				'rewrite'             => array( 'slug' => 'assignment', 'with_front' => false ),
+				'supports'            => array( 'title', 'editor', 'author', 'revisions' ),
+				'capability_type'     => $caps,
+				'map_meta_cap'        => true,
+			)
+		);
+
+		// Announcements live inside their course: no page of their own.
+		register_post_type(
+			'ta3lim_announcement',
+			array(
+				'labels'          => array(
+					'name'          => __( 'Announcements', 'ta3lim' ),
+					'singular_name' => __( 'Announcement', 'ta3lim' ),
+				),
+				'public'          => false,
+				'show_ui'         => false,
+				'show_in_rest'    => false,
+				'supports'        => array( 'title', 'editor', 'author' ),
+				'capability_type' => $caps,
+				'map_meta_cap'    => true,
+			)
+		);
+
 		$tax_caps = array(
 			'manage_terms' => 'manage_ta3lim',
 			'edit_terms'   => 'manage_ta3lim',

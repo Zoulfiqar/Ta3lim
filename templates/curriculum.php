@@ -57,11 +57,13 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 			<ol class="ta3lim-items">
 				<?php
 				foreach ( $ta3lim_items as $ta3lim_id ) :
-					$ta3lim_is_quiz  = 'ta3lim_quiz' === get_post_type( $ta3lim_id );
+					$ta3lim_kind     = ta3lim_item_kind( $ta3lim_id );
+					$ta3lim_is_quiz  = 'quiz' === $ta3lim_kind;
 					$ta3lim_is_done  = in_array( $ta3lim_id, $ta3lim_done, true );
-					$ta3lim_preview  = ! $ta3lim_is_quiz && get_post_meta( $ta3lim_id, '_ta3lim_preview', true );
-					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview );
-					$ta3lim_classes  = array( 'ta3lim-item', $ta3lim_is_quiz ? 'is-quiz' : 'is-lesson' );
+					$ta3lim_preview  = 'lesson' === $ta3lim_kind && get_post_meta( $ta3lim_id, '_ta3lim_preview', true );
+					$ta3lim_opens    = $ta3lim_enrolled ? Ta3lim\Drip::opens_at( $ta3lim_user, $ta3lim_id ) : 0;
+					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview ) && ! $ta3lim_opens;
+					$ta3lim_classes  = array( 'ta3lim-item', 'is-' . $ta3lim_kind );
 					if ( $ta3lim_is_done ) {
 						$ta3lim_classes[] = 'is-done';
 					}
@@ -71,7 +73,7 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					if ( ! $ta3lim_is_open ) {
 						$ta3lim_classes[] = 'is-locked';
 					}
-					$ta3lim_minutes = $ta3lim_is_quiz ? Ta3lim\Quiz::settings( $ta3lim_id )['time_limit'] : get_post_meta( $ta3lim_id, '_ta3lim_duration', true );
+					$ta3lim_minutes = $ta3lim_is_quiz ? Ta3lim\Quiz::settings( $ta3lim_id )['time_limit'] : ( 'lesson' === $ta3lim_kind ? get_post_meta( $ta3lim_id, '_ta3lim_duration', true ) : 0 );
 					?>
 					<li class="<?php echo esc_attr( implode( ' ', $ta3lim_classes ) ); ?>">
 						<span class="ta3lim-item__icon" aria-hidden="true"></span>
@@ -83,6 +85,11 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 						<span class="ta3lim-item__meta">
 							<?php if ( $ta3lim_is_quiz ) : ?>
 								<span class="ta3lim-tag"><?php esc_html_e( 'Quiz', 'ta3lim' ); ?></span>
+							<?php elseif ( 'assignment' === $ta3lim_kind ) : ?>
+								<span class="ta3lim-tag"><?php esc_html_e( 'Assignment', 'ta3lim' ); ?></span>
+							<?php endif; ?>
+							<?php if ( $ta3lim_opens ) : ?>
+								<span class="ta3lim-tag ta3lim-tag--muted"><?php echo esc_html( Ta3lim\Drip::label( $ta3lim_opens ) ); ?></span>
 							<?php endif; ?>
 							<?php if ( $ta3lim_preview && ! $ta3lim_enrolled && ! $ta3lim_manager ) : ?>
 								<span class="ta3lim-tag ta3lim-tag--accent"><?php esc_html_e( 'Free preview', 'ta3lim' ); ?></span>

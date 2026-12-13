@@ -53,3 +53,25 @@
 .ta3lim-q-answer { display: flex; gap: 8px; align-items: center; width: 100%; }
 .ta3lim-q-answer input[type="text"] { flex: 1; }
 .ta3lim-q-tf { display: block; }
+
+/* 0.2: grading, gradebook, reports, files */
+.ta3lim-panel { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 4px 20px 16px; margin: 16px 0 20px; max-width: 900px; }
+.ta3lim-submission-text { padding: 8px 14px; background: #f6f7f7; border-radius: 6px; margin-bottom: 12px; }
+.ta3lim-files { margin: 0 0 12px 18px; list-style: disc; }
+.ta3lim-filter { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+.ta3lim-scroll { overflow-x: auto; }
+.ta3lim-gradebook th, .ta3lim-gradebook td { white-space: nowrap; }
+.ta3lim-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 16px 0 24px; max-width: 1000px; }
+.ta3lim-cardstat { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; }
+.ta3lim-cardstat strong { font-size: 26px; line-height: 1.2; color: var(--wp-admin-theme-color, #2271b1); }
+.ta3lim-bars { border-collapse: collapse; width: 100%; max-width: 700px; margin-bottom: 24px; }
+.ta3lim-bars th { text-align: left; font-weight: 400; width: 90px; padding: 3px 8px 3px 0; }
+.ta3lim-bars td { padding: 3px 0; }
+.ta3lim-bars__n { width: 40px; text-align: right; }
+.ta3lim-bar { display: block; height: 14px; min-width: 2px; border-radius: 3px; background: var(--wp-admin-theme-color, #2271b1); }
+.ta3lim-danger { color: #b32d2e; }
+.ta3lim-files-box__list { margin: 0 0 8px; }
+.ta3lim-files-box__list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #f0f0f1; }
+.ta3lim-files-box__remove { color: #b32d2e; }
+.ta3lim-q-io { display: inline-flex; gap: 6px; margin-left: 8px; }
+.ta3lim-b-type.is-assignment { background: #fcefdc; color: #8a4b00; }

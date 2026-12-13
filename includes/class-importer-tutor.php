@@ -123,6 +123,11 @@ class Importer_Tutor {
 			'students'    => 0,
 			'completions' => 0,
 			'attempts'    => 0,
+			'assignments' => 0,
+			'submissions' => 0,
+			'reviews'     => 0,
+			'questions_asked' => 0,
+			'announcements'   => 0,
 			'notes'       => array(),
 		);
 
@@ -148,14 +153,15 @@ class Importer_Tutor {
 					$new = $this->copy_quiz( $child, $course_id, $item_status );
 					$items[] = array( 'type' => 'quiz', 'id' => $new );
 				} elseif ( 'tutor_assignments' === $child->post_type ) {
-					/* translators: %s: assignment title. */
-					$this->report['notes'][] = sprintf( __( 'Assignment “%s” was not imported: Ta3lim has no assignments yet.', 'ta3lim' ), $child->post_title );
+					$new = $this->copy_assignment( $child, $course_id, $item_status );
+					$items[] = array( 'type' => 'assignment', 'id' => $new );
 				} else {
 					/* translators: %s: live lesson title. */
 					$this->report['notes'][] = sprintf( __( 'Live lesson “%s” was not imported.', 'ta3lim' ), $child->post_title );
 				}
 				if ( $new ) {
 					$map[ (int) $child->ID ] = $new;
+					self::copy_drip( (int) $child->ID, $new );
 				}
 			}
 			$items    = array_values( array_filter( $items, static function ( $i ) { return ! empty( $i['id'] ); } ) );
@@ -168,7 +174,12 @@ class Importer_Tutor {
 		update_post_meta( $course_id, '_ta3lim_curriculum', wp_slash( $topics ) );
 
 		$this->students( $source_id, $course_id, $map );
-		$this->instructors( $source_id, (int) $source->post_author );
+		$this->submissions( $course_id, $map );
+		$this->reviews( $source_id, $course_id );
+		$this->discussions( $source_id, $course_id );
+		$this->announcements( $source_id, $course_id );
+		$this->wishlist( $source_id, $course_id );
+		$this->instructors( $source_id, (int) $source->post_author, $course_id );
 		self::link_prerequisites();
 
 		/**
@@ -244,6 +255,21 @@ class Importer_Tutor {
 
 		$settings = get_post_meta( $source_id, '_tutor_course_settings', true );
 		update_post_meta( $course_id, '_ta3lim_max_students', is_array( $settings ) && isset( $settings['maximum_students'] ) ? absint( $settings['maximum_students'] ) : 0 );
+		// Content drip (Tutor Pro): by date, some days after enrolling, or in order.
+		$drip = '';
+		if ( is_array( $settings ) && ! empty( $settings['enable_content_drip'] ) && isset( $settings['content_drip_type'] ) ) {
+			$types = array(
+				'unlock_by_date'      => 'date',
+				'specific_days'       => 'days',
+				'unlock_sequentially' => 'sequential',
+			);
+			$drip  = isset( $types[ $settings['content_drip_type'] ] ) ? $types[ $settings['content_drip_type'] ] : '';
+		}
+		if ( 'sequential' === $drip ) {
+			update_post_meta( $course_id, '_ta3lim_sequential', '1' );
+			$drip = '';
+		}
+		update_post_meta( $course_id, '_ta3lim_drip', $drip );
 		update_post_meta( $course_id, '_ta3lim_video', self::video_url( get_post_meta( $source_id, '_video', true ) ) );
 		if ( '' === get_post_meta( $course_id, '_ta3lim_access', true ) ) {
 			update_post_meta( $course_id, '_ta3lim_access', 'open' );
@@ -352,11 +378,13 @@ class Importer_Tutor {
 		$video = get_post_meta( $source->ID, '_video', true );
 		$copy  = clone $source;
 		$extra = self::video_embed( $video );
-		$files = self::attachments_html( $source->ID );
-		if ( $extra || $files ) {
-			$copy->post_content = $extra . $source->post_content . $files;
+		if ( $extra ) {
+			$copy->post_content = $extra . $source->post_content;
 		}
 		$id = $this->copy_post( $copy, 'ta3lim_lesson', $status );
+		if ( $id ) {
+			update_post_meta( $id, '_ta3lim_files', self::attachment_ids( $source->ID ) );
+		}
 		if ( ! $id ) {
 			/* translators: %s: lesson title. */
 			$this->report['notes'][] = sprintf( __( 'Lesson “%s” could not be copied.', 'ta3lim' ), $source->post_title );
@@ -374,27 +402,269 @@ class Importer_Tutor {
 	}
 
 	/**
-	 * Lesson attachments as a list of links.
+	 * Files attached to a Tutor lesson or assignment.
 	 *
-	 * @param int $lesson_id Tutor lesson.
-	 * @return string
+	 * @param int $post_id Tutor post.
+	 * @return int[] Attachments that still exist.
 	 */
-	private static function attachments_html( $lesson_id ) {
-		$ids = get_post_meta( $lesson_id, '_tutor_attachments', true );
-		if ( ! is_array( $ids ) || ! $ids ) {
-			return '';
+	private static function attachment_ids( $post_id ) {
+		$ids = get_post_meta( $post_id, '_tutor_attachments', true );
+		if ( ! is_array( $ids ) ) {
+			return array();
 		}
-		$links = '';
-		foreach ( $ids as $attachment ) {
-			$url = wp_get_attachment_url( (int) $attachment );
-			if ( $url ) {
-				$links .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( (int) $attachment ) ) . '</a></li>';
+		return array_values(
+			array_filter(
+				array_map( 'absint', $ids ),
+				static function ( $id ) {
+					return $id && 'attachment' === get_post_type( $id );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Opening of a step (Tutor Pro content drip).
+	 *
+	 * @param int $old Tutor step.
+	 * @param int $new Ta3lim step.
+	 */
+	private static function copy_drip( $old, $new ) {
+		$drip = get_post_meta( $old, '_content_drip_settings', true );
+		if ( ! is_array( $drip ) ) {
+			return;
+		}
+		if ( ! empty( $drip['after_xdays_of_enroll'] ) ) {
+			update_post_meta( $new, '_ta3lim_drip_days', absint( $drip['after_xdays_of_enroll'] ) );
+		}
+		if ( ! empty( $drip['unlock_date'] ) ) {
+			$time = strtotime( (string) $drip['unlock_date'] );
+			if ( $time ) {
+				update_post_meta( $new, '_ta3lim_drip_date', gmdate( 'Y-m-d', $time ) );
 			}
 		}
-		if ( '' === $links ) {
-			return '';
+	}
+
+	/**
+	 * Copies an assignment.
+	 *
+	 * @param \WP_Post $source    Tutor assignment.
+	 * @param int      $course_id Ta3lim course.
+	 * @param string   $status    Status.
+	 * @return int
+	 */
+	private function copy_assignment( $source, $course_id, $status ) {
+		$id = $this->copy_post( $source, 'ta3lim_assignment', $status );
+		if ( ! $id ) {
+			/* translators: %s: assignment title. */
+			$this->report['notes'][] = sprintf( __( 'Assignment “%s” could not be copied.', 'ta3lim' ), $source->post_title );
+			return 0;
 		}
-		return "\n\n<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">" . esc_html__( 'Files', 'ta3lim' ) . "</h3>\n<!-- /wp:heading -->\n\n<!-- wp:list -->\n<ul class=\"ta3lim-files\">" . $links . "</ul>\n<!-- /wp:list -->";
+		$option = get_post_meta( $source->ID, 'assignment_option', true );
+		$option = is_array( $option ) ? $option : array();
+		$points = isset( $option['total_mark'] ) ? max( 1, (float) $option['total_mark'] ) : 10;
+		$days   = 0;
+		if ( isset( $option['time_duration'] ) && is_array( $option['time_duration'] ) && ! empty( $option['time_duration']['value'] ) ) {
+			$value = absint( $option['time_duration']['value'] );
+			$unit  = isset( $option['time_duration']['time'] ) ? (string) $option['time_duration']['time'] : 'days';
+			$days  = 'weeks' === $unit ? $value * 7 : ( 'hours' === $unit ? (int) ceil( $value / 24 ) : $value );
+		}
+		update_post_meta( $id, '_ta3lim_course_id', $course_id );
+		update_post_meta( $id, '_ta3lim_points', $points );
+		update_post_meta( $id, '_ta3lim_pass_points', isset( $option['pass_mark'] ) ? min( $points, max( 0, (float) $option['pass_mark'] ) ) : $points / 2 );
+		update_post_meta( $id, '_ta3lim_deadline_days', $days );
+		update_post_meta( $id, '_ta3lim_max_files', isset( $option['upload_files_limit'] ) ? min( 10, absint( $option['upload_files_limit'] ) ) : 1 );
+		update_post_meta( $id, '_ta3lim_files', self::attachment_ids( $source->ID ) );
+		++$this->report['assignments'];
+		return $id;
+	}
+
+	/**
+	 * Handed-in assignments: Tutor keeps them as comments of type tutor_assignment.
+	 *
+	 * @param int   $course_id Ta3lim course.
+	 * @param int[] $map       Tutor item => Ta3lim item.
+	 */
+	private function submissions( $course_id, $map ) {
+		global $wpdb;
+		$table = Assignments::table();
+		foreach ( $map as $old => $new ) {
+			if ( 'ta3lim_assignment' !== get_post_type( $new ) ) {
+				continue;
+			}
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->comments} WHERE comment_type = 'tutor_assignment' AND comment_post_ID = %d", $old ) );
+			foreach ( $rows as $row ) {
+				$user_id = (int) $row->user_id;
+				if ( ! $user_id || ! get_userdata( $user_id ) ) {
+					continue;
+				}
+				$date = $row->comment_date_gmt && '0000-00-00 00:00:00' !== $row->comment_date_gmt ? $row->comment_date_gmt : current_time( 'mysql', true );
+				if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE user_id = %d AND assignment_id = %d AND submitted_at = %s", $user_id, $new, $date ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					continue;
+				}
+				$mark  = get_comment_meta( (int) $row->comment_ID, 'assignment_mark', true );
+				$note  = (string) get_comment_meta( (int) $row->comment_ID, 'instructor_note', true );
+				$files = array();
+				$up    = json_decode( (string) get_comment_meta( (int) $row->comment_ID, 'uploaded_attachments', true ), true );
+				foreach ( is_array( $up ) ? $up : array() as $file ) {
+					// Tutor keeps the uploaded files outside the media library: they are linked in the text.
+					if ( ! empty( $file['url'] ) ) {
+						$row->comment_content .= "\n" . '<a href="' . esc_url( $file['url'] ) . '">' . esc_html( isset( $file['name'] ) ? $file['name'] : basename( $file['url'] ) ) . '</a>';
+					}
+				}
+				$graded = '' !== (string) $mark && null !== $mark;
+				$wpdb->insert(
+					$table,
+					array(
+						'user_id'       => $user_id,
+						'assignment_id' => $new,
+						'course_id'     => $course_id,
+						'content'       => wp_kses_post( $row->comment_content ),
+						'files'         => wp_json_encode( $files ),
+						'status'        => $graded ? 'graded' : 'submitted',
+						'grade'         => $graded ? (float) $mark : null,
+						'feedback'      => sanitize_textarea_field( $note ),
+						'submitted_at'  => $date,
+						'graded_at'     => $graded ? $date : null,
+					)
+				);
+				++$this->report['submissions'];
+				if ( $graded && Assignments::passed( Assignments::latest( $user_id, $new ) ) && Enrollment::get( $user_id, $course_id ) ) {
+					$this->progress_row( Progress::table(), $user_id, $course_id, $new, $date );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Copies a comment of Tutor as one of ours, once.
+	 *
+	 * @param object $row       Tutor comment.
+	 * @param int    $post_id   Ta3lim post.
+	 * @param string $type      Our comment type.
+	 * @param int    $parent    Our parent comment.
+	 * @return int Our comment (0 when it failed).
+	 */
+	private static function copy_comment( $row, $post_id, $type, $parent = 0 ) {
+		$found = get_comments(
+			array(
+				'meta_key'   => '_ta3lim_tutor_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => (int) $row->comment_ID, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'type'       => $type,
+				'status'     => 'all',
+				'number'     => 1,
+				'fields'     => 'ids',
+			)
+		);
+		if ( $found ) {
+			return (int) $found[0];
+		}
+		$id = (int) wp_insert_comment(
+			wp_slash(
+				array(
+					'comment_post_ID'      => $post_id,
+					'comment_parent'       => $parent,
+					'comment_content'      => wp_strip_all_tags( $row->comment_content ),
+					'comment_type'         => $type,
+					'user_id'              => (int) $row->user_id,
+					'comment_author'       => $row->comment_author,
+					'comment_author_email' => $row->comment_author_email,
+					'comment_date'         => $row->comment_date,
+					'comment_date_gmt'     => $row->comment_date_gmt,
+					'comment_approved'     => in_array( $row->comment_approved, array( '1', 'approved' ), true ) ? 1 : 0,
+				)
+			)
+		);
+		if ( $id ) {
+			update_comment_meta( $id, '_ta3lim_tutor_id', (int) $row->comment_ID );
+		}
+		return $id;
+	}
+
+	/**
+	 * Course reviews (comments of type tutor_course_rating, mark in tutor_rating).
+	 *
+	 * @param int $source_id Tutor course.
+	 * @param int $course_id Ta3lim course.
+	 */
+	private function reviews( $source_id, $course_id ) {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->comments} WHERE comment_type = 'tutor_course_rating' AND comment_post_ID = %d", $source_id ) );
+		foreach ( $rows as $row ) {
+			$rating = (int) get_comment_meta( (int) $row->comment_ID, 'tutor_rating', true );
+			if ( ! $row->user_id || $rating < 1 ) {
+				continue;
+			}
+			$id = self::copy_comment( $row, $course_id, Reviews::TYPE );
+			if ( $id ) {
+				update_comment_meta( $id, 'ta3lim_rating', min( 5, $rating ) );
+				++$this->report['reviews'];
+			}
+		}
+		Reviews::recount( $course_id );
+	}
+
+	/**
+	 * Questions and answers (comments of type tutor_q_and_a on the course).
+	 *
+	 * @param int $source_id Tutor course.
+	 * @param int $course_id Ta3lim course.
+	 */
+	private function discussions( $source_id, $course_id ) {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->comments} WHERE comment_type = 'tutor_q_and_a' AND comment_post_ID = %d ORDER BY comment_parent ASC, comment_ID ASC", $source_id ) );
+		$ids  = array();
+		foreach ( $rows as $row ) {
+			$parent = (int) $row->comment_parent;
+			if ( $parent && ! isset( $ids[ $parent ] ) ) {
+				continue;
+			}
+			$id = self::copy_comment( $row, $course_id, Discussions::TYPE, $parent ? $ids[ $parent ] : 0 );
+			if ( ! $id ) {
+				continue;
+			}
+			$ids[ (int) $row->comment_ID ] = $id;
+			update_comment_meta( $id, 'ta3lim_course', $course_id );
+			if ( $parent && ta3lim_can_manage_course( $course_id, (int) $row->user_id ) ) {
+				update_comment_meta( $ids[ $parent ], 'ta3lim_answered', 1 );
+			}
+			if ( ! $parent ) {
+				++$this->report['questions_asked'];
+			}
+		}
+	}
+
+	/**
+	 * Announcements (posts of type tutor_announcements under the course).
+	 *
+	 * @param int $source_id Tutor course.
+	 * @param int $course_id Ta3lim course.
+	 */
+	private function announcements( $source_id, $course_id ) {
+		foreach ( self::children( $source_id, array( 'tutor_announcements' ) ) as $post ) {
+			$id = $this->copy_post( $post, 'ta3lim_announcement', 'publish' );
+			if ( $id ) {
+				wp_update_post( array( 'ID' => $id, 'post_parent' => $course_id ) );
+				++$this->report['announcements'];
+			}
+		}
+	}
+
+	/**
+	 * Wishlists (user meta _tutor_course_wishlist, one row per course).
+	 *
+	 * @param int $source_id Tutor course.
+	 * @param int $course_id Ta3lim course.
+	 */
+	private function wishlist( $source_id, $course_id ) {
+		global $wpdb;
+		$users = $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = '_tutor_course_wishlist' AND meta_value = %d", $source_id ) );
+		foreach ( $users as $user_id ) {
+			$list = Wishlist::get( (int) $user_id );
+			if ( ! in_array( $course_id, $list, true ) ) {
+				$list[] = $course_id;
+				update_user_meta( (int) $user_id, Wishlist::META, $list );
+			}
+		}
 	}
 
 	/**
@@ -717,26 +987,23 @@ class Importer_Tutor {
 	 *
 	 * @param int $source_id Tutor course.
 	 * @param int $author    Course author.
+	 * @param int $course_id Ta3lim course.
 	 */
-	private function instructors( $source_id, $author ) {
+	private function instructors( $source_id, $author, $course_id ) {
 		global $wpdb;
 		$ids   = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = '_tutor_instructor_course_id' AND meta_value = %d", $source_id ) ) );
 		$ids[] = $author;
-		$extra = 0;
+		$co    = array();
 		foreach ( array_unique( array_filter( $ids ) ) as $user_id ) {
-			if ( user_can( $user_id, 'manage_ta3lim' ) || Roles::is_instructor( $user_id ) ) {
-				continue;
-			}
-			if ( 'approved' === get_user_meta( $user_id, '_tutor_instructor_status', true ) || $user_id === $author ) {
+			$approved = 'approved' === get_user_meta( $user_id, '_tutor_instructor_status', true );
+			if ( ! user_can( $user_id, 'manage_ta3lim' ) && ! Roles::is_instructor( $user_id ) && ( $approved || $user_id === $author ) ) {
 				Roles::make_instructor( $user_id );
 			}
-			if ( $user_id !== $author ) {
-				++$extra;
+			if ( $user_id !== $author && user_can( $user_id, 'edit_ta3lim_courses' ) ) {
+				$co[] = $user_id;
 			}
 		}
-		if ( $extra ) {
-			$this->report['notes'][] = __( 'This course has co-instructors in Tutor. In Ta3lim only its author manages it.', 'ta3lim' );
-		}
+		update_post_meta( $course_id, '_ta3lim_instructors', $co );
 	}
 
 	/**

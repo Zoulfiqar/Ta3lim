@@ -18,7 +18,7 @@ class Actions {
 	 * Hooks.
 	 */
 	public static function hooks() {
-		foreach ( array( 'enroll', 'complete', 'quiz_start', 'quiz_submit', 'apply_instructor' ) as $action ) {
+		foreach ( array( 'enroll', 'complete', 'quiz_start', 'quiz_submit', 'apply_instructor', 'course_reset' ) as $action ) {
 			add_action( 'admin_post_ta3lim_' . $action, array( __CLASS__, $action ) );
 			add_action( 'admin_post_nopriv_ta3lim_' . $action, array( __CLASS__, 'login_first' ) );
 		}
@@ -143,9 +143,32 @@ class Actions {
 		if ( 'in_progress' === $attempt->status ) {
 			$raw     = isset( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Quiz::sanitize_answers().
 			$answers = Quiz::sanitize_answers( $attempt->questions, $raw );
+			// "Abandon" mode: answers sent after the time limit do not count.
+			$ta3lim_end = Quiz::deadline( $attempt );
+			if ( 'abandon' === ta3lim_option( 'quiz_time_up' ) && $ta3lim_end && time() >= $ta3lim_end ) {
+				$answers = array();
+			}
 			Quiz::submit( $attempt, $answers );
 		}
 		self::back( add_query_arg( 'attempt', (int) $attempt->id, $url ) );
+	}
+
+	/**
+	 * Start a course over: progress is cleared, grades and certificate stay.
+	 */
+	public static function course_reset() {
+		self::verify( 'ta3lim_course_reset' );
+		$course_id = self::int( 'course_id' );
+		$user_id   = get_current_user_id();
+		$url       = get_permalink( $course_id );
+		if ( ! ta3lim_option( 'course_reset' ) || ! Enrollment::is_enrolled( $user_id, $course_id ) ) {
+			self::back( $url, 'error' );
+		}
+		global $wpdb;
+		Progress::reset( $user_id, $course_id );
+		$wpdb->update( Enrollment::table(), array( 'status' => 'active', 'completed_at' => null ), array( 'user_id' => $user_id, 'course_id' => $course_id ) );
+		do_action( 'ta3lim_course_reset', $user_id, $course_id );
+		self::back( $url, 'reset' );
 	}
 
 	/**
