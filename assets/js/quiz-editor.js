@@ -60,7 +60,10 @@
 		q.answers = q.answers || [];
 		q.accepted = q.accepted || [];
 		if ( 'true_false' === q.type ) {
-			var trueRight = q.answers.length ? !! q.answers[ 0 ].correct : true;
+			var marked = q.answers.some( function ( a ) {
+				return a.correct;
+			} );
+			var trueRight = marked ? !! q.answers[ 0 ].correct : true;
 			q.answers = [ { text: 'True', correct: trueRight }, { text: 'False', correct: ! trueRight } ];
 		} else if ( ( 'single' === q.type || 'multiple' === q.type ) && q.answers.length < 2 ) {
 			while ( q.answers.length < 2 ) {

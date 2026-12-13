@@ -147,7 +147,7 @@ class Certificate {
 			'instructor' => $course ? get_the_author_meta( 'display_name', $course->post_author ) : '',
 			'org'        => ta3lim_option( 'certificate_org' ) ? ta3lim_option( 'certificate_org' ) : get_bloginfo( 'name' ),
 			'signer'     => ta3lim_option( 'certificate_signer' ),
-			'color'      => sanitize_hex_color( ta3lim_option( 'brand_color' ) ) ? sanitize_hex_color( ta3lim_option( 'brand_color' ) ) : '#2563eb',
+			'color'      => sanitize_hex_color( ta3lim_option( 'brand_color' ) ) ? sanitize_hex_color( ta3lim_option( 'brand_color' ) ) : '#2547B5',
 			'url'        => self::url( $cert ),
 			'duration'   => $course ? ta3lim_duration( get_post_meta( $course->ID, '_ta3lim_duration', true ) ) : '',
 		);

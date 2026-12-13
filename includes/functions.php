@@ -19,7 +19,7 @@ function ta3lim_default_settings() {
 		'courses_per_page'     => 12,
 		'instructor_publish'   => 0,
 		'allow_applications'   => 1,
-		'brand_color'          => '#2563eb',
+		'brand_color'          => '#2547B5',
 		'certificate_org'      => '',
 		'certificate_signer'   => '',
 		'delete_on_uninstall'  => 0,

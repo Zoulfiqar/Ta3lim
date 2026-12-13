@@ -71,16 +71,41 @@
 		} );
 	}
 
-	function create( type, topicIndex ) {
-		var title = window.prompt( 'quiz' === type ? t.quizTitle : t.lessonTitle );
-		if ( ! title || ! title.trim() ) {
-			return;
+	// Shows a small inline form in place of the "Add" buttons of a topic.
+	function askTitle( type, topicIndex, actions ) {
+		var field = el( 'input', { type: 'text', class: 'ta3lim-b-new-title', 'aria-label': 'quiz' === type ? t.quizTitle : t.lessonTitle, placeholder: 'quiz' === type ? t.quizTitle : t.lessonTitle } );
+		var ok = el( 'button', { type: 'button', class: 'button button-primary', text: t.create } );
+		var cancel = el( 'button', { type: 'button', class: 'button-link', text: t.cancel, onclick: render } );
+		function submit() {
+			if ( ! field.value.trim() ) {
+				field.focus();
+				return;
+			}
+			ok.disabled = true;
+			create( type, topicIndex, field.value.trim() );
 		}
+		ok.addEventListener( 'click', submit );
+		field.addEventListener( 'keydown', function ( event ) {
+			if ( 'Enter' === event.key ) {
+				event.preventDefault();
+				submit();
+			} else if ( 'Escape' === event.key ) {
+				render();
+			}
+		} );
+		actions.textContent = '';
+		actions.appendChild( field );
+		actions.appendChild( ok );
+		actions.appendChild( cancel );
+		field.focus();
+	}
+
+	function create( type, topicIndex, title ) {
 		window.fetch( cfg.rest, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
-			body: JSON.stringify( { course_id: courseId, type: type, title: title.trim() } )
+			body: JSON.stringify( { course_id: courseId, type: type, title: title } )
 		} ).then( function ( response ) {
 			if ( ! response.ok ) {
 				throw new Error( response.status );
@@ -92,6 +117,7 @@
 			render();
 		} ).catch( function () {
 			window.alert( t.error );
+			render();
 		} );
 	}
 
@@ -192,6 +218,14 @@
 			save();
 		} );
 
+		var actions = el( 'div', { class: 'ta3lim-b-actions' } );
+		actions.appendChild( el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addLesson, onclick: function () {
+			askTitle( 'lesson', topicIndex, actions );
+		} } ) );
+		actions.appendChild( el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addQuiz, onclick: function () {
+			askTitle( 'quiz', topicIndex, actions );
+		} } ) );
+
 		return el( 'div', { class: 'ta3lim-b-topic' }, [
 			el( 'div', { class: 'ta3lim-b-topic-head' }, [
 				el( 'span', { class: 'ta3lim-b-topic-number', text: String( topicIndex + 1 ) } ),
@@ -211,14 +245,7 @@
 			] ),
 			summary,
 			list,
-			el( 'div', { class: 'ta3lim-b-actions' }, [
-				el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addLesson, onclick: function () {
-					create( 'lesson', topicIndex );
-				} } ),
-				el( 'button', { type: 'button', class: 'button', text: '+ ' + t.addQuiz, onclick: function () {
-					create( 'quiz', topicIndex );
-				} } )
-			] )
+			actions
 		] );
 	}
 

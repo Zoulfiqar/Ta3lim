@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-labelledby="t">
+  <title id="t">Le parcours : créer le cours, suivre les leçons, passer le quiz, recevoir le certificat</title>
+  <defs>
+    <path id="etoile8" d="M0 -26 L7.5 -18 L18.4 -18.4 L18 -7.5 L26 0 L18 7.5 L18.4 18.4 L7.5 18 L0 26 L-7.5 18 L-18.4 18.4 L-18 7.5 L-26 0 L-18 -7.5 L-18.4 -18.4 L-7.5 -18 Z"/>
+  </defs>
+  <rect width="1280" height="360" rx="28" fill="#F4F6FB"/>
+  <path d="M190 150 C 300 70, 380 70, 490 150 S 680 230, 790 150 S 980 70, 1090 150" fill="none" stroke="#B7C3E8" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+
+  <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+    <!-- 1 créer -->
+    <circle cx="190" cy="150" r="82" fill="#FFFFFF" stroke="#DCE3F5" stroke-width="2"/>
+    <g transform="translate(190 150)">
+      <rect x="-50" y="-40" width="100" height="22" rx="8" fill="#2547B5"/>
+      <rect x="-50" y="-11" width="100" height="22" rx="8" fill="#F5B323"/>
+      <rect x="-50" y="18" width="100" height="22" rx="8" fill="#2547B5"/>
+      <g fill="#FFFFFF"><circle cx="-38" cy="-29" r="2.5"/><circle cx="-30" cy="-29" r="2.5"/><circle cx="-38" cy="29" r="2.5"/><circle cx="-30" cy="29" r="2.5"/></g>
+      <g fill="#16286B"><circle cx="-38" cy="0" r="2.5"/><circle cx="-30" cy="0" r="2.5"/></g>
+      <path d="M58 0 l10 -9 v18 z" fill="#F5B323"/>
+    </g>
+    <text x="190" y="290" font-size="25" font-weight="600" fill="#16286B">Créer le cours</text>
+    <text x="190" y="322" font-size="19" fill="#5A6A9C">chapitres, leçons, quiz</text>
+
+    <!-- 2 suivre -->
+    <circle cx="490" cy="150" r="82" fill="#FFFFFF" stroke="#DCE3F5" stroke-width="2"/>
+    <g transform="translate(490 150)">
+      <rect x="-54" y="-38" width="108" height="70" rx="10" fill="#2547B5"/>
+      <path d="M-10 -18 L18 -3 L-10 12 Z" fill="#FFFFFF"/>
+      <rect x="-54" y="42" width="108" height="8" rx="4" fill="#DCE3F5"/>
+      <rect x="-54" y="42" width="64" height="8" rx="4" fill="#F5B323"/>
+    </g>
+    <text x="490" y="290" font-size="25" font-weight="600" fill="#16286B">Suivre les leçons</text>
+    <text x="490" y="322" font-size="19" fill="#5A6A9C">vidéo, texte, progression</text>
+
+    <!-- 3 quiz -->
+    <circle cx="790" cy="150" r="82" fill="#FFFFFF" stroke="#DCE3F5" stroke-width="2"/>
+    <g transform="translate(790 150)">
+      <rect x="-46" y="-52" width="92" height="104" rx="10" fill="#FFFFFF" stroke="#2547B5" stroke-width="5"/>
+      <g fill="none" stroke-width="4" stroke-linecap="round">
+        <rect x="-30" y="-34" width="16" height="16" rx="4" stroke="#B7C3E8"/>
+        <rect x="-30" y="-8" width="16" height="16" rx="4" fill="#F5B323" stroke="#F5B323"/>
+        <rect x="-30" y="18" width="16" height="16" rx="4" stroke="#B7C3E8"/>
+        <path d="M-27 0 l4 4 l8 -9" stroke="#16286B"/>
+        <path d="M-4 -26 H30 M-4 0 H30 M-4 26 H22" stroke="#B7C3E8"/>
+      </g>
+    </g>
+    <text x="790" y="290" font-size="25" font-weight="600" fill="#16286B">Passer le quiz</text>
+    <text x="790" y="322" font-size="19" fill="#5A6A9C">corrigé seul ou à la main</text>
+
+    <!-- 4 certificat -->
+    <circle cx="1090" cy="150" r="82" fill="#FFFFFF" stroke="#DCE3F5" stroke-width="2"/>
+    <g transform="translate(1090 150)">
+      <rect x="-56" y="-40" width="112" height="78" rx="6" fill="#FFFFFF" stroke="#2547B5" stroke-width="5"/>
+      <path d="M-38 -20 H38 M-38 -6 H20" stroke="#B7C3E8" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 30 L16 62 L30 54 L40 66 L42 32 Z" fill="#2547B5"/>
+      <use href="#etoile8" transform="translate(30 24) scale(.85)" fill="#F5B323"/>
+      <circle cx="30" cy="24" r="10" fill="#FFFFFF"/>
+    </g>
+    <text x="1090" y="290" font-size="25" font-weight="600" fill="#16286B">Recevoir le certificat</text>
+    <text x="1090" y="322" font-size="19" fill="#5A6A9C">avec un code vérifiable</text>
+
+    <!-- Houdhoud est arrivée -->
+    <svg x="1088" y="6" width="92" height="92" viewBox="0 0 240 240">
+      <defs>
+        <clipPath id="aile"><path d="M66 132 C 80 108, 128 104, 150 126 C 140 158, 96 172, 66 132 Z"/></clipPath>
+        <g id="plume">
+          <rect x="-7.5" y="-80" width="15" height="82" rx="7.5" fill="#F5B323"/>
+          <path d="M-7.5 -72.5 A7.5 7.5 0 0 1 7.5 -72.5 V-66 H-7.5 Z" fill="#0E1A44"/>
+          <rect x="-7.5" y="-66" width="15" height="5" fill="#FFFFFF"/>
+        </g>
+      </defs>
+      <g transform="translate(156 88)">
+        <use href="#plume" transform="rotate(-78) scale(.74)"/>
+        <use href="#plume" transform="rotate(-58) scale(.88)"/>
+        <use href="#plume" transform="rotate(-38) scale(.97)"/>
+        <use href="#plume" transform="rotate(-18)"/>
+        <use href="#plume" transform="rotate(2) scale(.9)"/>
+        <use href="#plume" transform="rotate(20) scale(.7)"/>
+      </g>
+      <path d="M84 140 L30 176 Q16 186 26 196 Q32 200 42 194 L96 164 Z" fill="#0E1A44"/>
+      <path d="M52 162 L62 178 L71 173 L61 157 Z" fill="#FFFFFF"/>
+      <g stroke="#0E1A44" stroke-width="7" stroke-linecap="round" fill="none">
+        <path d="M118 168 L112 204 M104 206 H122"/>
+        <path d="M136 166 L138 204 M130 206 H148"/>
+      </g>
+      <ellipse cx="118" cy="140" rx="56" ry="36" transform="rotate(-16 118 140)" fill="#F5B323"/>
+      <path d="M132 112 Q150 96 160 106 L170 132 Q150 150 132 140 Z" fill="#F5B323"/>
+      <circle cx="160" cy="92" r="26" fill="#F5B323"/>
+      <ellipse cx="138" cy="156" rx="30" ry="16" transform="rotate(-16 138 156)" fill="#FBD98A"/>
+      <g clip-path="url(#aile)">
+        <rect x="60" y="100" width="100" height="80" fill="#0E1A44"/>
+        <g fill="#FFFFFF" transform="rotate(24 108 136)">
+          <rect x="74" y="90" width="7" height="100"/>
+          <rect x="92" y="90" width="7" height="100"/>
+          <rect x="110" y="90" width="7" height="100"/>
+          <rect x="128" y="90" width="7" height="100"/>
+        </g>
+      </g>
+      <path d="M180 86 C 200 90, 216 102, 228 124 C 208 108, 194 102, 180 100 Z" fill="#0E1A44"/>
+      <circle cx="170" cy="86" r="6" fill="#0E1A44"/>
+    </svg>
+
+    <!-- numéros d'étape -->
+    <g font-size="20" font-weight="700" fill="#16286B">
+      <circle cx="132" cy="90" r="20" fill="#F5B323"/><text x="132" y="97">1</text>
+      <circle cx="432" cy="90" r="20" fill="#F5B323"/><text x="432" y="97">2</text>
+      <circle cx="732" cy="90" r="20" fill="#F5B323"/><text x="732" y="97">3</text>
+      <circle cx="1032" cy="90" r="20" fill="#F5B323"/><text x="1032" y="97">4</text>
+    </g>
+  </g>
+</svg>

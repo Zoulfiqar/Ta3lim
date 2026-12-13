@@ -138,6 +138,10 @@ class Pages {
 							echo 'completed' === $row->status
 								? esc_html__( 'Completed', 'ta3lim' )
 								: esc_html( Progress::percent( (int) $row->user_id, (int) $row->course_id ) . '%' );
+							$cert = 'completed' === $row->status ? \Ta3lim\Certificate::get_for( (int) $row->user_id, (int) $row->course_id ) : null;
+							if ( $cert ) {
+								printf( ' · <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( \Ta3lim\Certificate::url( $cert ) ), esc_html__( 'Certificate', 'ta3lim' ) );
+							}
 							?>
 						</td>
 						<td><?php echo esc_html( ta3lim_date( $row->enrolled_at ) ); ?></td>

@@ -29,4 +29,4 @@ list( $ta3lim_prev, $ta3lim_next ) = $args['around'];
 			</nav>
 		<?php endif; ?>
 	</div>
-</div>
+</div></div>

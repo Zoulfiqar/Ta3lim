@@ -57,7 +57,7 @@ class Settings {
 			'courses_per_page'    => isset( $input['courses_per_page'] ) ? max( 1, min( 100, absint( $input['courses_per_page'] ) ) ) : 12,
 			'instructor_publish'  => empty( $input['instructor_publish'] ) ? 0 : 1,
 			'allow_applications'  => empty( $input['allow_applications'] ) ? 0 : 1,
-			'brand_color'         => $color ? $color : '#2563eb',
+			'brand_color'         => $color ? $color : '#2547B5',
 			'certificate_org'     => isset( $input['certificate_org'] ) ? sanitize_text_field( $input['certificate_org'] ) : '',
 			'certificate_signer'  => isset( $input['certificate_signer'] ) ? sanitize_text_field( $input['certificate_signer'] ) : '',
 			'delete_on_uninstall' => empty( $input['delete_on_uninstall'] ) ? 0 : 1,
@@ -75,6 +75,7 @@ class Settings {
 		?>
 		<div class="wrap ta3lim-admin">
 			<h1><?php esc_html_e( 'Ta3lim settings', 'ta3lim' ); ?></h1>
+			<?php settings_errors(); ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'ta3lim' ); ?>
 				<h2><?php esc_html_e( 'Pages', 'ta3lim' ); ?></h2>

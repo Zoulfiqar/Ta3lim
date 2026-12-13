@@ -42,7 +42,8 @@ $ta3lim_cert = $args['cert'];
 		.sign { border-top: 1px solid #999; padding-top: 6px; min-width: 60mm; }
 		.code { font-family: ui-monospace, monospace; font-size: 11px; text-align: right; }
 		@media print { body { background: #fff; } .toolbar { display: none; } .sheet { margin: 0; box-shadow: none; } }
-		@media screen and (max-width: 1150px) { .sheet { transform: scale(.6); transform-origin: top center; margin-bottom: -80mm; } }
+		@media screen and (max-width: 1150px) { .sheet { zoom: .6; } }
+		@media screen and (max-width: 700px) { .sheet { zoom: .32; } }
 	</style>
 </head>
 <body>

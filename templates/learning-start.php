@@ -14,7 +14,7 @@ $ta3lim_item      = isset( $args['lesson'] ) ? $args['lesson'] : $args['quiz'];
 $ta3lim_course_id = (int) $args['course_id'];
 $ta3lim_percent   = $args['user_id'] ? Ta3lim\Progress::percent( $args['user_id'], $ta3lim_course_id ) : 0;
 ?>
-<div class="ta3lim ta3lim-learning">
+<div class="ta3lim ta3lim-learning-wrap"><div class="ta3lim-learning">
 	<aside class="ta3lim-learning__side">
 		<a class="ta3lim-learning__course" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>">
 			<span aria-hidden="true">&larr;</span> <?php echo esc_html( get_the_title( $ta3lim_course_id ) ); ?>

@@ -29,6 +29,47 @@ class Frontend {
 		add_filter( 'the_content', array( __CLASS__, 'content' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_filter( 'rest_prepare_ta3lim_lesson', array( __CLASS__, 'protect_rest' ), 10, 2 );
+		add_filter( 'rest_prepare_ta3lim_quiz', array( __CLASS__, 'protect_rest' ), 10, 2 );
+		add_filter( 'get_the_excerpt', array( __CLASS__, 'protect_excerpt' ), 20, 2 );
+	}
+
+	/**
+	 * The REST API must not give away lessons to people who are not enrolled.
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 * @param \WP_Post          $post     Lesson or quiz.
+	 * @return \WP_REST_Response
+	 */
+	public static function protect_rest( $response, $post ) {
+		if ( ta3lim_can_access_item( $post->ID ) ) {
+			return $response;
+		}
+		$data = $response->get_data();
+		foreach ( array( 'content', 'excerpt' ) as $field ) {
+			if ( isset( $data[ $field ] ) && is_array( $data[ $field ] ) ) {
+				$data[ $field ]['rendered']  = '';
+				$data[ $field ]['protected'] = true;
+				unset( $data[ $field ]['raw'] );
+			}
+		}
+		$response->set_data( $data );
+		return $response;
+	}
+
+	/**
+	 * No excerpt of a lesson for people who cannot open it.
+	 *
+	 * @param string   $excerpt Excerpt.
+	 * @param \WP_Post $post    Post.
+	 * @return string
+	 */
+	public static function protect_excerpt( $excerpt, $post = null ) {
+		$post = get_post( $post );
+		if ( $post && in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+			return '';
+		}
+		return $excerpt;
 	}
 
 	/**
@@ -89,11 +130,16 @@ class Frontend {
 	 * @return string
 	 */
 	public static function content( $content ) {
-		if ( self::$rendering || is_admin() || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+		if ( self::$rendering || is_admin() ) {
 			return $content;
 		}
 		$post = get_post();
-		if ( ! $post || (int) $post->ID !== (int) get_queried_object_id() ) {
+		$main = $post && is_singular() && in_the_loop() && is_main_query() && (int) $post->ID === (int) get_queried_object_id();
+		if ( ! $main ) {
+			// Elsewhere (query loops, widgets...), a lesson's content stays reserved to its students.
+			if ( $post && in_array( $post->post_type, array( 'ta3lim_lesson', 'ta3lim_quiz' ), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+				return '';
+			}
 			return $content;
 		}
 		$methods = array(
