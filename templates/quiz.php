@@ -60,17 +60,27 @@ if ( $args['access'] && ! $args['locked'] ) :
 
 	if ( 'form' === $args['view'] ) :
 		$ta3lim_deadline = Ta3lim\Quiz::deadline( $ta3lim_attempt );
+		$ta3lim_total    = count( $ta3lim_attempt->questions );
+		// One question per screen: the script shows them one by one; without it, the whole form stays.
+		$ta3lim_steps = $ta3lim_settings['one_by_one'] && $ta3lim_total > 1;
 		?>
-		<form class="ta3lim-quiz" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-now="<?php echo (int) time(); ?>">
+		<form class="ta3lim-quiz<?php echo $ta3lim_steps ? ' ta3lim-quiz--steps' : ''; ?>" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-now="<?php echo (int) time(); ?>" data-attempt="<?php echo (int) $ta3lim_attempt->id; ?>" <?php echo $ta3lim_steps ? 'data-ta3lim-steps autocomplete="off"' : ''; ?>>
 			<?php echo ta3lim_form_fields( 'ta3lim_quiz_submit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<input type="hidden" name="attempt_id" value="<?php echo (int) $ta3lim_attempt->id; ?>">
 			<?php if ( $ta3lim_deadline ) : ?>
 				<div class="ta3lim-timer" aria-live="polite"><?php esc_html_e( 'Time left', 'ta3lim' ); ?> <strong data-ta3lim-timer>--:--</strong></div>
 			<?php endif; ?>
 
+			<?php if ( $ta3lim_steps ) : ?>
+				<div class="ta3lim-steps" data-ta3lim-progress hidden>
+					<p class="ta3lim-steps__label" data-ta3lim-step-label aria-live="polite"></p>
+					<div class="ta3lim-steps__bar" aria-hidden="true"><span data-ta3lim-step-bar></span></div>
+				</div>
+			<?php endif; ?>
+
 			<?php foreach ( $ta3lim_attempt->questions as $ta3lim_n => $ta3lim_q ) : ?>
 				<?php $ta3lim_name = 'answers[' . $ta3lim_q['id'] . ']'; ?>
-				<fieldset class="ta3lim-question">
+				<fieldset class="ta3lim-question" data-ta3lim-question>
 					<legend>
 						<span class="ta3lim-question__number"><?php echo (int) $ta3lim_n + 1; ?></span>
 						<span class="ta3lim-question__points">
@@ -146,34 +156,111 @@ if ( $args['access'] && ! $args['locked'] ) :
 				</fieldset>
 			<?php endforeach; ?>
 
-			<button type="submit" class="ta3lim-button" data-ta3lim-confirm><?php esc_html_e( 'Hand in my answers', 'ta3lim' ); ?></button>
+			<button type="submit" class="ta3lim-button" data-ta3lim-confirm data-ta3lim-plain><?php esc_html_e( 'Hand in my answers', 'ta3lim' ); ?></button>
+
+			<?php if ( $ta3lim_steps ) : ?>
+				<div class="ta3lim-steps__actions" data-ta3lim-next-box hidden>
+					<button type="button" class="ta3lim-button ta3lim-button--wide" data-ta3lim-next disabled><?php esc_html_e( 'Confirm my answer', 'ta3lim' ); ?></button>
+					<p class="ta3lim-steps__hint"><?php esc_html_e( 'No correction for now: you will see your result at the end.', 'ta3lim' ); ?></p>
+				</div>
+				<div class="ta3lim-done" data-ta3lim-done hidden tabindex="-1">
+					<svg class="ta3lim-done__mark" viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor" opacity=".12"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<h2 class="ta3lim-done__title">
+						<?php
+						/* translators: %d: number of answers */
+						echo esc_html( sprintf( _n( '%d answer saved', '%d answers saved', $ta3lim_total, 'ta3lim' ), $ta3lim_total ) );
+						?>
+					</h2>
+					<p class="ta3lim-done__text"><?php esc_html_e( 'Your result is ready. It stays hidden until you open it.', 'ta3lim' ); ?></p>
+					<ol class="ta3lim-done__dots" aria-hidden="true">
+						<?php for ( $ta3lim_d = 1; $ta3lim_d <= $ta3lim_total; $ta3lim_d++ ) : ?>
+							<li><?php echo (int) $ta3lim_d; ?></li>
+						<?php endfor; ?>
+					</ol>
+					<button type="submit" class="ta3lim-button ta3lim-button--wide" data-ta3lim-reveal><?php esc_html_e( 'See my result', 'ta3lim' ); ?></button>
+				</div>
+			<?php endif; ?>
 		</form>
 		<?php
 
 	elseif ( 'result' === $args['view'] ) :
 		$ta3lim_percent = $ta3lim_attempt->max_score > 0 ? round( $ta3lim_attempt->score * 100 / $ta3lim_attempt->max_score ) : 100;
+		$ta3lim_right_n = 0;
+		foreach ( $ta3lim_attempt->questions as $ta3lim_q ) {
+			if ( ! empty( $ta3lim_attempt->results[ $ta3lim_q['id'] ]['correct'] ) ) {
+				++$ta3lim_right_n;
+			}
+		}
+		$ta3lim_titles = array(
+			'passed'  => __( 'Quiz passed', 'ta3lim' ),
+			'failed'  => __( 'Not passed yet', 'ta3lim' ),
+			'pending' => __( 'Waiting for review', 'ta3lim' ),
+		);
+		$ta3lim_next   = 'passed' === $ta3lim_attempt->status && $args['around'][1] ? $args['around'][1] : 0;
 		?>
 		<div class="ta3lim-result ta3lim-result--<?php echo esc_attr( $ta3lim_attempt->status ); ?>">
-			<p class="ta3lim-result__score"><?php echo esc_html( $ta3lim_percent ); ?>%</p>
-			<p class="ta3lim-badge ta3lim-badge--<?php echo 'passed' === $ta3lim_attempt->status ? 'success' : ( 'failed' === $ta3lim_attempt->status ? 'error' : 'info' ); ?>">
-				<?php echo esc_html( $ta3lim_labels[ $ta3lim_attempt->status ] ); ?>
-			</p>
-			<p class="ta3lim-muted">
-				<?php
-				/* translators: 1: score, 2: maximum score, 3: pass mark in percent */
-				echo esc_html( sprintf( __( 'Score: %1$s / %2$s. You need %3$d%% to pass.', 'ta3lim' ), number_format_i18n( $ta3lim_attempt->score, 1 ), number_format_i18n( $ta3lim_attempt->max_score, 1 ), $ta3lim_settings['pass_mark'] ) );
-				?>
-			</p>
+			<p class="ta3lim-result__quiz"><?php echo esc_html( get_the_title( $ta3lim_quiz ) ); ?></p>
+			<div class="ta3lim-result__ring">
+				<p class="ta3lim-result__score">
+					<?php
+					/* translators: 1: questions right, 2: number of questions */
+					echo esc_html( sprintf( __( '%1$d/%2$d', 'ta3lim' ), $ta3lim_right_n, count( $ta3lim_attempt->questions ) ) );
+					?>
+				</p>
+				<p class="ta3lim-result__percent"><?php echo esc_html( $ta3lim_percent ); ?>%</p>
+			</div>
+			<h2 class="ta3lim-result__title"><?php echo esc_html( isset( $ta3lim_titles[ $ta3lim_attempt->status ] ) ? $ta3lim_titles[ $ta3lim_attempt->status ] : '' ); ?></h2>
 			<?php if ( 'pending' === $ta3lim_attempt->status ) : ?>
 				<p><?php esc_html_e( 'Your instructor will grade the open answers soon. Come back later to see your final score.', 'ta3lim' ); ?></p>
+			<?php elseif ( $ta3lim_next ) : ?>
+				<p>
+					<?php
+					/* translators: %s: title of the next step */
+					echo esc_html( sprintf( __( 'Well done. Next up: “%s”.', 'ta3lim' ), get_the_title( $ta3lim_next ) ) );
+					?>
+				</p>
+			<?php elseif ( 'failed' === $ta3lim_attempt->status ) : ?>
+				<p>
+					<?php
+					/* translators: %d: pass mark in percent */
+					echo esc_html( sprintf( __( 'You need %d%% to pass. Go over the questions below, then try again.', 'ta3lim' ), $ta3lim_settings['pass_mark'] ) );
+					?>
+				</p>
 			<?php endif; ?>
 		</div>
 
-		<?php if ( $ta3lim_settings['show_answers'] && 'pending' !== $ta3lim_attempt->status ) : ?>
-			<h2><?php esc_html_e( 'Your answers', 'ta3lim' ); ?></h2>
+		<?php
+		if ( $ta3lim_settings['show_answers'] && 'pending' !== $ta3lim_attempt->status ) :
+			// The questions to go over come first; the others wait in a closed box.
+			$ta3lim_wrong = array();
+			$ta3lim_good  = array();
+			foreach ( $ta3lim_attempt->questions as $ta3lim_q ) {
+				if ( empty( $ta3lim_attempt->results[ $ta3lim_q['id'] ]['correct'] ) ) {
+					$ta3lim_wrong[] = $ta3lim_q;
+				} else {
+					$ta3lim_good[] = $ta3lim_q;
+				}
+			}
+			$ta3lim_groups = array( 'wrong' => $ta3lim_wrong, 'good' => $ta3lim_good );
+			?>
+			<?php if ( ! $ta3lim_wrong ) : ?>
+				<p class="ta3lim-review__all"><?php esc_html_e( 'You got every question right.', 'ta3lim' ); ?></p>
+			<?php endif; ?>
+			<?php foreach ( $ta3lim_groups as $ta3lim_group => $ta3lim_list ) : ?>
+				<?php
+				if ( ! $ta3lim_list ) {
+					continue;
+				}
+				if ( 'wrong' === $ta3lim_group ) {
+					echo '<h2 class="ta3lim-review__title">' . esc_html( _n( 'The question to go over', 'The questions to go over', count( $ta3lim_list ), 'ta3lim' ) ) . '</h2>';
+				} else {
+					/* translators: %d: number of questions */
+					echo '<details class="ta3lim-review__more"><summary>' . esc_html( sprintf( _n( '%d question right', '%d questions right', count( $ta3lim_list ), 'ta3lim' ), count( $ta3lim_list ) ) ) . '</summary>';
+				}
+				?>
 			<ol class="ta3lim-review">
 				<?php
-				foreach ( $ta3lim_attempt->questions as $ta3lim_q ) :
+				foreach ( $ta3lim_list as $ta3lim_q ) :
 					$ta3lim_res   = isset( $ta3lim_attempt->results[ $ta3lim_q['id'] ] ) ? $ta3lim_attempt->results[ $ta3lim_q['id'] ] : array( 'correct' => false );
 					$ta3lim_given = isset( $ta3lim_attempt->answers[ $ta3lim_q['id'] ] ) ? $ta3lim_attempt->answers[ $ta3lim_q['id'] ] : null;
 					$ta3lim_shown = array();
@@ -219,13 +306,17 @@ if ( $args['access'] && ! $args['locked'] ) :
 					</li>
 				<?php endforeach; ?>
 			</ol>
+				<?php echo 'good' === $ta3lim_group ? '</details>' : ''; ?>
+			<?php endforeach; ?>
 		<?php endif; ?>
 
-		<div class="ta3lim-row">
-			<a class="ta3lim-button ta3lim-button--ghost" href="<?php echo esc_url( get_permalink( $ta3lim_quiz ) ); ?>"><?php esc_html_e( 'Back to the quiz', 'ta3lim' ); ?></a>
-			<?php if ( 'passed' === $ta3lim_attempt->status && $args['around'][1] ) : ?>
-				<a class="ta3lim-button" href="<?php echo esc_url( get_permalink( $args['around'][1] ) ); ?>"><?php esc_html_e( 'Continue', 'ta3lim' ); ?></a>
+		<div class="ta3lim-row ta3lim-result__actions">
+			<?php if ( $ta3lim_next ) : ?>
+				<a class="ta3lim-button ta3lim-button--wide" href="<?php echo esc_url( get_permalink( $ta3lim_next ) ); ?>"><?php esc_html_e( 'Next step', 'ta3lim' ); ?></a>
+			<?php elseif ( 'passed' === $ta3lim_attempt->status && $args['course_id'] ) : ?>
+				<a class="ta3lim-button ta3lim-button--wide" href="<?php echo esc_url( get_permalink( $args['course_id'] ) ); ?>"><?php esc_html_e( 'Back to the course', 'ta3lim' ); ?></a>
 			<?php endif; ?>
+			<a class="ta3lim-button<?php echo 'passed' === $ta3lim_attempt->status ? ' ta3lim-button--ghost' : ''; ?> ta3lim-button--wide" href="<?php echo esc_url( get_permalink( $ta3lim_quiz ) ); ?>"><?php echo 'failed' === $ta3lim_attempt->status && 0 !== $args['left'] ? esc_html__( 'Try again', 'ta3lim' ) : esc_html__( 'Back to the quiz', 'ta3lim' ); ?></a>
 		</div>
 		<?php
 

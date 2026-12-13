@@ -1,4 +1,5 @@
-/* Ta3lim front end: quiz timer and confirmation. Everything works without it. */
+/* Ta3lim front end: quiz timer, confirmation, and one question per screen.
+ * Everything works without it: the whole form is then shown and sent at once. */
 ( function () {
 	'use strict';
 
@@ -9,47 +10,245 @@
 	}
 
 	var sent = false;
-	var confirmButton = form.querySelector( '[data-ta3lim-confirm]' );
-	if ( confirmButton && i18n.confirm ) {
-		form.addEventListener( 'submit', function ( event ) {
-			if ( ! sent && ! window.confirm( i18n.confirm ) ) {
-				event.preventDefault();
-				return;
-			}
-			sent = true;
-		} );
-	}
+	var stepped = form.hasAttribute( 'data-ta3lim-steps' ) ? setUpSteps() : null;
 
-	var deadline = parseInt( form.getAttribute( 'data-deadline' ), 10 ) || 0;
-	var output = form.querySelector( '[data-ta3lim-timer]' );
-	if ( ! deadline || ! output ) {
-		return;
-	}
-
-	// The server and the browser clocks may differ: count from the server time.
-	var skew = ( parseInt( form.getAttribute( 'data-now' ), 10 ) || 0 ) * 1000 - Date.now();
-	var box = output.parentNode;
-
-	function pad( n ) {
-		return n < 10 ? '0' + n : String( n );
-	}
-
-	function tick() {
-		var left = Math.max( 0, Math.round( ( deadline * 1000 - ( Date.now() + skew ) ) / 1000 ) );
-		var h = Math.floor( left / 3600 );
-		var m = Math.floor( ( left % 3600 ) / 60 );
-		var s = left % 60;
-		output.textContent = ( h ? h + ':' + pad( m ) : pad( m ) ) + ':' + pad( s );
-		box.classList.toggle( 'is-urgent', left <= 60 );
-		if ( left <= 0 && ! sent ) {
-			sent = true;
-			if ( i18n.timeUp ) {
-				output.textContent = i18n.timeUp;
-			}
-			HTMLFormElement.prototype.submit.call( form );
+	form.addEventListener( 'submit', function ( event ) {
+		if ( sent ) {
 			return;
 		}
-		window.setTimeout( tick, 1000 );
+		// Step by step, only the end screen sends the quiz (Enter in a field goes to the next question).
+		if ( stepped && ! stepped.atEnd() ) {
+			event.preventDefault();
+			stepped.next();
+			return;
+		}
+		if ( ! stepped && form.querySelector( '[data-ta3lim-confirm]' ) && i18n.confirm && ! window.confirm( i18n.confirm ) ) {
+			event.preventDefault();
+			return;
+		}
+		sent = true;
+		if ( stepped ) {
+			stepped.forget();
+		}
+	} );
+
+	startTimer();
+
+	/**
+	 * One question per screen, with a progress bar. The answers and the step are
+	 * kept in the browser, so a reload brings the student back where they were.
+	 */
+	function setUpSteps() {
+		var questions = Array.prototype.slice.call( form.querySelectorAll( '[data-ta3lim-question]' ) );
+		var progress = form.querySelector( '[data-ta3lim-progress]' );
+		var label = form.querySelector( '[data-ta3lim-step-label]' );
+		var bar = form.querySelector( '[data-ta3lim-step-bar]' );
+		var nextBox = form.querySelector( '[data-ta3lim-next-box]' );
+		var nextButton = form.querySelector( '[data-ta3lim-next]' );
+		var done = form.querySelector( '[data-ta3lim-done]' );
+		var plain = form.querySelector( '[data-ta3lim-plain]' );
+		var key = 'ta3lim-quiz-' + form.getAttribute( 'data-attempt' );
+		var total = questions.length;
+		var current = 0;
+
+		if ( ! total || ! progress || ! nextButton || ! done ) {
+			return null;
+		}
+
+		form.classList.add( 'is-stepped' );
+		progress.hidden = false;
+		nextBox.hidden = false;
+		if ( plain ) {
+			plain.hidden = true;
+		}
+
+		cleanOld();
+		var saved = read();
+		if ( saved ) {
+			restore( saved.values || [] );
+			current = Math.max( 0, Math.min( total, parseInt( saved.step, 10 ) || 0 ) );
+			// Never past a question left without an answer.
+			for ( var q = 0; q < current; q++ ) {
+				if ( ! answered( questions[ q ] ) ) {
+					current = q;
+					break;
+				}
+			}
+		}
+		show( current, false );
+
+		form.addEventListener( 'input', onChange );
+		form.addEventListener( 'change', onChange );
+		nextButton.addEventListener( 'click', next );
+
+		function onChange() {
+			if ( current < total ) {
+				nextButton.disabled = ! answered( questions[ current ] );
+			}
+			save();
+		}
+
+		function next() {
+			if ( current < total && answered( questions[ current ] ) ) {
+				show( current + 1, true );
+				save();
+			}
+		}
+
+		function show( index, moveFocus ) {
+			current = index;
+			var end = current >= total;
+			questions.forEach( function ( fieldset, i ) {
+				fieldset.hidden = i !== current;
+			} );
+			progress.hidden = end;
+			nextBox.hidden = end;
+			done.hidden = ! end;
+			if ( ! end ) {
+				label.textContent = ( i18n.step || '%1$d / %2$d' ).replace( '%1$d', current + 1 ).replace( '%2$d', total );
+				bar.style.width = ( ( current + 1 ) * 100 / total ) + '%';
+				nextButton.disabled = ! answered( questions[ current ] );
+			}
+			if ( moveFocus ) {
+				var target = end ? done : questions[ current ];
+				if ( ! end ) {
+					target.setAttribute( 'tabindex', '-1' );
+				}
+				target.focus( { preventScroll: true } );
+				form.scrollIntoView( { block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' } );
+			}
+		}
+
+		// An answer is given when every field of the question has one.
+		function answered( fieldset ) {
+			var choices = fieldset.querySelectorAll( 'input[type="radio"], input[type="checkbox"]' );
+			if ( choices.length ) {
+				return Array.prototype.some.call( choices, function ( input ) {
+					return input.checked;
+				} );
+			}
+			var fields = fieldset.querySelectorAll( 'select, textarea, input[type="text"]' );
+			return fields.length > 0 && Array.prototype.every.call( fields, function ( field ) {
+				return '' !== field.value.trim();
+			} );
+		}
+
+		function fields() {
+			return Array.prototype.filter.call( form.elements, function ( field ) {
+				return field.name && 0 === field.name.indexOf( 'answers[' );
+			} );
+		}
+
+		function save() {
+			var values = [];
+			fields().forEach( function ( field ) {
+				if ( ( 'radio' === field.type || 'checkbox' === field.type ) && ! field.checked ) {
+					return;
+				}
+				values.push( [ field.name, field.value ] );
+			} );
+			try {
+				window.localStorage.setItem( key, JSON.stringify( { step: current, values: values, at: Date.now() } ) );
+			} catch ( e ) {
+				// Private browsing or a full storage: the quiz still works, without the resume.
+			}
+		}
+
+		function restore( values ) {
+			fields().forEach( function ( field ) {
+				var mine = values.filter( function ( pair ) {
+					return pair[ 0 ] === field.name;
+				} );
+				if ( 'radio' === field.type || 'checkbox' === field.type ) {
+					field.checked = mine.some( function ( pair ) {
+						return pair[ 1 ] === field.value;
+					} );
+				} else if ( mine.length ) {
+					field.value = mine[ 0 ][ 1 ];
+				}
+			} );
+		}
+
+		function read() {
+			try {
+				return JSON.parse( window.localStorage.getItem( key ) || 'null' );
+			} catch ( e ) {
+				return null;
+			}
+		}
+
+		// Answers of quizzes left unfinished more than two weeks ago are dropped.
+		function cleanOld() {
+			try {
+				var limit = Date.now() - 14 * 24 * 3600 * 1000;
+				for ( var i = window.localStorage.length - 1; i >= 0; i-- ) {
+					var name = window.localStorage.key( i );
+					if ( name && 0 === name.indexOf( 'ta3lim-quiz-' ) && name !== key ) {
+						var item = JSON.parse( window.localStorage.getItem( name ) || '{}' );
+						if ( ! item.at || item.at < limit ) {
+							window.localStorage.removeItem( name );
+						}
+					}
+				}
+			} catch ( e ) {
+				// Nothing to clean.
+			}
+		}
+
+		return {
+			atEnd: function () {
+				return current >= total;
+			},
+			next: next,
+			forget: function () {
+				try {
+					window.localStorage.removeItem( key );
+				} catch ( e ) {
+					// Nothing stored.
+				}
+			},
+		};
 	}
-	tick();
+
+	function reducedMotion() {
+		return window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+	}
+
+	function startTimer() {
+		var deadline = parseInt( form.getAttribute( 'data-deadline' ), 10 ) || 0;
+		var output = form.querySelector( '[data-ta3lim-timer]' );
+		if ( ! deadline || ! output ) {
+			return;
+		}
+
+		// The server and the browser clocks may differ: count from the server time.
+		var skew = ( parseInt( form.getAttribute( 'data-now' ), 10 ) || 0 ) * 1000 - Date.now();
+		var box = output.parentNode;
+
+		function pad( n ) {
+			return n < 10 ? '0' + n : String( n );
+		}
+
+		function tick() {
+			var left = Math.max( 0, Math.round( ( deadline * 1000 - ( Date.now() + skew ) ) / 1000 ) );
+			var h = Math.floor( left / 3600 );
+			var m = Math.floor( ( left % 3600 ) / 60 );
+			var s = left % 60;
+			output.textContent = ( h ? h + ':' + pad( m ) : pad( m ) ) + ':' + pad( s );
+			box.classList.toggle( 'is-urgent', left <= 60 );
+			if ( left <= 0 && ! sent ) {
+				sent = true;
+				if ( i18n.timeUp ) {
+					output.textContent = i18n.timeUp;
+				}
+				if ( stepped ) {
+					stepped.forget();
+				}
+				HTMLFormElement.prototype.submit.call( form );
+				return;
+			}
+			window.setTimeout( tick, 1000 );
+		}
+		tick();
+	}
 }() );

@@ -19,6 +19,7 @@ $ta3lim_enrolled  = Ta3lim\Enrollment::is_enrolled( $ta3lim_user, $ta3lim_course
 $ta3lim_visible   = ta3lim_course_items( $ta3lim_course_id, ! $ta3lim_manager );
 $ta3lim_seq       = get_post_meta( $ta3lim_course_id, '_ta3lim_sequential', true ) && ! $ta3lim_manager;
 $ta3lim_blocked   = false;
+$ta3lim_next_set  = false;
 $ta3lim_topics    = ta3lim_curriculum( $ta3lim_course_id );
 
 if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
@@ -62,7 +63,8 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					$ta3lim_is_done  = in_array( $ta3lim_id, $ta3lim_done, true );
 					$ta3lim_preview  = 'lesson' === $ta3lim_kind && get_post_meta( $ta3lim_id, '_ta3lim_preview', true );
 					$ta3lim_opens    = $ta3lim_enrolled ? Ta3lim\Drip::opens_at( $ta3lim_user, $ta3lim_id ) : 0;
-					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview ) && ! $ta3lim_opens;
+					$ta3lim_left     = $ta3lim_enrolled ? Ta3lim\Progress::lessons_left( $ta3lim_user, $ta3lim_id ) : 0;
+					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview ) && ! $ta3lim_opens && ! $ta3lim_left;
 					$ta3lim_classes  = array( 'ta3lim-item', 'is-' . $ta3lim_kind );
 					if ( $ta3lim_is_done ) {
 						$ta3lim_classes[] = 'is-done';
@@ -72,11 +74,20 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					}
 					if ( ! $ta3lim_is_open ) {
 						$ta3lim_classes[] = 'is-locked';
+					} elseif ( ! $ta3lim_current && $ta3lim_enrolled && ! $ta3lim_is_done && ! $ta3lim_next_set ) {
+						// On the course page, the step to take next.
+						$ta3lim_classes[] = 'is-next';
+						$ta3lim_next_set  = true;
 					}
 					$ta3lim_minutes = $ta3lim_is_quiz ? Ta3lim\Quiz::settings( $ta3lim_id )['time_limit'] : ( 'lesson' === $ta3lim_kind ? get_post_meta( $ta3lim_id, '_ta3lim_duration', true ) : 0 );
 					?>
 					<li class="<?php echo esc_attr( implode( ' ', $ta3lim_classes ) ); ?>">
 						<span class="ta3lim-item__icon" aria-hidden="true"></span>
+						<?php if ( $ta3lim_is_done ) : ?>
+							<span class="screen-reader-text"><?php esc_html_e( 'Completed', 'ta3lim' ); ?>, </span>
+						<?php elseif ( ! $ta3lim_is_open ) : ?>
+							<span class="screen-reader-text"><?php esc_html_e( 'Locked', 'ta3lim' ); ?>, </span>
+						<?php endif; ?>
 						<?php if ( $ta3lim_is_open ) : ?>
 							<a href="<?php echo esc_url( get_permalink( $ta3lim_id ) ); ?>" <?php echo $ta3lim_current === $ta3lim_id ? 'aria-current="page"' : ''; ?>><?php echo esc_html( get_the_title( $ta3lim_id ) ); ?></a>
 						<?php else : ?>
@@ -87,6 +98,16 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 								<span class="ta3lim-tag"><?php esc_html_e( 'Quiz', 'ta3lim' ); ?></span>
 							<?php elseif ( 'assignment' === $ta3lim_kind ) : ?>
 								<span class="ta3lim-tag"><?php esc_html_e( 'Assignment', 'ta3lim' ); ?></span>
+							<?php elseif ( get_post_meta( $ta3lim_id, '_ta3lim_video', true ) ) : ?>
+								<span class="ta3lim-item__kind"><?php esc_html_e( 'Video', 'ta3lim' ); ?></span>
+							<?php endif; ?>
+							<?php if ( $ta3lim_left ) : ?>
+								<span class="ta3lim-item__wait">
+									<?php
+									/* translators: %d: number of lessons left */
+									echo esc_html( sprintf( _n( 'Opens once %d more lesson is done', 'Opens once %d more lessons are done', $ta3lim_left, 'ta3lim' ), $ta3lim_left ) );
+									?>
+								</span>
 							<?php endif; ?>
 							<?php $ta3lim_live = 'lesson' === $ta3lim_kind ? Ta3lim\Live::get( $ta3lim_id ) : null; ?>
 						<?php if ( $ta3lim_live && 'over' !== Ta3lim\Live::state( $ta3lim_live ) ) : ?>
@@ -100,9 +121,6 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 							<?php endif; ?>
 							<?php echo esc_html( ta3lim_duration( $ta3lim_minutes ) ); ?>
 						</span>
-						<?php if ( $ta3lim_is_done ) : ?>
-							<span class="screen-reader-text"><?php esc_html_e( 'Completed', 'ta3lim' ); ?></span>
-						<?php endif; ?>
 					</li>
 					<?php
 					if ( $ta3lim_seq && ! $ta3lim_is_done ) {

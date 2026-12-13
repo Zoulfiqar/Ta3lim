@@ -367,6 +367,7 @@ class Course_Builder {
 			?>
 			<p class="ta3lim-fields__wide">
 				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
+				<label><input type="checkbox" name="ta3lim_quizzes_last" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_quizzes_last', true ) ); ?>> <?php esc_html_e( 'Quizzes open once every lesson is done', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
 			</p>
 			<p>
@@ -424,6 +425,7 @@ class Course_Builder {
 		$prereq = isset( $_POST['ta3lim_prerequisites'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_prerequisites'] ) ) : array();
 		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
 		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
+		update_post_meta( $post_id, '_ta3lim_quizzes_last', empty( $_POST['ta3lim_quizzes_last'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_cert_signer', isset( $_POST['ta3lim_cert_signer'] ) ? sanitize_text_field( wp_unslash( $_POST['ta3lim_cert_signer'] ) ) : '' );
 		$drip = isset( $_POST['ta3lim_drip'] ) ? sanitize_key( $_POST['ta3lim_drip'] ) : '';

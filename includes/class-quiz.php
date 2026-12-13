@@ -75,6 +75,8 @@ class Quiz {
 			'max_attempts' => absint( get_post_meta( $quiz_id, '_ta3lim_max_attempts', true ) ),
 			'randomize'    => (bool) get_post_meta( $quiz_id, '_ta3lim_randomize', true ),
 			'show_answers' => '0' !== get_post_meta( $quiz_id, '_ta3lim_show_answers', true ),
+			// One question per screen, the result shown only when the student opens it.
+			'one_by_one'   => '0' !== get_post_meta( $quiz_id, '_ta3lim_one_by_one', true ),
 		);
 	}
 

@@ -140,6 +140,66 @@ class Progress {
 	}
 
 	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_filter( 'ta3lim_item_locked', array( __CLASS__, 'lock_quiz' ), 10, 3 );
+	}
+
+	/**
+	 * Do the quizzes of this course open only once every lesson is done?
+	 *
+	 * @param int $course_id Course.
+	 * @return bool
+	 */
+	public static function quizzes_last( $course_id ) {
+		/**
+		 * Quizzes open once every lesson of the course is done.
+		 *
+		 * @param bool $last      The course setting.
+		 * @param int  $course_id Course.
+		 */
+		return (bool) apply_filters( 'ta3lim_quizzes_after_lessons', '1' === get_post_meta( $course_id, '_ta3lim_quizzes_last', true ), $course_id );
+	}
+
+	/**
+	 * Lessons the user still has to finish before this quiz opens.
+	 *
+	 * @param int $user_id User.
+	 * @param int $item_id Step.
+	 * @return int Number of lessons left (0: the quiz is open, or it is not a quiz).
+	 */
+	public static function lessons_left( $user_id, $item_id ) {
+		if ( 'quiz' !== ta3lim_item_kind( $item_id ) ) {
+			return 0;
+		}
+		$course_id = ta3lim_item_course( $item_id );
+		if ( ! $course_id || ! self::quizzes_last( $course_id ) || ta3lim_can_manage_course( $course_id, $user_id ) ) {
+			return 0;
+		}
+		$done = self::completed_items( $user_id, $course_id );
+		$left = 0;
+		foreach ( ta3lim_course_items( $course_id ) as $id ) {
+			if ( 'lesson' === ta3lim_item_kind( $id ) && ! in_array( $id, $done, true ) ) {
+				++$left;
+			}
+		}
+		return $left;
+	}
+
+	/**
+	 * Keeps a quiz closed while lessons are left, when the course asks for it.
+	 *
+	 * @param bool $locked  Locked already.
+	 * @param int  $user_id User.
+	 * @param int  $item_id Step.
+	 * @return bool
+	 */
+	public static function lock_quiz( $locked, $user_id, $item_id ) {
+		return $locked || self::lessons_left( $user_id, $item_id ) > 0;
+	}
+
+	/**
 	 * Is the item locked because the course is sequential?
 	 *
 	 * @param int $user_id User.

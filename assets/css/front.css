@@ -256,3 +256,70 @@
 .ta3lim-live__when { display: flex; flex-wrap: wrap; gap: .3em 1em; align-items: baseline; font-size: 1.1em; }
 .ta3lim-live .ta3lim-button { margin: .2em .5em .2em 0; }
 .ta3lim-agenda__ics { font-size: .85em; }
+/* Quiz, one question per screen, and its result. */
+.ta3lim [hidden] { display: none !important; }
+.ta3lim-button--wide { display: flex; width: 100%; justify-content: center; align-items: center; min-height: 3.2em; }
+.ta3lim-button[disabled] { opacity: .45; cursor: not-allowed; filter: none; transform: none; }
+.ta3lim-quiz.is-stepped .ta3lim-question { border: 0; padding: 0; }
+.ta3lim-quiz.is-stepped .ta3lim-question:focus { outline: none; }
+.ta3lim-quiz.is-stepped .ta3lim-question__text { font-size: 1.2em; font-weight: 700; line-height: 1.3; }
+.ta3lim-quiz.is-stepped .ta3lim-question__number { display: none; }
+.ta3lim-steps { display: grid; gap: .5em; }
+.ta3lim-steps__label { margin: 0; font-size: .9em; opacity: .8; }
+.ta3lim-steps__bar { height: 8px; border-radius: 4px; background: var(--ta3lim-line); overflow: hidden; }
+.ta3lim-steps__bar span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--ta3lim-accent); transition: width .3s ease; }
+.ta3lim-steps__actions { display: grid; gap: .6em; }
+.ta3lim-steps__hint { margin: 0; text-align: center; font-size: .85em; opacity: .75; }
+.ta3lim-choices label { min-height: 44px; box-sizing: border-box; }
+.ta3lim-done { display: grid; justify-items: center; gap: .8em; text-align: center; padding: 1.5em 0; }
+.ta3lim-done:focus { outline: none; }
+.ta3lim-done__mark { color: var(--ta3lim-accent); }
+.ta3lim-done__title { margin: 0; font-size: 1.4em; }
+.ta3lim-done__text { margin: 0; opacity: .8; max-width: 30em; }
+.ta3lim-done__dots { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; list-style: none; padding: 0; margin: .6em 0; }
+.ta3lim-done__dots li { width: 2.4em; height: 2.4em; border-radius: 50%; display: grid; place-items: center; background: var(--ta3lim-accent); color: #fff; font-weight: 700; margin: 0; }
+.ta3lim-result { display: grid; justify-items: center; gap: .4em; }
+.ta3lim-result__quiz { margin: 0; font-size: .85em; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.ta3lim-result__ring { width: 9em; height: 9em; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 5px solid var(--ta3lim-accent); margin: .6em 0; background: var(--ta3lim-soft); }
+.ta3lim-result__ring .ta3lim-result__score { margin: 0; font-size: 2.6em; font-weight: 700; line-height: 1; }
+.ta3lim-result__percent { margin: .2em 0 0; font-size: .9em; opacity: .75; }
+.ta3lim-result__title { margin: .2em 0 0; }
+.ta3lim-result > p { margin: 0; max-width: 32em; }
+.ta3lim-result__actions { display: grid; gap: .6em; margin-top: 1em; }
+.ta3lim-review__title { margin-top: 1.5em; }
+.ta3lim-review__more { margin-top: 1em; }
+.ta3lim-review__more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.ta3lim-review__all { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .ta3lim-steps__bar span { transition: none; } }
+/* Learning path ([ta3lim_path]). */
+.ta3lim .screen-reader-text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ta3lim-path { display: grid; gap: 1.4em; }
+.ta3lim-path__head { display: grid; gap: .4em; }
+.ta3lim-path__kicker { margin: 0; font-size: .85em; opacity: .75; }
+.ta3lim-path__title { margin: 0; }
+.ta3lim-path__intro, .ta3lim-path__count { margin: 0; }
+.ta3lim-path__bar { height: 8px; border-radius: 4px; background: var(--ta3lim-line); overflow: hidden; }
+.ta3lim-path__bar span { display: block; height: 100%; border-radius: 4px; background: var(--ta3lim-accent); }
+.ta3lim-path__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ta3lim-path__step { position: relative; display: flex; gap: 1em; align-items: flex-start; margin: 0; padding: 0 0 1.4em; }
+.ta3lim-path__step:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 0; border-left: 2px solid var(--ta3lim-line); }
+.ta3lim-path__node { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--ta3lim-accent); color: var(--ta3lim-accent); background: #fff; }
+.ta3lim-path__step.is-done .ta3lim-path__node { background: var(--ta3lim-accent); color: #fff; }
+.ta3lim-path__step.is-current .ta3lim-path__node { box-shadow: 0 0 0 6px var(--ta3lim-soft); }
+.ta3lim-path__step.is-locked .ta3lim-path__node { border-color: var(--ta3lim-line); color: #8a8a8a; background: var(--ta3lim-soft); }
+.ta3lim-path__body { display: grid; gap: .15em; padding-top: .55em; }
+.ta3lim-path__link { font-weight: 700; text-decoration: none; }
+.ta3lim-path__link:hover { text-decoration: underline; }
+.ta3lim-path__step.is-locked .ta3lim-path__link { color: inherit; opacity: .7; }
+.ta3lim-path__note { font-size: .88em; opacity: .75; }
+/* Course head: place in the path, one segment per step. */
+.ta3lim-course__head { display: grid; gap: .6em; margin-bottom: 1.2em; }
+.ta3lim-course__path { margin: 0; display: flex; flex-wrap: wrap; gap: .2em .6em; font-size: .9em; }
+.ta3lim-course__path a { text-decoration: none; }
+.ta3lim-course__position { opacity: .75; }
+.ta3lim-course__path a + .ta3lim-course__position::before { content: "· "; }
+.ta3lim-segments { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.ta3lim-segments li { flex: 1; height: 6px; margin: 0; border-radius: 3px; background: var(--ta3lim-line); }
+.ta3lim-segments li.is-done { background: var(--ta3lim-accent); }
+.ta3lim-item.is-next { background: var(--ta3lim-soft); font-weight: 600; }
+.ta3lim-item__wait { white-space: normal; }

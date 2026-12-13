@@ -42,9 +42,43 @@ $ta3lim_prereq   = array_filter( array_map( 'absint', (array) get_post_meta( $ta
 $ta3lim_reviews  = ta3lim_option( 'reviews' ) && ta3lim_show( 'reviews' );
 $ta3lim_rating   = $ta3lim_reviews ? Ta3lim\Reviews::stats( $ta3lim_id ) : null;
 $ta3lim_news     = $args['enrolled'] || $args['manager'] ? Ta3lim\Announcements::for_courses( array( $ta3lim_id ), 5 ) : array();
+$ta3lim_place    = Ta3lim\Path::place( $ta3lim_id );
+$ta3lim_track    = $args['enrolled'] && $ta3lim_items;
 ?>
 <div class="ta3lim ta3lim-course">
 	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
+	<?php if ( $ta3lim_place || $ta3lim_track ) : ?>
+		<div class="ta3lim-course__head">
+			<?php if ( $ta3lim_place ) : ?>
+				<p class="ta3lim-course__path">
+					<?php if ( $ta3lim_place['url'] ) : ?>
+						<a href="<?php echo esc_url( $ta3lim_place['url'] ); ?>"><span aria-hidden="true">‹ </span><?php echo esc_html( $ta3lim_place['term']->name ); ?></a>
+					<?php else : ?>
+						<?php echo esc_html( $ta3lim_place['term']->name ); ?>
+					<?php endif; ?>
+					<span class="ta3lim-course__position">
+						<?php
+						/* translators: 1: place of the course in its path, 2: number of courses */
+						echo esc_html( sprintf( __( 'Course %1$d of %2$d', 'ta3lim' ), $ta3lim_place['position'], $ta3lim_place['total'] ) );
+						?>
+					</span>
+				</p>
+			<?php endif; ?>
+			<?php
+			if ( $ta3lim_track ) :
+				$ta3lim_done_n = count( array_intersect( $ta3lim_items, array_map( 'intval', (array) $args['done'] ) ) );
+				/* translators: 1: steps done, 2: number of steps */
+				$ta3lim_track_label = sprintf( __( '%1$d of %2$d steps done', 'ta3lim' ), $ta3lim_done_n, count( $ta3lim_items ) );
+				?>
+				<ol class="ta3lim-segments" role="img" aria-label="<?php echo esc_attr( $ta3lim_track_label ); ?>">
+					<?php foreach ( $ta3lim_items as $ta3lim_item ) : ?>
+						<li<?php echo in_array( (int) $ta3lim_item, array_map( 'intval', (array) $args['done'] ), true ) ? ' class="is-done"' : ''; ?>></li>
+					<?php endforeach; ?>
+				</ol>
+			<?php endif; ?>
+		</div>
+	<?php endif; ?>
 
 	<ul class="ta3lim-facts">
 		<?php if ( ta3lim_show( 'author' ) ) : ?>

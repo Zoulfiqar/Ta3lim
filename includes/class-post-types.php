@@ -48,7 +48,8 @@ class Post_Types {
 				'show_in_menu'    => 'ta3lim',
 				'has_archive'     => false,
 				'rewrite'         => array( 'slug' => 'course', 'with_front' => false ),
-				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions' ),
+				// page-attributes: the "Order" field, which sets the place of the course in a learning path.
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'excerpt', 'author', 'revisions', 'page-attributes' ),
 				'capability_type' => $caps,
 				'map_meta_cap'    => true,
 				'menu_icon'       => 'dashicons-welcome-learn-more',

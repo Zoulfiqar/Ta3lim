@@ -17,7 +17,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Courses with topics, lessons and quizzes, built with drag and drop.
 * Lessons with video (YouTube, Vimeo or file), free previews, durations.
 * Live lessons on Zoom, Google Meet, Jitsi or Teams, in the student calendar, with a reminder one hour before.
-* Quizzes: single and multiple choice (with images), true or false, short answer, matching, ordering, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions.
+* Quizzes: single and multiple choice (with images), true or false, short answer, matching, ordering, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions. One question per screen, with answers kept if the page reloads and the result shown when the student opens it.
 * Assignments: text and file hand-ins with a deadline, graded by the instructor.
 * Progress tracking, steps in order if you want, content drip (some days after enrolling or on a date), prerequisites between courses.
 * Downloadable files under each lesson.
@@ -25,6 +25,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Student dashboard: courses, grades, calendar, announcements, notifications, certificates. Students can start a course over.
 * Instructors: their own courses, students and grading, with co-instructors, a gradebook and reports. Students can apply to teach.
 * E-mails for every key moment, each one can be turned off.
+* Learning paths: a course category shown as a path with [ta3lim_path category="slug"], each course done, current or locked. A category can open its courses one after the other.
 * Quiz export and import as a file.
 * Printable certificates with a public verification code, designed in a visual editor: layouts, background, logo, signature, colors and texts.
 * Works with classic and block themes. Templates can be overridden in yourtheme/ta3lim/.
@@ -42,6 +43,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * New question types: matching and ordering. Single and multiple choice answers can show an image.
 * Live lessons: a date, a length and a meeting link. They show in the student calendar, can be added to any calendar app (.ics), and students get a notice when the session is set and one hour before.
 * Certificate editor with a live preview: three layouts, portrait or landscape, background image, logo, scanned signature, colors, fonts and texts with placeholders. A course can name its own signer.
+* Quizzes show one question per screen with a progress bar (can be turned off per quiz). Answers are kept in the browser if the page reloads. At the end, the student opens the result: score out of the number of questions, the questions to go over first with their explanations, then the next step.
+* Learning paths: the [ta3lim_path] shortcode shows the courses of a category as a path, in the order set by each course’s “Order” field. A category can open its courses one after the other (each one once the one before is completed).
+* Course page: its place in its path (“Course 1 of 7”), one progress segment per step, the next step highlighted, “Video” next to video lessons. New course setting: quizzes open once every lesson is done (filter `ta3lim_quizzes_after_lessons`).
 * Tutor LMS import now brings matching, image matching, image answering and ordering questions, and the images of choice answers.
 
 = 0.2.0 =

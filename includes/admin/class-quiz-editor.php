@@ -72,6 +72,7 @@ class Quiz_Editor {
 			<input type="number" min="0" class="small-text" name="ta3lim_max_attempts" id="ta3lim_max_attempts" value="<?php echo (int) $s['max_attempts']; ?>">
 		</p>
 		<p>
+			<label><input type="checkbox" name="ta3lim_one_by_one" value="1" <?php checked( $s['one_by_one'] ); ?>> <?php esc_html_e( 'One question per screen, the result shown at the end', 'ta3lim' ); ?></label><br>
 			<label><input type="checkbox" name="ta3lim_randomize" value="1" <?php checked( $s['randomize'] ); ?>> <?php esc_html_e( 'Shuffle the questions', 'ta3lim' ); ?></label><br>
 			<label><input type="checkbox" name="ta3lim_show_answers" value="1" <?php checked( $s['show_answers'] ); ?>> <?php esc_html_e( 'Show the right answers after the quiz', 'ta3lim' ); ?></label>
 		</p>
@@ -102,5 +103,6 @@ class Quiz_Editor {
 		update_post_meta( $post_id, '_ta3lim_max_attempts', isset( $_POST['ta3lim_max_attempts'] ) ? absint( $_POST['ta3lim_max_attempts'] ) : 0 );
 		update_post_meta( $post_id, '_ta3lim_randomize', empty( $_POST['ta3lim_randomize'] ) ? '' : '1' );
 		update_post_meta( $post_id, '_ta3lim_show_answers', empty( $_POST['ta3lim_show_answers'] ) ? '0' : '1' );
+		update_post_meta( $post_id, '_ta3lim_one_by_one', empty( $_POST['ta3lim_one_by_one'] ) ? '0' : '1' );
 	}
 }

@@ -17,7 +17,7 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 - **Des cours en chapitres.** On glisse et on dépose les leçons et les quiz dans le programme, et on les crée sans quitter la page.
 - **Des leçons** avec une vidéo (YouTube, Vimeo ou un fichier), une durée, et un aperçu gratuit quand on le veut.
 - **Des cours en direct** : une leçon peut devenir une séance sur Zoom, Google Meet, Jitsi ou Teams, à une date donnée. Elle entre dans le calendrier des élèves, qui reçoivent un rappel une heure avant, et le lien pour rejoindre s'allume quinze minutes avant le début.
-- **Des quiz** : choix unique ou multiple, avec des images si on veut, vrai ou faux, réponse courte (les majuscules et les accents ne comptent pas), éléments à associer, éléments à remettre dans l'ordre, et réponse libre corrigée à la main. On peut aussi régler un temps limite, un nombre d'essais et une note de réussite, et mélanger les questions.
+- **Des quiz** : choix unique ou multiple, avec des images si on veut, vrai ou faux, réponse courte (les majuscules et les accents ne comptent pas), éléments à associer, éléments à remettre dans l'ordre, et réponse libre corrigée à la main. On peut aussi régler un temps limite, un nombre d'essais et une note de réussite, et mélanger les questions. Sur téléphone, l'élève voit une question à la fois, retrouve ses réponses s'il recharge la page, et découvre sa note quand il le décide.
 - **Des devoirs** : l'élève rend un texte et des fichiers avant une date limite, le formateur note et commente, et un devoir réussi fait avancer le cours.
 - **La progression** de chaque élève. On peut imposer l'ordre des étapes, ouvrir les leçons peu à peu (quelques jours après l'inscription, ou à une date), et demander qu'un cours soit terminé avant d'en ouvrir un autre.
 - **Des fichiers à télécharger** sous chaque leçon.
@@ -25,6 +25,7 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 - **Un espace élève** : ses cours, ses notes, un calendrier des leçons qui s'ouvrent et des devoirs à rendre, les annonces, les notifications et ses certificats. Il peut aussi effacer sa progression et recommencer un cours.
 - **Des formateurs** qui gèrent leurs propres cours, leurs élèves et leurs corrections, seuls ou à plusieurs sur un même cours. Un carnet de notes et des rapports leur montrent où en est la classe. Un élève peut demander à enseigner, et l'administrateur accepte ou refuse.
 - **Des e-mails** à chaque moment qui compte, que l'on coupe un par un dans les réglages.
+- **Des parcours** : une catégorie de cours devient un chemin, que le code court `[ta3lim_path category="…"]` affiche dans n'importe quelle page. Chaque cours y est terminé, en cours ou fermé, et la catégorie peut ouvrir ses cours l'un après l'autre.
 - **Des quiz qui voyagent** : on les exporte en fichier et on les importe dans un autre cours ou un autre site.
 - **Des certificats** à imprimer ou à enregistrer en PDF, avec un code que chacun peut vérifier. On les dessine soi-même, aperçu sous les yeux : trois mises en page, une image de fond, un logo, la signature scannée, les couleurs et les mots.
 - Elle marche avec les thèmes classiques comme avec les thèmes en blocs. Chaque gabarit se remplace en le copiant dans `votre-theme/ta3lim/`.
@@ -52,7 +53,7 @@ Quelques morceaux ne passent pas encore : les leçons en direct, la vente des co
 
 ## Pour les développeurs
 
-Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued`, `ta3lim_instructor_approved`, `ta3lim_quiz_reviewed` et `ta3lim_course_reset`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs`, `ta3lim_template_file`, `ta3lim_item_locked` (pour fermer une étape selon vos propres règles) et `ta3lim_assignment_mimes` (les fichiers acceptés pour les devoirs).
+Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued`, `ta3lim_instructor_approved`, `ta3lim_quiz_reviewed` et `ta3lim_course_reset`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs`, `ta3lim_template_file`, `ta3lim_item_locked` (pour fermer une étape selon vos propres règles), `ta3lim_path_steps` (les étapes d'un parcours), `ta3lim_path_url` (la page qui montre un parcours), `ta3lim_quizzes_after_lessons` (ouvrir les quiz seulement après toutes les leçons) et `ta3lim_assignment_mimes` (les fichiers acceptés pour les devoirs).
 
 Pour vérifier les traductions : `node tools/i18n.js`.
 

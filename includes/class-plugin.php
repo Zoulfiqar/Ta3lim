@@ -57,6 +57,8 @@ final class Plugin {
 		Drip::hooks();
 		Assignments::hooks();
 		Live::hooks();
+		Path::hooks();
+		Progress::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();

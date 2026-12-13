@@ -105,6 +105,8 @@ class Frontend {
 				'timeUp'  => __( 'Time is up. Your answers are being sent.', 'ta3lim' ),
 				'confirm' => __( 'Hand in the quiz now? You will not be able to change your answers.', 'ta3lim' ),
 				'left'    => __( 'Time left', 'ta3lim' ),
+				/* translators: 1: number of the question, 2: number of questions */
+				'step'    => __( 'Question %1$d of %2$d', 'ta3lim' ),
 			)
 		);
 		if ( self::is_learning_page() ) {
