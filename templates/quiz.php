@@ -202,6 +202,15 @@ if ( $args['access'] && ! $args['locked'] ) :
 			<p class="ta3lim-result__quiz"><?php echo esc_html( get_the_title( $ta3lim_quiz ) ); ?></p>
 			<div class="ta3lim-result__ring">
 				<svg class="ta3lim-result__arc" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" pathLength="100" style="--p: <?php echo esc_attr( $ta3lim_attempt->questions ? $ta3lim_right_n / count( $ta3lim_attempt->questions ) : 1 ); ?>"/></svg>
+				<?php
+				/**
+				 * Inside the ring of the result, above the score (a site's emblem when the quiz is passed, for example).
+				 *
+				 * @param object $attempt Attempt (status: passed, failed or pending).
+				 * @param int    $quiz_id Quiz.
+				 */
+				do_action( 'ta3lim_quiz_result_ring', $ta3lim_attempt, (int) $ta3lim_quiz->ID );
+				?>
 				<p class="ta3lim-result__score" data-ta3lim-count="<?php echo (int) $ta3lim_right_n; ?>">
 					<?php
 					/* translators: 1: questions right, 2: number of questions */

@@ -461,30 +461,44 @@ html.ta3lim-reel-open, html.ta3lim-reel-open body, body.ta3lim-reel-page { overf
 	.ta3lim-reel.is-entering-up .ta3lim-reel__stage, .ta3lim-reel.is-entering-down .ta3lim-reel__stage,
 	.ta3lim-reel__card, .ta3lim-reel__notes[open] { animation: ta3lim-fade 120ms linear; }
 }
-/* Module catalogue */
-.ta3lim-modules__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.ta3lim-module { margin: 0; }
+/* Module catalogue: the module in progress in a large card, the others in a grid. */
+.ta3lim-modules { display: grid; gap: 14px; }
+.ta3lim-modules__resume {
+	position: relative; overflow: hidden; display: grid; gap: 6px; padding: 20px; border-radius: 24px;
+	background: var(--ta3lim-resume-bg, var(--ta3lim-accent)); color: var(--ta3lim-resume-text, #fff) !important;
+	text-decoration: none !important; transition: transform var(--ta3lim-tap) var(--ta3lim-ease);
+}
+.ta3lim-modules__resume:active { transform: scale(.98); }
+.ta3lim-modules__resume:focus-visible { outline: 3px solid var(--ta3lim-accent); outline-offset: 3px; }
+.ta3lim-modules__kicker { font-size: .78em; letter-spacing: .1em; text-transform: uppercase; opacity: .9; }
+.ta3lim-modules__name { font-size: 1.7em; font-weight: 700; line-height: 1.1; }
+.ta3lim-modules__where { font-size: .92em; margin-bottom: 8px; }
+.ta3lim-modules__resume .ta3lim-module__bar { background: rgba(255, 255, 255, .3); }
+.ta3lim-modules__resume .ta3lim-module__bar span { background: currentColor; }
+.ta3lim-modules__percent { font-size: .85em; }
+.ta3lim-modules__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ta3lim-module { margin: 0; display: flex; }
 .ta3lim-module__card {
-	display: grid; gap: 10px; padding: 20px; border-radius: var(--ta3lim-module-radius, 20px);
-	background: var(--ta3lim-module-bg, #fff); color: inherit !important; text-decoration: none !important;
+	flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 132px; padding: 16px;
+	border-radius: var(--ta3lim-module-radius, 20px); background: var(--ta3lim-module-bg, #fff);
+	color: inherit !important; text-decoration: none !important;
 	border: 1px solid var(--ta3lim-line); transition: transform var(--ta3lim-tap) var(--ta3lim-ease);
 }
 a.ta3lim-module__card:active { transform: scale(.98); }
 a.ta3lim-module__card:focus-visible { outline: 3px solid var(--ta3lim-accent); outline-offset: 3px; }
-.ta3lim-module__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ta3lim-module__name { font-size: 1.3em; font-weight: 700; line-height: 1.2; }
+/* Long names wrap instead of spilling out of a narrow card. */
+.ta3lim-module__name { font-size: 1.15em; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .ta3lim-module__badge {
-	flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px;
-	font-size: .82em; font-weight: 600; background: var(--ta3lim-soft); color: var(--ta3lim-accent);
+	align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+	font-size: .78em; font-weight: 600; background: var(--ta3lim-soft); color: var(--ta3lim-accent);
 }
 .ta3lim-module.is-start .ta3lim-module__badge, .ta3lim-module.is-continue .ta3lim-module__badge { background: var(--ta3lim-accent); color: #fff; }
-.ta3lim-module__meta { font-size: .9em; opacity: .75; }
+.ta3lim-module__meta { font-size: .85em; opacity: .75; }
 .ta3lim-module__percent::before { content: " · "; }
-.ta3lim-module__bar { display: block; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ta3lim-line); }
+.ta3lim-module__bar { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--ta3lim-line); }
 .ta3lim-module__bar span { display: block; height: 100%; border-radius: inherit; background: var(--ta3lim-accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
-.ta3lim-module__next { font-size: .9em; font-weight: 600; }
+.ta3lim-module__next { font-size: .85em; font-weight: 600; }
 .ta3lim-module.is-soon .ta3lim-module__card { opacity: .6; border-style: dashed; background: transparent; cursor: default; }
-
 /* Page template "full screen" */
 body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ta3lim-app-bg, #f5f4f0); }
 .ta3lim-appbar {
@@ -508,7 +522,7 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 @keyframes ta3lim-unlock { 0% { opacity: .2; transform: rotate(-20deg) scale(.85); } 100% { opacity: 1; transform: none; } }
 @keyframes ta3lim-pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
 @media (prefers-reduced-motion: no-preference) {
-	.ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item {
+	.ta3lim-modules__resume, .ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item {
 		animation: ta3lim-rise var(--ta3lim-move) var(--ta3lim-ease) both; animation-delay: calc(var(--i, 0) * 60ms);
 	}
 	.ta3lim-curriculum .ta3lim-item { animation-delay: calc(min(var(--i, 0), 12) * 50ms); }
@@ -532,7 +546,7 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 	::view-transition-old(root), ::view-transition-new(root) { animation-duration: 300ms; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item, .ta3lim-quiz .is-entering, .ta3lim-result { animation: ta3lim-fade 120ms linear; }
+	.ta3lim-modules__resume, .ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item, .ta3lim-quiz .is-entering, .ta3lim-result { animation: ta3lim-fade 120ms linear; }
 }
 
 /* The ring of the result fills up to the score. */

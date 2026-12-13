@@ -652,5 +652,9 @@ return array(
 		"Open the full lesson page (questions, files)" => 'Ouvrir la page complète de la leçon (questions, fichiers)',
 		"Close" => 'Fermer',
 		"%d lesson of this course is still to watch.\0%d lessons of this course are still to watch." => "Il reste %d leçon de ce cours à regarder.\0Il reste %d leçons de ce cours à regarder.",
+		"Current course: %s" => 'Cours en cours : %s',
+		"Lesson %1\$d of %2\$d" => 'leçon %1$d sur %2$d',
+		"%d%% of the module" => '%d %% du module',
+		"%d%%" => '%d %%',
 	),
 );

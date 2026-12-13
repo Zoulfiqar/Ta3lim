@@ -28,7 +28,8 @@ class Modules {
 	 *
 	 * @param \WP_Term[] $terms   Categories.
 	 * @param int        $user_id User (0 for a visitor).
-	 * @return array[] term, url, total, percent, state (start, continue, done, soon), next (course or null).
+	 * @return array[] term, url, total, done, percent, state (start, continue, done, soon),
+	 *                 next (course or null), step (item, kind, position, total in the next course, or null).
 	 */
 	public static function cards( $terms, $user_id ) {
 		$cards = array();
@@ -63,8 +64,29 @@ class Modules {
 			} else {
 				$state = 'start';
 			}
+			// Where the student stands in the next course: lesson 2 of 3, or its quiz.
+			$step = null;
+			if ( 'continue' === $state && $next && $user_id ) {
+				$item    = Progress::next_item( $user_id, $next->ID );
+				$lessons = array_values(
+					array_filter(
+						ta3lim_course_items( $next->ID ),
+						static function ( $id ) {
+							return 'lesson' === ta3lim_item_kind( $id );
+						}
+					)
+				);
+				$at      = array_search( (int) $item, array_map( 'intval', $lessons ), true );
+				$step    = array(
+					'item'     => (int) $item,
+					'kind'     => $item ? ta3lim_item_kind( $item ) : '',
+					'position' => false === $at ? 0 : $at + 1,
+					'total'    => count( $lessons ),
+				);
+			}
 			$cards[] = array(
 				'term'    => $term,
+				'step'    => $step,
 				'url'     => Path::url( $term ),
 				'total'   => $total,
 				'done'    => $done,
@@ -91,7 +113,8 @@ class Modules {
 	 * [ta3lim_modules parent="slug" include="slug,slug"]: the module catalogue.
 	 *
 	 * @param array $atts Attributes: parent (the category whose children are the
-	 *                    modules, top categories by default), include (only these).
+	 *                    modules, top categories by default), include (only these),
+	 *                    resume ("no" to leave the module in progress in the list).
 	 * @return string
 	 */
 	public static function shortcode( $atts ) {
@@ -99,6 +122,7 @@ class Modules {
 			array(
 				'parent'  => '',
 				'include' => '',
+				'resume'  => 'yes',
 			),
 			$atts,
 			'ta3lim_modules'
@@ -125,6 +149,24 @@ class Modules {
 		}
 		wp_enqueue_style( 'ta3lim' );
 		wp_enqueue_script( 'ta3lim' );
-		return ta3lim_template( 'modules', array( 'cards' => self::cards( $terms, get_current_user_id() ) ) );
+		$cards  = self::cards( $terms, get_current_user_id() );
+		$resume = null;
+		// The module in progress comes first, in its own large card.
+		if ( 'no' !== $atts['resume'] ) {
+			foreach ( $cards as $i => $card ) {
+				if ( 'continue' === $card['state'] && '' !== $card['url'] ) {
+					$resume = $card;
+					unset( $cards[ $i ] );
+					break;
+				}
+			}
+		}
+		return ta3lim_template(
+			'modules',
+			array(
+				'resume' => $resume,
+				'cards'  => array_values( $cards ),
+			)
+		);
 	}
 }
