@@ -41,6 +41,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 == Changelog ==
 
+= Next version =
+* Full screen pages on a phone: the top bar no longer covers the start of the page for people who see the WordPress admin bar.
+
 = 0.3.1 =
 * The address of a course category no longer shows the theme's plain list of courses: it leads to the page holding its path, or shows the path itself, full screen (filter `ta3lim_path_archive` to keep the theme's archive).
 * Courses, lessons, quizzes and assignments can open in the full screen frame, without the theme's header, footer and page title; the course title moves into the course head (filter `ta3lim_app_singles`, off by default).
