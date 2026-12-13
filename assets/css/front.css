@@ -499,6 +499,12 @@ a.ta3lim-module__card:focus-visible { outline: 3px solid var(--ta3lim-accent); o
 .ta3lim-module__bar span { display: block; height: 100%; border-radius: inherit; background: var(--ta3lim-accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .ta3lim-module__next { font-size: .85em; font-weight: 600; }
 .ta3lim-module.is-soon .ta3lim-module__card { opacity: .6; border-style: dashed; background: transparent; cursor: default; }
+/* Staff see the modules they are not enrolled in, marked as a preview. */
+.ta3lim-module__preview {
+	align-self: flex-start; padding: 1px 8px; border-radius: 999px; border: 1px dashed currentColor;
+	font-size: .72em; font-weight: 600; opacity: .8;
+}
+.ta3lim-modules__empty { margin: 0; padding: 18px; border-radius: var(--ta3lim-module-radius, 20px); background: var(--ta3lim-soft); line-height: 1.5; }
 /* Page template "full screen" */
 body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ta3lim-app-bg, #f5f4f0); }
 .ta3lim-appbar {

@@ -37,17 +37,14 @@ class Modules {
 			$steps   = Path::steps( $term->term_id, $user_id );
 			$total   = count( $steps );
 			$done    = 0;
-			$sum     = 0;
 			$next    = null;
 			$started = false;
 			foreach ( $steps as $step ) {
 				if ( 'done' === $step['state'] ) {
 					++$done;
-					$sum    += 100;
 					$started = true;
 					continue;
 				}
-				$sum += $step['percent'];
 				if ( $step['percent'] > 0 ) {
 					$started = true;
 				}
@@ -90,7 +87,8 @@ class Modules {
 				'url'     => Path::url( $term ),
 				'total'   => $total,
 				'done'    => $done,
-				'percent' => $total ? (int) round( $sum / $total ) : 0,
+				// The share of courses completed, as on the path ("2 of 7 courses completed").
+				'percent' => $total ? (int) round( $done * 100 / $total ) : 0,
 				'state'   => $state,
 				'next'    => $next,
 			);
@@ -149,12 +147,39 @@ class Modules {
 		}
 		wp_enqueue_style( 'ta3lim' );
 		wp_enqueue_script( 'ta3lim' );
-		$cards  = self::cards( $terms, get_current_user_id() );
+		$user_id    = get_current_user_id();
+		$restricted = Programs::only();
+		$preview    = array();
+		if ( $restricted ) {
+			// Only the student's own modules reach the page. Staff see them all,
+			// the others marked as a preview.
+			$mine = $user_id ? Programs::modules_of_user( $user_id ) : array();
+			if ( Programs::sees_all( $user_id ) ) {
+				foreach ( $terms as $term ) {
+					if ( ! in_array( (int) $term->term_id, $mine, true ) ) {
+						$preview[] = (int) $term->term_id;
+					}
+				}
+			} else {
+				$terms = array_values(
+					array_filter(
+						$terms,
+						static function ( $term ) use ( $mine ) {
+							return in_array( (int) $term->term_id, $mine, true );
+						}
+					)
+				);
+			}
+		}
+		$cards = self::cards( $terms, $user_id );
+		foreach ( $cards as $i => $card ) {
+			$cards[ $i ]['preview'] = in_array( (int) $card['term']->term_id, $preview, true );
+		}
 		$resume = null;
 		// The module in progress comes first, in its own large card.
 		if ( 'no' !== $atts['resume'] ) {
 			foreach ( $cards as $i => $card ) {
-				if ( 'continue' === $card['state'] && '' !== $card['url'] ) {
+				if ( 'continue' === $card['state'] && '' !== $card['url'] && empty( $card['preview'] ) ) {
 					$resume = $card;
 					unset( $cards[ $i ] );
 					break;
@@ -164,8 +189,9 @@ class Modules {
 		return ta3lim_template(
 			'modules',
 			array(
-				'resume' => $resume,
-				'cards'  => array_values( $cards ),
+				'resume'     => $resume,
+				'cards'      => array_values( $cards ),
+				'restricted' => $restricted,
 			)
 		);
 	}

@@ -60,6 +60,7 @@ class Settings {
 		return array(
 			'login_to_view'       => empty( $input['login_to_view'] ) ? 0 : 1,
 			'course_reset'        => empty( $input['course_reset'] ) ? 0 : 1,
+			'programs_only'       => empty( $input['programs_only'] ) ? 0 : 1,
 			'hide_blocks'         => $hide,
 			'reviews'             => empty( $input['reviews'] ) ? 0 : 1,
 			'reviews_moderation'  => empty( $input['reviews_moderation'] ) ? 0 : 1,
@@ -142,6 +143,15 @@ class Settings {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Visitors', 'ta3lim' ); ?></th>
 						<td><label><input type="checkbox" name="ta3lim_settings[login_to_view]" value="1" <?php checked( $s['login_to_view'] ); ?>> <?php esc_html_e( 'Only logged-in people can see the courses', 'ta3lim' ); ?></label></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Enrollment', 'ta3lim' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="ta3lim_settings[programs_only]" value="1" <?php checked( $s['programs_only'] ); ?>> <?php esc_html_e( 'Students follow only the programmes you assign them', 'ta3lim' ); ?></label>
+							<p class="description">
+								<?php esc_html_e( 'The “Enroll” button disappears: students are enrolled in the courses of their programmes as these open. Build the programmes in Ta3lim › Programmes.', 'ta3lim' ); ?>
+							</p>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Start over', 'ta3lim' ); ?></th>

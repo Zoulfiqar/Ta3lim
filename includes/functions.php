@@ -26,6 +26,7 @@ function ta3lim_default_settings() {
 		// Courses.
 		'login_to_view'        => 0,
 		'course_reset'         => 1,
+		'programs_only'        => 0,
 		'hide_blocks'          => array(),
 		// Community.
 		'reviews'              => 1,
@@ -380,6 +381,8 @@ function ta3lim_flash() {
 		'full'          => array( 'error', __( 'This course is full.', 'ta3lim' ) ),
 		'closed'        => array( 'error', __( 'Enrollment is closed for this course.', 'ta3lim' ) ),
 		'prerequisites' => array( 'error', __( 'Complete the required courses first.', 'ta3lim' ) ),
+		'program'       => array( 'error', __( 'This course is part of a programme. Your teachers enroll you in it.', 'ta3lim' ) ),
+		'no_module'     => array( 'error', __( 'This module is not open to you. Here are your modules.', 'ta3lim' ) ),
 		'no_attempts'   => array( 'error', __( 'You have no attempts left for this quiz.', 'ta3lim' ) ),
 		'reviewed'      => array( 'success', __( 'Thank you for your review.', 'ta3lim' ) ),
 		'review_held'   => array( 'success', __( 'Thank you. Your review will appear once it is approved.', 'ta3lim' ) ),

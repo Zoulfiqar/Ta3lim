@@ -20,8 +20,15 @@ $ta3lim_badges = array(
 $ta3lim_resume = $args['resume'];
 ?>
 <section class="ta3lim ta3lim-modules">
+	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 	<?php if ( ! $args['cards'] && ! $ta3lim_resume ) : ?>
-		<p class="ta3lim-muted"><?php esc_html_e( 'No modules yet. Each course category becomes a module here.', 'ta3lim' ); ?></p>
+		<?php if ( ! empty( $args['restricted'] ) && ! is_user_logged_in() ) : ?>
+			<p class="ta3lim-modules__empty"><?php esc_html_e( 'Log in to see your modules.', 'ta3lim' ); ?> <a href="<?php echo esc_url( wp_login_url( get_permalink() ) ); ?>"><?php esc_html_e( 'Log in', 'ta3lim' ); ?></a></p>
+		<?php elseif ( ! empty( $args['restricted'] ) ) : ?>
+			<p class="ta3lim-modules__empty"><?php esc_html_e( 'You have no modules yet. Ask the person in charge to enroll you.', 'ta3lim' ); ?></p>
+		<?php else : ?>
+			<p class="ta3lim-muted"><?php esc_html_e( 'No modules yet. Each course category becomes a module here.', 'ta3lim' ); ?></p>
+		<?php endif; ?>
 	<?php endif; ?>
 
 	<?php if ( $ta3lim_resume ) : ?>
@@ -66,8 +73,11 @@ $ta3lim_resume = $args['resume'];
 				$ta3lim_state = $ta3lim_card['state'];
 				$ta3lim_tag   = 'soon' === $ta3lim_state || '' === $ta3lim_card['url'] ? 'div' : 'a';
 				?>
-				<li class="ta3lim-module is-<?php echo esc_attr( $ta3lim_state ); ?>" style="--i: <?php echo (int) $ta3lim_i + ( $ta3lim_resume ? 1 : 0 ); ?>">
+				<li class="ta3lim-module is-<?php echo esc_attr( $ta3lim_state ); ?><?php echo empty( $ta3lim_card['preview'] ) ? '' : ' is-preview'; ?>" style="--i: <?php echo (int) $ta3lim_i + ( $ta3lim_resume ? 1 : 0 ); ?>">
 					<<?php echo esc_html( $ta3lim_tag ); ?> class="ta3lim-module__card"<?php echo 'a' === $ta3lim_tag ? ' href="' . esc_url( $ta3lim_card['url'] ) . '"' : ' aria-disabled="true"'; ?> style="view-transition-name: ta3lim-module-<?php echo (int) $ta3lim_term->term_id; ?>">
+						<?php if ( ! empty( $ta3lim_card['preview'] ) ) : ?>
+							<span class="ta3lim-module__preview" title="<?php esc_attr_e( 'You are not enrolled in this module: you see it as a preview.', 'ta3lim' ); ?>"><?php esc_html_e( 'Preview', 'ta3lim' ); ?></span>
+						<?php endif; ?>
 						<span class="ta3lim-module__name"><?php echo esc_html( $ta3lim_term->name ); ?></span>
 						<?php if ( 'soon' !== $ta3lim_state ) : ?>
 							<span class="ta3lim-module__meta">

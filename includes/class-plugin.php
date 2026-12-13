@@ -62,6 +62,7 @@ final class Plugin {
 		Reel::hooks();
 		Modules::hooks();
 		App_Page::hooks();
+		Programs::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();

@@ -309,18 +309,33 @@ class Path {
 	}
 
 	/**
+	 * The category named by the attributes of [ta3lim_path].
+	 *
+	 * @param array|string $atts Attributes: category (slug or ID).
+	 * @return \WP_Term|null
+	 */
+	public static function term( $atts ) {
+		$atts = shortcode_atts( array( 'category' => '' ), is_array( $atts ) ? $atts : array(), 'ta3lim_path' );
+		$term = is_numeric( $atts['category'] )
+			? get_term( (int) $atts['category'], 'ta3lim_course_cat' )
+			: get_term_by( 'slug', sanitize_title( $atts['category'] ), 'ta3lim_course_cat' );
+		return $term && ! is_wp_error( $term ) ? $term : null;
+	}
+
+	/**
 	 * [ta3lim_path category="slug"]: the path of a category.
 	 *
 	 * @param array $atts Attributes: category (slug or ID).
 	 * @return string
 	 */
 	public static function shortcode( $atts ) {
-		$atts = shortcode_atts( array( 'category' => '' ), $atts, 'ta3lim_path' );
-		$term = is_numeric( $atts['category'] )
-			? get_term( (int) $atts['category'], 'ta3lim_course_cat' )
-			: get_term_by( 'slug', sanitize_title( $atts['category'] ), 'ta3lim_course_cat' );
-		if ( ! $term || is_wp_error( $term ) ) {
+		$term = self::term( $atts );
+		if ( ! $term ) {
 			return current_user_can( 'edit_posts' ) ? '<p class="ta3lim-notice ta3lim-notice--error">' . esc_html__( 'This path needs an existing course category, for example [ta3lim_path category="my-category"].', 'ta3lim' ) . '</p>' : '';
+		}
+		// A module the student is not enrolled in stays out of the page.
+		if ( ! Programs::can_see_module( $term->term_id, get_current_user_id() ) ) {
+			return '';
 		}
 		wp_enqueue_style( 'ta3lim' );
 		wp_enqueue_script( 'ta3lim' );

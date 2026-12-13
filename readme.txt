@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.3.2
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,14 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.4.0 =
+* Programmes: gather whole modules and single courses, add the students (one e-mail or username per line), and they are enrolled on their own, a whole module at once or course after course when the module keeps the order. A course added to a module later reaches them too, and they get one notice rather than one per course.
+* New setting "Students follow only the programmes you assign them": the Enroll button gives way to a short note, and only the courses of a student's programmes open to them.
+* With that setting on, each student sees only their own modules: [ta3lim_modules] leaves the others out of the page, and the addresses of a module they are not enrolled in (its path, courses, lessons and quizzes) lead back to the module page with a short note. Without any module, the page says so. Administrators and instructors see every module, those they are not enrolled in marked "Preview".
+* Students > Enroll in a module: paste e-mails or usernames to enroll them in a whole module, or take them out, in a few clicks.
+* A module card now shows the share of its courses completed, as the path does ("2 of 7 courses completed").
+* French: no-break spaces inside the « » quotation marks, so a closing mark never ends up alone on a line.
 
 = 0.3.2 =
 * The admin menu shows the hoopoe's head, Ta3lim's emblem, in place of the graduation cap.

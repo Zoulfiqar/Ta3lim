@@ -42,6 +42,8 @@ class Pages {
 			'approved'   => array( 'success', __( 'This user is now an instructor.', 'ta3lim' ) ),
 			'rejected'   => array( 'success', __( 'The application was declined.', 'ta3lim' ) ),
 			'revoked'    => array( 'success', __( 'This user is no longer an instructor.', 'ta3lim' ) ),
+			'module_in'  => array( 'success', __( 'The students are enrolled in the module.', 'ta3lim' ) ),
+			'module_out' => array( 'success', __( 'The students were taken out of the module. Their progress is kept.', 'ta3lim' ) ),
 			'no_user'    => array( 'error', __( 'No user found with this email or username.', 'ta3lim' ) ),
 			'denied'     => array( 'error', __( 'You are not allowed to do that.', 'ta3lim' ) ),
 		);
@@ -227,6 +229,12 @@ class Pages {
 				</form>
 				<p class="description"><?php esc_html_e( 'Works for closed and full courses too.', 'ta3lim' ); ?></p>
 			<?php endif; ?>
+			<?php
+			/**
+			 * More on the Students screen (Ta3lim adds the enrollment in a module).
+			 */
+			do_action( 'ta3lim_students_screen' );
+			?>
 		</div>
 		<?php
 	}

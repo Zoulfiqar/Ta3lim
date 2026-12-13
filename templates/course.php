@@ -36,7 +36,8 @@ $ta3lim_reasons  = array(
 	'closed'        => __( 'Enrollment is closed for this course.', 'ta3lim' ),
 	'full'          => __( 'This course is full.', 'ta3lim' ),
 	'prerequisites' => __( 'Complete the required courses first.', 'ta3lim' ),
-	'error'         => __( 'This course is not open yet.', 'ta3lim' ),
+	'program'       => __( 'This course is part of a programme. Your teachers enroll you in it.', 'ta3lim' ),
+	'error'       => __( 'This course is not open yet.', 'ta3lim' ),
 );
 $ta3lim_prereq   = array_filter( array_map( 'absint', (array) get_post_meta( $ta3lim_id, '_ta3lim_prerequisites', true ) ) );
 $ta3lim_reviews  = ta3lim_option( 'reviews' ) && ta3lim_show( 'reviews' );
