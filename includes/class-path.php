@@ -29,6 +29,83 @@ class Path {
 		add_action( 'ta3lim_course_cat_edit_form_fields', array( __CLASS__, 'edit_field' ) );
 		add_action( 'created_ta3lim_course_cat', array( __CLASS__, 'save_field' ) );
 		add_action( 'edited_ta3lim_course_cat', array( __CLASS__, 'save_field' ) );
+		// After the login wall (priority 10), which keeps its say on the category pages.
+		add_action( 'template_redirect', array( __CLASS__, 'archive_redirect' ), 20 );
+	}
+
+	/**
+	 * Does the category address show the path in place of the theme's list of courses?
+	 *
+	 * @return bool
+	 */
+	public static function shows_archive() {
+		if ( ! is_tax( 'ta3lim_course_cat' ) ) {
+			return false;
+		}
+		/**
+		 * Show the path on the category address (true), or leave the theme's archive (false).
+		 *
+		 * @param bool     $show Default true.
+		 * @param \WP_Term $term Category.
+		 */
+		return (bool) apply_filters( 'ta3lim_path_archive', true, get_queried_object() );
+	}
+
+	/**
+	 * The category address leads to the page that shows its path, when there is one.
+	 * Without such a page, the address shows the path itself (see App_Page::template).
+	 */
+	public static function archive_redirect() {
+		if ( ! self::shows_archive() || is_feed() ) {
+			return;
+		}
+		$term = get_queried_object();
+		$page = self::find_page( $term );
+		if ( $page ) {
+			// Not 301: the page of a path can change, and browsers keep a 301 for good.
+			wp_safe_redirect( get_permalink( $page ), 302 );
+			exit;
+		}
+	}
+
+	/**
+	 * The published page holding [ta3lim_path] for this category: the one remembered,
+	 * or else the first found (then remembered).
+	 *
+	 * @param \WP_Term $term Category.
+	 * @return int Page ID, or 0.
+	 */
+	public static function find_page( $term ) {
+		$page = (int) get_term_meta( $term->term_id, self::PAGE, true );
+		if ( $page && 'publish' === get_post_status( $page ) && has_shortcode( (string) get_post_field( 'post_content', $page ), 'ta3lim_path' ) ) {
+			return $page;
+		}
+		$pages = get_posts(
+			array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				's'              => 'ta3lim_path',
+				'posts_per_page' => 50,
+				'no_found_rows'  => true,
+			)
+		);
+		foreach ( $pages as $candidate ) {
+			if ( ! preg_match_all( '/' . get_shortcode_regex( array( 'ta3lim_path' ) ) . '/', $candidate->post_content, $found, PREG_SET_ORDER ) ) {
+				continue;
+			}
+			foreach ( $found as $shortcode ) {
+				$atts     = shortcode_parse_atts( $shortcode[3] );
+				$category = is_array( $atts ) && isset( $atts['category'] ) ? (string) $atts['category'] : '';
+				if ( sanitize_title( $category ) === $term->slug || ( is_numeric( $category ) && (int) $category === (int) $term->term_id ) ) {
+					update_term_meta( $term->term_id, self::PAGE, (int) $candidate->ID );
+					return (int) $candidate->ID;
+				}
+			}
+		}
+		if ( $page ) {
+			delete_term_meta( $term->term_id, self::PAGE );
+		}
+		return 0;
 	}
 
 	/**

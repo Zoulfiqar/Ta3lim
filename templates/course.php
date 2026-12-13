@@ -44,12 +44,17 @@ $ta3lim_rating   = $ta3lim_reviews ? Ta3lim\Reviews::stats( $ta3lim_id ) : null;
 $ta3lim_news     = $args['enrolled'] || $args['manager'] ? Ta3lim\Announcements::for_courses( array( $ta3lim_id ), 5 ) : array();
 $ta3lim_place    = Ta3lim\Path::place( $ta3lim_id );
 $ta3lim_track    = $args['enrolled'] && $ta3lim_items;
+// In the full screen frame, the theme shows no title: the course head carries it.
+$ta3lim_titled   = Ta3lim\App_Page::is_single();
 ?>
 <div class="ta3lim ta3lim-course">
 	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
-	<?php if ( $ta3lim_place || $ta3lim_track ) : ?>
+	<?php if ( $ta3lim_place || $ta3lim_track || $ta3lim_titled ) : ?>
 		<div class="ta3lim-course__head">
+			<?php if ( $ta3lim_titled ) : ?>
+				<h1 class="ta3lim-course__title"><?php echo esc_html( get_the_title( $ta3lim_course ) ); ?></h1>
+			<?php endif; ?>
 			<?php if ( $ta3lim_place ) : ?>
 				<p class="ta3lim-course__path">
 					<?php if ( $ta3lim_place['url'] ) : ?>

@@ -41,6 +41,10 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 == Changelog ==
 
+= Next version =
+* The address of a course category no longer shows the theme's plain list of courses: it leads to the page holding its path, or shows the path itself, full screen (filter `ta3lim_path_archive` to keep the theme's archive).
+* Courses, lessons, quizzes and assignments can open in the full screen frame, without the theme's header, footer and page title; the course title moves into the course head (filter `ta3lim_app_singles`, off by default).
+
 = 0.3.0 =
 * New question types: matching and ordering. Single and multiple choice answers can show an image.
 * Live lessons: a date, a length and a meeting link. They show in the student calendar, can be added to any calendar app (.ics), and students get a notice when the session is set and one hour before.

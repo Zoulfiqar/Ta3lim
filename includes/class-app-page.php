@@ -27,12 +27,33 @@ class App_Page {
 	}
 
 	/**
-	 * Is the current page using the template?
+	 * Is the current page using the template? A category address showing its
+	 * path uses it too.
 	 *
 	 * @return bool
 	 */
 	public static function is_app() {
-		return is_page() && self::SLUG === get_page_template_slug( get_queried_object_id() );
+		return ( is_page() && self::SLUG === get_page_template_slug( get_queried_object_id() ) ) || Path::shows_archive() || self::is_single();
+	}
+
+	/**
+	 * Is this a course, lesson, quiz or assignment shown in the full screen frame?
+	 * Off by default: the theme frames them, unless the site turns this on.
+	 *
+	 * @return bool
+	 */
+	public static function is_single() {
+		if ( ! is_singular( array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ) ) ) {
+			return false;
+		}
+		/**
+		 * Show courses, lessons, quizzes and assignments in the full screen frame,
+		 * without the theme's header, footer and page title.
+		 *
+		 * @param bool     $on   Default false.
+		 * @param \WP_Post $post The course or step.
+		 */
+		return (bool) apply_filters( 'ta3lim_app_singles', false, get_queried_object() );
 	}
 
 	/**
@@ -47,7 +68,10 @@ class App_Page {
 	}
 
 	/**
-	 * Uses our file for pages set to the template (a theme can override it in ta3lim/page-app.php).
+	 * Uses our file for pages set to the template, and for a category address
+	 * showing its path, and for courses and their steps when the site asks for it
+	 * (a theme can override them in ta3lim/page-app.php, ta3lim/path-archive.php
+	 * and ta3lim/single-app.php).
 	 *
 	 * @param string $template Template file.
 	 * @return string
@@ -56,8 +80,15 @@ class App_Page {
 		if ( ! self::is_app() ) {
 			return $template;
 		}
-		$override = locate_template( 'ta3lim/page-app.php' );
-		return $override ? $override : TA3LIM_DIR . 'templates/page-app.php';
+		if ( self::is_single() ) {
+			$file = 'single-app.php';
+		} elseif ( Path::shows_archive() ) {
+			$file = 'path-archive.php';
+		} else {
+			$file = 'page-app.php';
+		}
+		$override = locate_template( 'ta3lim/' . $file );
+		return $override ? $override : TA3LIM_DIR . 'templates/' . $file;
 	}
 
 	/**
@@ -69,6 +100,9 @@ class App_Page {
 	public static function body_class( $classes ) {
 		if ( self::is_app() ) {
 			$classes[] = 'ta3lim-app';
+			if ( self::is_single() ) {
+				$classes[] = 'ta3lim-app--single';
+			}
 		}
 		return $classes;
 	}
