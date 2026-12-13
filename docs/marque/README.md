@@ -13,10 +13,11 @@ Le nom s'écrit avec un **3**, comme on écrit l'arabe en lettres latines : le 3
 | `logo.svg` | L'icône carrée, la tête de la huppe : réseaux, favicon, icône de l'extension. |
 | `mot.svg` | Le nom, sur fond clair. |
 | `mot-clair.svg` | Le nom, sur fond sombre. |
-| `houdhoud.svg` | La mascotte, sur sa lune pâle : elle se lit sur fond clair comme sur fond sombre. |
+| `houdhoud.svg` | La tête de la huppe dans un disque clair : elle se lit sur fond clair comme sur fond sombre. |
 | `banniere.svg` | L'en-tête du README. |
 | `parcours.svg` | Le chemin de l'élève, du cours au certificat. |
 | `palette.svg` | Les couleurs. |
+| `apercu-reseaux.png` | L'image d'aperçu du dépôt (1280×640), à déposer dans *Settings > Social preview*. Sa source est `apercu-reseaux.svg`. |
 
 Tout est dessiné à la main en SVG, sans police externe : le nom est fait de traits, pas de texte, et s'affiche donc pareil partout.
 
@@ -32,7 +33,7 @@ Le **lapis** vient des zelliges et des enluminures, le **safran** des marchés e
 - Laissez autour du logo une marge au moins égale à l'épaisseur d'un trait du 3.
 - Pas d'ombre, pas de dégradé sur le nom, pas de rotation.
 - Houdhoud regarde vers la droite, vers ce qui vient. Ne la retournez pas.
-- Le motif de fond est l'étoile à huit branches (*khatam*). Il reste discret, une texture plus qu'un dessin.
+- Pas d'étoiles ni de motifs de fond : le fond reste uni, et la tête de la huppe suffit.
 
 ## Écrire comme Ta3lim
 
