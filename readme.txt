@@ -25,7 +25,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Student dashboard: courses, grades, calendar, announcements, notifications, certificates. Students can start a course over.
 * Instructors: their own courses, students and grading, with co-instructors, a gradebook and reports. Students can apply to teach.
 * E-mails for every key moment, each one can be turned off.
-* Learning paths: a course category shown as a path with [ta3lim_path category="slug"], each course done, current or locked. A category can open its courses one after the other.
+* Learning paths: a course category shown as a path with [ta3lim_path category="slug"], each course done, current or locked. A category can open its courses one after the other. [ta3lim_modules] shows the paths as module cards with the student's progress.
+* Video lessons full screen like on a phone (a course setting): swipe up for the next lesson, a video watched to the end completes the lesson. YouTube, Vimeo and video files.
+* A "full screen" page template, without the theme's header and footer.
 * Quiz export and import as a file.
 * Printable certificates with a public verification code, designed in a visual editor: layouts, background, logo, signature, colors and texts.
 * Works with classic and block themes. Templates can be overridden in yourtheme/ta3lim/.
@@ -46,6 +48,10 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Quizzes show one question per screen with a progress bar (can be turned off per quiz). Answers are kept in the browser if the page reloads. At the end, the student opens the result: score out of the number of questions, the questions to go over first with their explanations, then the next step.
 * Learning paths: the [ta3lim_path] shortcode shows the courses of a category as a path, in the order set by each course’s “Order” field. A category can open its courses one after the other (each one once the one before is completed).
 * Course page: its place in its path (“Course 1 of 7”), one progress segment per step, the next step highlighted, “Video” next to video lessons. New course setting: quizzes open once every lesson is done (filter `ta3lim_quizzes_after_lessons`).
+* Reel: a course can show its video lessons full screen, one after the other with a swipe (filter `ta3lim_reel`). Sound off at first and kept on for the session once turned on, a tap pauses, the student resumes where they stopped, the end of the video completes the lesson and opens the next one, and the last one ends on a card towards the quiz. Notes and files of the lesson in a sheet. Keyboard arrows and buttons for those who do not swipe, or who prefer less motion.
+* Module catalogue: [ta3lim_modules] shows course categories as cards, each with its number of courses, the student's progress and a state (start, continue with the next course named, completed, coming soon).
+* "Ta3lim: full screen" page template: the page under a slim bar, without the theme's header and footer.
+* Motion: path steps and lessons come in one after the other, bars fill up, a step just completed or just opened is shown once, the quiz result counts up around a ring, and pages cross-fade in browsers that can. Everything calms down with the "reduce motion" setting.
 * Tutor LMS import now brings matching, image matching, image answering and ordering questions, and the images of choice answers.
 
 = 0.2.0 =

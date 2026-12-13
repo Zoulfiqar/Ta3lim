@@ -25,7 +25,7 @@ $ta3lim_state_labels = array(
 );
 ?>
 <section class="ta3lim ta3lim-path" aria-labelledby="ta3lim-path-<?php echo (int) $ta3lim_term->term_id; ?>">
-	<header class="ta3lim-path__head">
+	<header class="ta3lim-path__head" style="view-transition-name: ta3lim-module-<?php echo (int) $ta3lim_term->term_id; ?>">
 		<p class="ta3lim-path__kicker"><?php esc_html_e( 'Learning path', 'ta3lim' ); ?></p>
 		<h2 class="ta3lim-path__title" id="ta3lim-path-<?php echo (int) $ta3lim_term->term_id; ?>"><?php echo esc_html( $ta3lim_term->name ); ?></h2>
 		<?php if ( $ta3lim_term->description ) : ?>
@@ -62,7 +62,10 @@ $ta3lim_state_labels = array(
 					$ta3lim_note = 'current' === $ta3lim_state ? __( 'Start here', 'ta3lim' ) : '';
 				}
 				?>
-				<li class="ta3lim-path__step is-<?php echo esc_attr( $ta3lim_state ); ?>"<?php echo 'current' === $ta3lim_state ? ' aria-current="step"' : ''; ?>>
+				<li class="ta3lim-path__step is-<?php echo esc_attr( $ta3lim_state ); ?>"<?php echo 'current' === $ta3lim_state ? ' aria-current="step"' : ''; ?> style="--i: <?php echo (int) $ta3lim_n; ?>"
+					<?php if ( get_current_user_id() ) : ?>
+						data-ta3lim-track="course-<?php echo (int) $ta3lim_course->ID; ?>" data-state="<?php echo esc_attr( $ta3lim_state ); ?>"
+					<?php endif; ?>>
 					<span class="ta3lim-path__node">
 						<?php
 						if ( isset( $ta3lim_icons[ $ta3lim_state ] ) ) {

@@ -1,0 +1,130 @@
+<?php
+/**
+ * Module catalogue, [ta3lim_modules]: one card per path, with the student's progress.
+ *
+ * @package Ta3lim
+ */
+
+namespace Ta3lim;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * A module is a course category shown as a path (see Path). The catalogue
+ * lists the top categories, or the children of one, each with its state for
+ * the student: start, continue, done, or soon when it has no course yet.
+ */
+class Modules {
+
+	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_shortcode( 'ta3lim_modules', array( __CLASS__, 'shortcode' ) );
+	}
+
+	/**
+	 * The modules with their state for a user.
+	 *
+	 * @param \WP_Term[] $terms   Categories.
+	 * @param int        $user_id User (0 for a visitor).
+	 * @return array[] term, url, total, percent, state (start, continue, done, soon), next (course or null).
+	 */
+	public static function cards( $terms, $user_id ) {
+		$cards = array();
+		foreach ( $terms as $term ) {
+			$steps   = Path::steps( $term->term_id, $user_id );
+			$total   = count( $steps );
+			$done    = 0;
+			$sum     = 0;
+			$next    = null;
+			$started = false;
+			foreach ( $steps as $step ) {
+				if ( 'done' === $step['state'] ) {
+					++$done;
+					$sum    += 100;
+					$started = true;
+					continue;
+				}
+				$sum += $step['percent'];
+				if ( $step['percent'] > 0 ) {
+					$started = true;
+				}
+				if ( ! $next && in_array( $step['state'], array( 'current', 'open' ), true ) ) {
+					$next = $step['course'];
+				}
+			}
+			if ( ! $total ) {
+				$state = 'soon';
+			} elseif ( $done === $total ) {
+				$state = 'done';
+			} elseif ( $started ) {
+				$state = 'continue';
+			} else {
+				$state = 'start';
+			}
+			$cards[] = array(
+				'term'    => $term,
+				'url'     => Path::url( $term ),
+				'total'   => $total,
+				'done'    => $done,
+				'percent' => $total ? (int) round( $sum / $total ) : 0,
+				'state'   => $state,
+				'next'    => $next,
+			);
+		}
+		// The modules that cannot open yet go last.
+		$cards = array_merge(
+			array_values( wp_list_filter( $cards, array( 'state' => 'soon' ), 'NOT' ) ),
+			array_values( wp_list_filter( $cards, array( 'state' => 'soon' ) ) )
+		);
+		/**
+		 * The cards of the module catalogue.
+		 *
+		 * @param array[] $cards   Cards.
+		 * @param int     $user_id User.
+		 */
+		return apply_filters( 'ta3lim_modules', $cards, $user_id );
+	}
+
+	/**
+	 * [ta3lim_modules parent="slug" include="slug,slug"]: the module catalogue.
+	 *
+	 * @param array $atts Attributes: parent (the category whose children are the
+	 *                    modules, top categories by default), include (only these).
+	 * @return string
+	 */
+	public static function shortcode( $atts ) {
+		$atts   = shortcode_atts(
+			array(
+				'parent'  => '',
+				'include' => '',
+			),
+			$atts,
+			'ta3lim_modules'
+		);
+		$parent = 0;
+		if ( '' !== $atts['parent'] ) {
+			$term   = is_numeric( $atts['parent'] ) ? get_term( (int) $atts['parent'], 'ta3lim_course_cat' ) : get_term_by( 'slug', sanitize_title( $atts['parent'] ), 'ta3lim_course_cat' );
+			$parent = $term && ! is_wp_error( $term ) ? (int) $term->term_id : -1;
+		}
+		$query = array(
+			'taxonomy'   => 'ta3lim_course_cat',
+			'hide_empty' => false,
+			'orderby'    => 'name', // For another order, list them: include="a,b,c".
+		);
+		if ( '' !== $atts['include'] ) {
+			$query['slug']    = array_map( 'sanitize_title', array_filter( array_map( 'trim', explode( ',', $atts['include'] ) ) ) );
+			$query['orderby'] = 'slug__in';
+		} else {
+			$query['parent'] = max( 0, $parent );
+		}
+		$terms = -1 === $parent ? array() : get_terms( $query );
+		if ( is_wp_error( $terms ) ) {
+			$terms = array();
+		}
+		wp_enqueue_style( 'ta3lim' );
+		wp_enqueue_script( 'ta3lim' );
+		return ta3lim_template( 'modules', array( 'cards' => self::cards( $terms, get_current_user_id() ) ) );
+	}
+}

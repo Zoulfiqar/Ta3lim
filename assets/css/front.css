@@ -7,7 +7,15 @@
 	--ta3lim-success: #15803d;
 	--ta3lim-error: #b91c1c;
 	--ta3lim-radius: 12px;
+	/* Motion: one curve, three speeds (a tap, a change of screen, a success). */
+	--ta3lim-ease: cubic-bezier(.2, .7, .2, 1);
+	--ta3lim-tap: 180ms;
+	--ta3lim-move: 380ms;
+	--ta3lim-slow: 800ms;
 	line-height: 1.6;
+}
+@media (prefers-reduced-motion: reduce) {
+	.ta3lim { --ta3lim-tap: 1ms; --ta3lim-move: 120ms; --ta3lim-slow: 120ms; }
 }
 .ta3lim *, .ta3lim *::before, .ta3lim *::after { box-sizing: border-box; }
 .ta3lim h2 { font-size: 1.3em; margin: 1.6em 0 .6em; }
@@ -323,3 +331,215 @@
 .ta3lim-segments li.is-done { background: var(--ta3lim-accent); }
 .ta3lim-item.is-next { background: var(--ta3lim-soft); font-weight: 600; }
 .ta3lim-item__wait { white-space: normal; }
+/* Reel: a video lesson full screen, swipe up for the next one.
+   Colours come from variables, so a theme can dress it. */
+html.ta3lim-reel-open, html.ta3lim-reel-open body, body.ta3lim-reel-page { overflow: hidden; }
+.ta3lim.ta3lim-reel {
+	position: fixed; inset: 0; z-index: 100000; overflow: hidden;
+	/* Themes give their content a maximum width and auto margins: not here. */
+	width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
+	color: var(--ta3lim-reel-text, #fff); background: var(--ta3lim-reel-bg, #101010);
+	touch-action: none; overscroll-behavior: contain; -webkit-user-select: none; user-select: none;
+	--ta3lim-top: env(safe-area-inset-top, 0px); --ta3lim-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ta3lim-reel__stage { position: absolute; inset: 0; transition: transform var(--ta3lim-move) var(--ta3lim-ease), opacity var(--ta3lim-move) var(--ta3lim-ease); }
+.ta3lim-reel__backdrop { position: absolute; inset: 0; background: var(--ta3lim-reel-backdrop, linear-gradient(170deg, #26262a, #0c0c0d)); }
+.ta3lim-reel__player {
+	position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+	width: min(100%, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9;
+}
+.ta3lim-reel.is-vertical .ta3lim-reel__player { width: auto; height: 100%; max-width: 100%; aspect-ratio: 9 / 16; }
+.ta3lim-reel__media { display: block; width: 100%; height: 100%; border: 0; background: transparent; object-fit: contain; }
+.ta3lim-reel.is-vertical .ta3lim-reel__media { object-fit: cover; }
+/* A shade at the foot keeps the title readable over any video. */
+.ta3lim-reel__stage::after {
+	content: ""; position: absolute; inset: auto 0 0; height: 45%; pointer-events: none;
+	background: linear-gradient(transparent, rgba(0, 0, 0, .55));
+}
+.ta3lim-reel__surface {
+	position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0;
+	border: 0; border-radius: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ta3lim-reel__surface:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.ta3lim-reel__surface::after {
+	content: ""; position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+	border-radius: 50%; background: rgba(0, 0, 0, .45) no-repeat center / 30px
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4.5v15L19.5 12z' fill='%23fff'/%3E%3C/svg%3E");
+	opacity: 0; transform: scale(.8); transition: opacity var(--ta3lim-tap) var(--ta3lim-ease), transform var(--ta3lim-tap) var(--ta3lim-ease);
+}
+.ta3lim-reel.is-paused .ta3lim-reel__surface::after { opacity: 1; transform: none; }
+
+.ta3lim-reel__segments {
+	position: absolute; z-index: 2; top: calc(var(--ta3lim-top) + 18px); left: 16px; right: 16px;
+	display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; pointer-events: none;
+}
+.ta3lim-reel__segments li { flex: 1; height: 4px; margin: 0; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, .3); }
+.ta3lim-reel__segments span { display: block; height: 100%; background: var(--ta3lim-reel-text, #fff); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+.ta3lim-reel__segments li.is-done span { transform: scaleX(1); }
+.ta3lim-reel__back {
+	position: absolute; z-index: 2; top: calc(var(--ta3lim-top) + 32px); left: 8px; padding: 6px 8px;
+	color: inherit !important; font-size: 13px; text-decoration: none !important; opacity: .92;
+}
+.ta3lim-reel__count::before { content: " · "; }
+.ta3lim-reel__caption {
+	position: absolute; z-index: 2; left: 20px; right: 90px; bottom: calc(var(--ta3lim-bottom) + 112px); pointer-events: none;
+	text-shadow: 0 1px 10px rgba(0, 0, 0, .35); transition: opacity 400ms var(--ta3lim-ease), transform 400ms var(--ta3lim-ease);
+}
+.ta3lim-reel.is-quiet:not(.is-paused) .ta3lim-reel__caption { opacity: 0; transform: translateY(8px); }
+.ta3lim .ta3lim-reel__title { margin: 0; font-size: 20px; line-height: 1.2; color: inherit; }
+.ta3lim-reel__text { margin: 8px 0 0; font-size: 13px; opacity: .9; }
+.ta3lim-reel__tools {
+	position: absolute; z-index: 2; right: 16px; bottom: calc(var(--ta3lim-bottom) + 112px);
+	display: flex; flex-direction: column; gap: 18px;
+}
+.ta3lim-reel__tool {
+	display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0;
+	border: 0; border-radius: 50%; color: inherit; cursor: pointer;
+	background: var(--ta3lim-reel-button, rgba(255, 255, 255, .18)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+	transition: transform var(--ta3lim-tap) var(--ta3lim-ease), background-color var(--ta3lim-tap);
+}
+.ta3lim-reel__tool:active { transform: scale(.92); }
+.ta3lim-reel__tool:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.ta3lim-reel__tool[aria-pressed="true"] .ta3lim-reel__icon-off, .ta3lim-reel__tool[aria-pressed="false"] .ta3lim-reel__icon-on { display: none; }
+/* Previous / next: on a touch screen the swipe does it, the buttons stay for screen readers. */
+.ta3lim-reel__step:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-reel__step:not(:focus) { position: static; width: 48px; height: 48px; clip-path: none; } }
+.ta3lim-reel.is-reduced .ta3lim-reel__step:not(:focus) { position: static; width: 48px; height: 48px; clip-path: none; }
+.ta3lim-reel__hint {
+	position: absolute; z-index: 2; left: 20px; right: 20px; bottom: calc(var(--ta3lim-bottom) + 34px); margin: 0;
+	display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+	font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .85;
+}
+.ta3lim-reel__hint svg { animation: ta3lim-nudge 1.4s var(--ta3lim-ease) 3; }
+.ta3lim-reel.is-reduced .ta3lim-reel__hint, .ta3lim-reel.is-ended .ta3lim-reel__hint { display: none; }
+.ta3lim-reel__toast {
+	position: absolute; z-index: 3; left: 50%; top: 50%; margin: 0; padding: .6em 1.1em; border-radius: 999px;
+	background: rgba(0, 0, 0, .72); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none;
+	opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity 200ms var(--ta3lim-ease), transform 200ms var(--ta3lim-ease);
+}
+.ta3lim-reel.has-toast .ta3lim-reel__toast { opacity: 1; transform: translate(-50%, -50%); }
+.ta3lim-reel__end {
+	position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end;
+	padding: 20px 16px calc(var(--ta3lim-bottom) + 20px); background: rgba(0, 0, 0, .45);
+	animation: ta3lim-fade var(--ta3lim-move) var(--ta3lim-ease);
+}
+.ta3lim-reel__end:focus { outline: none; }
+.ta3lim-reel__card {
+	display: grid; gap: 12px; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px;
+	border-radius: 24px; background: var(--ta3lim-reel-card, #fff); color: var(--ta3lim-reel-card-text, #161616);
+	animation: ta3lim-rise var(--ta3lim-move) var(--ta3lim-ease);
+}
+.ta3lim-reel__card-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.ta3lim-reel__notes {
+	width: 100%; max-width: 640px; max-height: 82dvh; margin: auto auto 0; padding: 0; border: 0;
+	border-radius: 24px 24px 0 0; background: var(--ta3lim-reel-card, #fff); color: var(--ta3lim-reel-card-text, #161616);
+	-webkit-user-select: text; user-select: text; touch-action: auto;
+}
+.ta3lim-reel__notes[open] { animation: ta3lim-rise var(--ta3lim-move) var(--ta3lim-ease); }
+.ta3lim-reel__notes::backdrop { background: rgba(0, 0, 0, .5); }
+.ta3lim-reel__sheet { display: grid; gap: 12px; padding: 24px 20px calc(var(--ta3lim-bottom) + 24px); }
+.ta3lim .ta3lim-reel__sheet h2 { margin: 0; }
+
+/* Moving between lessons */
+.ta3lim-reel.is-leaving-up .ta3lim-reel__stage { transform: translateY(-100%); opacity: .3; }
+.ta3lim-reel.is-leaving-down .ta3lim-reel__stage { transform: translateY(100%); opacity: .3; }
+.ta3lim-reel.is-entering-up .ta3lim-reel__stage { animation: ta3lim-from-below var(--ta3lim-move) var(--ta3lim-ease); }
+.ta3lim-reel.is-entering-down .ta3lim-reel__stage { animation: ta3lim-from-above var(--ta3lim-move) var(--ta3lim-ease); }
+.ta3lim-reel__stage.is-bouncing-up { animation: ta3lim-bounce-up 420ms var(--ta3lim-ease); }
+.ta3lim-reel__stage.is-bouncing-down { animation: ta3lim-bounce-down 420ms var(--ta3lim-ease); }
+.ta3lim-reel.is-reduced .ta3lim-reel__stage { transition: none; }
+
+@keyframes ta3lim-fade { from { opacity: 0; } }
+@keyframes ta3lim-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes ta3lim-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-6px); } }
+@keyframes ta3lim-from-below { from { transform: translateY(40%); opacity: 0; } }
+@keyframes ta3lim-from-above { from { transform: translateY(-40%); opacity: 0; } }
+@keyframes ta3lim-bounce-up { 40% { transform: translateY(-36px); } }
+@keyframes ta3lim-bounce-down { 40% { transform: translateY(36px); } }
+@media (prefers-reduced-motion: reduce) {
+	.ta3lim-reel__hint svg { animation: none; }
+	.ta3lim-reel.is-entering-up .ta3lim-reel__stage, .ta3lim-reel.is-entering-down .ta3lim-reel__stage,
+	.ta3lim-reel__card, .ta3lim-reel__notes[open] { animation: ta3lim-fade 120ms linear; }
+}
+/* Module catalogue */
+.ta3lim-modules__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ta3lim-module { margin: 0; }
+.ta3lim-module__card {
+	display: grid; gap: 10px; padding: 20px; border-radius: var(--ta3lim-module-radius, 20px);
+	background: var(--ta3lim-module-bg, #fff); color: inherit !important; text-decoration: none !important;
+	border: 1px solid var(--ta3lim-line); transition: transform var(--ta3lim-tap) var(--ta3lim-ease);
+}
+a.ta3lim-module__card:active { transform: scale(.98); }
+a.ta3lim-module__card:focus-visible { outline: 3px solid var(--ta3lim-accent); outline-offset: 3px; }
+.ta3lim-module__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ta3lim-module__name { font-size: 1.3em; font-weight: 700; line-height: 1.2; }
+.ta3lim-module__badge {
+	flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px;
+	font-size: .82em; font-weight: 600; background: var(--ta3lim-soft); color: var(--ta3lim-accent);
+}
+.ta3lim-module.is-start .ta3lim-module__badge, .ta3lim-module.is-continue .ta3lim-module__badge { background: var(--ta3lim-accent); color: #fff; }
+.ta3lim-module__meta { font-size: .9em; opacity: .75; }
+.ta3lim-module__percent::before { content: " · "; }
+.ta3lim-module__bar { display: block; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ta3lim-line); }
+.ta3lim-module__bar span { display: block; height: 100%; border-radius: inherit; background: var(--ta3lim-accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
+.ta3lim-module__next { font-size: .9em; font-weight: 600; }
+.ta3lim-module.is-soon .ta3lim-module__card { opacity: .6; border-style: dashed; background: transparent; cursor: default; }
+
+/* Page template "full screen" */
+body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ta3lim-app-bg, #f5f4f0); }
+.ta3lim-appbar {
+	position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	min-height: 56px; padding: env(safe-area-inset-top, 0px) 16px 0; box-sizing: border-box;
+	background: var(--ta3lim-appbar-bg, var(--ta3lim-brand, #2547B5)); color: var(--ta3lim-appbar-text, #fff);
+}
+.admin-bar .ta3lim-appbar { top: var(--wp-admin--admin-bar--height, 32px); }
+.ta3lim-appbar a { color: inherit; text-decoration: none; }
+.ta3lim-appbar__home { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+.ta3lim-appbar__logo { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
+.ta3lim-app__main { box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 40px); }
+.ta3lim-app__title { margin: 0 0 18px; font-size: 1.8em; line-height: 1.15; }
+.ta3lim-app__content > :first-child { margin-top: 0; }
+
+/* Motion. One curve, short and calm; nothing loops for ever. */
+@keyframes ta3lim-fill { from { transform: scaleX(0); } }
+@keyframes ta3lim-slide-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes ta3lim-draw { from { stroke-dashoffset: 40; } }
+@keyframes ta3lim-arc { from { stroke-dashoffset: 100; } }
+@keyframes ta3lim-unlock { 0% { opacity: .2; transform: rotate(-20deg) scale(.85); } 100% { opacity: 1; transform: none; } }
+@keyframes ta3lim-pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+@media (prefers-reduced-motion: no-preference) {
+	.ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item {
+		animation: ta3lim-rise var(--ta3lim-move) var(--ta3lim-ease) both; animation-delay: calc(var(--i, 0) * 60ms);
+	}
+	.ta3lim-curriculum .ta3lim-item { animation-delay: calc(min(var(--i, 0), 12) * 50ms); }
+	.ta3lim-module__bar span { animation: ta3lim-fill 600ms var(--ta3lim-ease) both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
+	.ta3lim-path__bar span, .ta3lim-progress span, .ta3lim-segments li.is-done { transform-origin: left; animation: ta3lim-fill 600ms var(--ta3lim-ease) both; animation-delay: 150ms; }
+	.ta3lim-quiz .is-entering:not(.ta3lim-done) { animation: ta3lim-slide-in 250ms var(--ta3lim-ease); }
+	.ta3lim-done.is-entering .ta3lim-done__mark path { stroke-dasharray: 40; animation: ta3lim-draw 500ms var(--ta3lim-ease) both; }
+	.ta3lim-done.is-entering .ta3lim-done__dots, .ta3lim-done.is-entering [data-ta3lim-reveal] { animation: ta3lim-rise 300ms var(--ta3lim-ease) 450ms both; }
+	.ta3lim-result { animation: ta3lim-fade 400ms var(--ta3lim-ease); }
+	.ta3lim-result__arc circle { animation: ta3lim-arc 800ms var(--ta3lim-ease) both; }
+	.is-just-opened .ta3lim-path__node, .ta3lim-item.is-just-opened .ta3lim-item__icon { animation: ta3lim-unlock 450ms var(--ta3lim-ease) both; animation-delay: calc(var(--i, 0) * 60ms + 300ms); }
+	.is-just-done .ta3lim-path__node svg path { stroke-dasharray: 40; animation: ta3lim-draw 500ms var(--ta3lim-ease) both; animation-delay: calc(var(--i, 0) * 60ms + 300ms); }
+	.ta3lim-item.is-just-opened::after, .ta3lim-path__step.is-just-opened .ta3lim-path__node::after {
+		content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+		box-shadow: 0 0 0 3px var(--ta3lim-accent); opacity: 0; animation: ta3lim-pulse 700ms var(--ta3lim-ease) 700ms 1;
+	}
+	.ta3lim-item.is-just-opened, .ta3lim-path__node { position: relative; }
+	/* From page to page, in browsers that can: a crossfade, and the module card grows into its path. */
+	@view-transition { navigation: auto; }
+	::view-transition-group(*) { animation-duration: 400ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+	::view-transition-old(root), ::view-transition-new(root) { animation-duration: 300ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.ta3lim-module, .ta3lim-path__step, .ta3lim-curriculum .ta3lim-item, .ta3lim-quiz .is-entering, .ta3lim-result { animation: ta3lim-fade 120ms linear; }
+}
+
+/* The ring of the result fills up to the score. */
+.ta3lim-result__ring { position: relative; }
+.ta3lim-result__arc { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); transform: rotate(-90deg); pointer-events: none; }
+.ta3lim-result__arc circle {
+	fill: none; stroke: var(--ta3lim-ring, var(--ta3lim-accent)); stroke-width: 5; stroke-linecap: round;
+	stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 1) * 100);
+}
+.ta3lim-result__ring { border-color: var(--ta3lim-line); }

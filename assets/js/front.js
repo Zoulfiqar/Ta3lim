@@ -111,6 +111,10 @@
 			}
 			if ( moveFocus ) {
 				var target = end ? done : questions[ current ];
+				// The new question slides in; on the end screen the check draws itself.
+				target.classList.remove( 'is-entering' );
+				void target.offsetWidth;
+				target.classList.add( 'is-entering' );
 				if ( ! end ) {
 					target.setAttribute( 'tabindex', '-1' );
 				}
@@ -250,5 +254,71 @@
 			window.setTimeout( tick, 1000 );
 		}
 		tick();
+	}
+}() );
+
+/* Motion: what changed since the last visit (a step just done, a step just
+ * opened), and the quiz score counted up. Only classes are added: the look and
+ * the movement stay in the CSS, which a theme can change. */
+( function () {
+	'use strict';
+
+	var reduced = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+	var tracked = document.querySelectorAll( '[data-ta3lim-track]' );
+	if ( tracked.length ) {
+		var seen = {};
+		try {
+			seen = JSON.parse( window.localStorage.getItem( 'ta3lim-seen' ) || '{}' ) || {};
+		} catch ( e ) {
+			seen = {};
+		}
+		Array.prototype.forEach.call( tracked, function ( element ) {
+			var key = element.getAttribute( 'data-ta3lim-track' );
+			var state = element.getAttribute( 'data-state' );
+			var before = seen[ key ];
+			if ( before && before !== state ) {
+				if ( 'done' === state ) {
+					element.classList.add( 'is-just-done' );
+				} else if ( 'locked' === before ) {
+					element.classList.add( 'is-just-opened' );
+				}
+			}
+			delete seen[ key ];
+			seen[ key ] = state;
+		} );
+		// The most recent 400 steps are enough.
+		var keys = Object.keys( seen );
+		keys.slice( 0, Math.max( 0, keys.length - 400 ) ).forEach( function ( key ) {
+			delete seen[ key ];
+		} );
+		try {
+			window.localStorage.setItem( 'ta3lim-seen', JSON.stringify( seen ) );
+		} catch ( e ) {
+			// Private browsing: no "just done" animation, nothing else changes.
+		}
+	}
+
+	var score = document.querySelector( '[data-ta3lim-count]' );
+	if ( score && ! reduced && window.requestAnimationFrame ) {
+		var target = parseInt( score.getAttribute( 'data-ta3lim-count' ), 10 ) || 0;
+		var text = score.textContent;
+		var at = text.search( /\d/ );
+		if ( target > 0 && at >= 0 ) {
+			var head = text.slice( 0, at );
+			var tail = text.slice( at ).replace( /^\d+/, '' );
+			var start = 0;
+			var step = function ( now ) {
+				start = start || now;
+				var t = Math.min( 1, ( now - start ) / 800 );
+				var eased = 1 - Math.pow( 1 - t, 3 );
+				score.textContent = head + Math.round( target * eased ) + tail;
+				if ( t < 1 ) {
+					window.requestAnimationFrame( step );
+				}
+			};
+			score.textContent = head + '0' + tail;
+			window.requestAnimationFrame( step );
+		}
 	}
 }() );

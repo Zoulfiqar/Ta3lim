@@ -368,6 +368,7 @@ class Course_Builder {
 			<p class="ta3lim-fields__wide">
 				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_quizzes_last" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_quizzes_last', true ) ); ?>> <?php esc_html_e( 'Quizzes open once every lesson is done', 'ta3lim' ); ?></label><br>
+				<label><input type="checkbox" name="ta3lim_reel" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_reel', true ) ); ?>> <?php esc_html_e( 'Video lessons full screen, one after the other with a swipe (like short videos on a phone)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
 			</p>
 			<p>
@@ -426,6 +427,7 @@ class Course_Builder {
 		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
 		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
 		update_post_meta( $post_id, '_ta3lim_quizzes_last', empty( $_POST['ta3lim_quizzes_last'] ) ? '0' : '1' );
+		update_post_meta( $post_id, '_ta3lim_reel', empty( $_POST['ta3lim_reel'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_cert_signer', isset( $_POST['ta3lim_cert_signer'] ) ? sanitize_text_field( wp_unslash( $_POST['ta3lim_cert_signer'] ) ) : '' );
 		$drip = isset( $_POST['ta3lim_drip'] ) ? sanitize_key( $_POST['ta3lim_drip'] ) : '';
@@ -475,6 +477,7 @@ class Course_Builder {
 		<p>
 			<label for="ta3lim_video"><strong><?php esc_html_e( 'Video URL', 'ta3lim' ); ?></strong></label>
 			<input type="url" class="widefat" name="ta3lim_video" id="ta3lim_video" value="<?php echo esc_attr( get_post_meta( $post->ID, '_ta3lim_video', true ) ); ?>" placeholder="https://www.youtube.com/watch?v=…">
+			<label><input type="checkbox" name="ta3lim_vertical" value="1" <?php checked( '1' === get_post_meta( $post->ID, '_ta3lim_vertical', true ) ); ?>> <?php esc_html_e( 'Vertical video (9:16), filmed for a phone', 'ta3lim' ); ?></label>
 		</p>
 		<p>
 			<label for="ta3lim_duration"><strong><?php esc_html_e( 'Duration (minutes)', 'ta3lim' ); ?></strong></label>
@@ -525,6 +528,7 @@ class Course_Builder {
 		update_post_meta( $post_id, '_ta3lim_video', isset( $_POST['ta3lim_video'] ) ? esc_url_raw( wp_unslash( $_POST['ta3lim_video'] ) ) : '' );
 		update_post_meta( $post_id, '_ta3lim_duration', isset( $_POST['ta3lim_duration'] ) ? absint( $_POST['ta3lim_duration'] ) : 0 );
 		update_post_meta( $post_id, '_ta3lim_preview', empty( $_POST['ta3lim_preview'] ) ? '' : '1' );
+		update_post_meta( $post_id, '_ta3lim_vertical', empty( $_POST['ta3lim_vertical'] ) ? '0' : '1' );
 		if ( isset( $_POST['ta3lim_live_start'] ) ) {
 			\Ta3lim\Live::save(
 				$post_id,

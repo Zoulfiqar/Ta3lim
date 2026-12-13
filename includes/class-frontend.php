@@ -125,7 +125,15 @@ class Frontend {
 			return true;
 		}
 		$post = get_queried_object();
-		return $post instanceof \WP_Post && ( has_shortcode( $post->post_content, 'ta3lim_courses' ) || has_shortcode( $post->post_content, 'ta3lim_dashboard' ) );
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+		foreach ( array( 'ta3lim_courses', 'ta3lim_dashboard', 'ta3lim_path', 'ta3lim_modules' ) as $shortcode ) {
+			if ( has_shortcode( $post->post_content, $shortcode ) ) {
+				return true;
+			}
+		}
+		return App_Page::is_app();
 	}
 
 	/**
@@ -215,6 +223,19 @@ class Frontend {
 	 * @return string
 	 */
 	public static function lesson( $post, $content ) {
+		if ( Reel::active( $post->ID ) ) {
+			wp_enqueue_script( 'ta3lim-reel', TA3LIM_URL . 'assets/js/reel.js', array(), TA3LIM_VERSION, true );
+			wp_localize_script(
+				'ta3lim-reel',
+				'ta3limReel',
+				array(
+					'soundOn'     => __( 'Turn the sound on', 'ta3lim' ),
+					'soundOff'    => __( 'Turn the sound off', 'ta3lim' ),
+					'finishFirst' => __( 'Finish this lesson first', 'ta3lim' ),
+				)
+			);
+			return ta3lim_template( 'reel', Reel::data( $post, $content ) );
+		}
 		$user_id   = get_current_user_id();
 		$course_id = ta3lim_item_course( $post->ID );
 		return ta3lim_template(

@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class Path {
 
 	const IN_ORDER = 'ta3lim_in_order';
+	const PAGE     = 'ta3lim_path_page';
 
 	/**
 	 * Hooks.
@@ -142,22 +143,37 @@ class Path {
 			if ( false === $at || count( $ids ) < 2 ) {
 				continue;
 			}
-			$link = get_term_link( $term );
 			return array(
 				'term'     => $term,
 				'position' => $at + 1,
 				'total'    => count( $ids ),
-				/**
-				 * The page that shows a path. By default the category archive;
-				 * a site can send it to the page that holds [ta3lim_path].
-				 *
-				 * @param string   $url  Address.
-				 * @param \WP_Term $term Category.
-				 */
-				'url'      => apply_filters( 'ta3lim_path_url', is_wp_error( $link ) ? '' : $link, $term ),
+				'url'      => self::url( $term ),
 			);
 		}
 		return null;
+	}
+
+	/**
+	 * The page that shows a path: the page holding [ta3lim_path] for this
+	 * category (remembered when it is shown), or else the category archive.
+	 *
+	 * @param \WP_Term $term Category.
+	 * @return string
+	 */
+	public static function url( $term ) {
+		$page = (int) get_term_meta( $term->term_id, self::PAGE, true );
+		if ( $page && 'publish' === get_post_status( $page ) ) {
+			$url = get_permalink( $page );
+		} else {
+			$url = get_term_link( $term );
+		}
+		/**
+		 * The page that shows a path.
+		 *
+		 * @param string   $url  Address.
+		 * @param \WP_Term $term Category.
+		 */
+		return (string) apply_filters( 'ta3lim_path_url', is_wp_error( $url ) ? '' : $url, $term );
 	}
 
 	/**
@@ -230,6 +246,13 @@ class Path {
 			return current_user_can( 'edit_posts' ) ? '<p class="ta3lim-notice ta3lim-notice--error">' . esc_html__( 'This path needs an existing course category, for example [ta3lim_path category="my-category"].', 'ta3lim' ) . '</p>' : '';
 		}
 		wp_enqueue_style( 'ta3lim' );
+		wp_enqueue_script( 'ta3lim' );
+		// Remember the page that shows this path, so the module catalogue and the courses link to it.
+		$page = get_queried_object();
+		if ( $page instanceof \WP_Post && 'page' === $page->post_type && 'publish' === $page->post_status && has_shortcode( $page->post_content, 'ta3lim_path' )
+			&& (int) get_term_meta( $term->term_id, self::PAGE, true ) !== (int) $page->ID ) {
+			update_term_meta( $term->term_id, self::PAGE, (int) $page->ID );
+		}
 		$steps = self::steps( $term->term_id, get_current_user_id() );
 		return ta3lim_template(
 			'path',

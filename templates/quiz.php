@@ -201,7 +201,8 @@ if ( $args['access'] && ! $args['locked'] ) :
 		<div class="ta3lim-result ta3lim-result--<?php echo esc_attr( $ta3lim_attempt->status ); ?>">
 			<p class="ta3lim-result__quiz"><?php echo esc_html( get_the_title( $ta3lim_quiz ) ); ?></p>
 			<div class="ta3lim-result__ring">
-				<p class="ta3lim-result__score">
+				<svg class="ta3lim-result__arc" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" pathLength="100" style="--p: <?php echo esc_attr( $ta3lim_attempt->questions ? $ta3lim_right_n / count( $ta3lim_attempt->questions ) : 1 ); ?>"/></svg>
+				<p class="ta3lim-result__score" data-ta3lim-count="<?php echo (int) $ta3lim_right_n; ?>">
 					<?php
 					/* translators: 1: questions right, 2: number of questions */
 					echo esc_html( sprintf( __( '%1$d/%2$d', 'ta3lim' ), $ta3lim_right_n, count( $ta3lim_attempt->questions ) ) );

@@ -59,6 +59,9 @@ final class Plugin {
 		Live::hooks();
 		Path::hooks();
 		Progress::hooks();
+		Reel::hooks();
+		Modules::hooks();
+		App_Page::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();

@@ -21,6 +21,8 @@ $ta3lim_seq       = get_post_meta( $ta3lim_course_id, '_ta3lim_sequential', true
 $ta3lim_blocked   = false;
 $ta3lim_next_set  = false;
 $ta3lim_topics    = ta3lim_curriculum( $ta3lim_course_id );
+$ta3lim_reel      = Ta3lim\Reel::course_on( $ta3lim_course_id );
+$ta3lim_n         = 0;
 
 if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 	echo '<p class="ta3lim-muted">' . esc_html__( 'The curriculum is being prepared.', 'ta3lim' ) . '</p>';
@@ -81,7 +83,14 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					}
 					$ta3lim_minutes = $ta3lim_is_quiz ? Ta3lim\Quiz::settings( $ta3lim_id )['time_limit'] : ( 'lesson' === $ta3lim_kind ? get_post_meta( $ta3lim_id, '_ta3lim_duration', true ) : 0 );
 					?>
-					<li class="<?php echo esc_attr( implode( ' ', $ta3lim_classes ) ); ?>">
+					<?php
+					// A video lesson of a Reel course zooms into the full screen video (where browsers can).
+					$ta3lim_morph = $ta3lim_reel && $ta3lim_is_open && 'lesson' === $ta3lim_kind && get_post_meta( $ta3lim_id, '_ta3lim_video', true ) ? ' view-transition-name: ta3lim-item-' . $ta3lim_id . ';' : '';
+					?>
+					<li class="<?php echo esc_attr( implode( ' ', $ta3lim_classes ) ); ?>" style="--i: <?php echo (int) $ta3lim_n++; ?>;<?php echo esc_attr( $ta3lim_morph ); ?>"
+						<?php if ( $ta3lim_enrolled ) : ?>
+							data-ta3lim-track="item-<?php echo (int) $ta3lim_id; ?>" data-state="<?php echo esc_attr( $ta3lim_is_done ? 'done' : ( $ta3lim_is_open ? 'open' : 'locked' ) ); ?>"
+						<?php endif; ?>>
 						<span class="ta3lim-item__icon" aria-hidden="true"></span>
 						<?php if ( $ta3lim_is_done ) : ?>
 							<span class="screen-reader-text"><?php esc_html_e( 'Completed', 'ta3lim' ); ?>, </span>

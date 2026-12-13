@@ -25,7 +25,9 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 - **Un espace élève** : ses cours, ses notes, un calendrier des leçons qui s'ouvrent et des devoirs à rendre, les annonces, les notifications et ses certificats. Il peut aussi effacer sa progression et recommencer un cours.
 - **Des formateurs** qui gèrent leurs propres cours, leurs élèves et leurs corrections, seuls ou à plusieurs sur un même cours. Un carnet de notes et des rapports leur montrent où en est la classe. Un élève peut demander à enseigner, et l'administrateur accepte ou refuse.
 - **Des e-mails** à chaque moment qui compte, que l'on coupe un par un dans les réglages.
-- **Des parcours** : une catégorie de cours devient un chemin, que le code court `[ta3lim_path category="…"]` affiche dans n'importe quelle page. Chaque cours y est terminé, en cours ou fermé, et la catégorie peut ouvrir ses cours l'un après l'autre.
+- **Des parcours** : une catégorie de cours devient un chemin, que le code court `[ta3lim_path category="…"]` affiche dans n'importe quelle page. Chaque cours y est terminé, en cours ou fermé, et la catégorie peut ouvrir ses cours l'un après l'autre. Au-dessus, `[ta3lim_modules]` range ces parcours en cartes, chacune avec la progression de l'élève.
+- **Des leçons en vidéo comme sur un téléphone**, si on coche la case dans le cours : la vidéo prend tout l'écran, un geste vers le haut ouvre la leçon suivante, et une vidéo vue jusqu'au bout compte la leçon comme terminée. YouTube, Vimeo et les fichiers vidéo marchent, sans script venu d'ailleurs.
+- **Une page plein écran** à choisir dans le modèle de la page, sans l'en-tête ni le pied du thème, pour faire du site une petite application.
 - **Des quiz qui voyagent** : on les exporte en fichier et on les importe dans un autre cours ou un autre site.
 - **Des certificats** à imprimer ou à enregistrer en PDF, avec un code que chacun peut vérifier. On les dessine soi-même, aperçu sous les yeux : trois mises en page, une image de fond, un logo, la signature scannée, les couleurs et les mots.
 - Elle marche avec les thèmes classiques comme avec les thèmes en blocs. Chaque gabarit se remplace en le copiant dans `votre-theme/ta3lim/`.
@@ -50,10 +52,12 @@ Quelques morceaux ne passent pas encore : les leçons en direct, la vente des co
 
 - `[ta3lim_courses]` affiche le catalogue. Il accepte `per_page`, `category` (le slug d'une catégorie), `orderby` (`date`, `title` ou `menu_order`) et `search="no"` pour cacher la recherche.
 - `[ta3lim_dashboard]` affiche l'espace de l'élève et du formateur.
+- `[ta3lim_path category="…"]` affiche le parcours d'une catégorie.
+- `[ta3lim_modules]` affiche les catégories du haut en cartes de modules. `parent="…"` prend plutôt les enfants d'une catégorie, et `include="a,b,c"` choisit les modules et leur ordre.
 
 ## Pour les développeurs
 
-Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued`, `ta3lim_instructor_approved`, `ta3lim_quiz_reviewed` et `ta3lim_course_reset`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs`, `ta3lim_template_file`, `ta3lim_item_locked` (pour fermer une étape selon vos propres règles), `ta3lim_path_steps` (les étapes d'un parcours), `ta3lim_path_url` (la page qui montre un parcours), `ta3lim_quizzes_after_lessons` (ouvrir les quiz seulement après toutes les leçons) et `ta3lim_assignment_mimes` (les fichiers acceptés pour les devoirs).
+Ta3lim envoie des actions à chaque étape importante : `ta3lim_enrolled`, `ta3lim_item_completed`, `ta3lim_course_completed`, `ta3lim_quiz_finished`, `ta3lim_certificate_issued`, `ta3lim_instructor_approved`, `ta3lim_quiz_reviewed` et `ta3lim_course_reset`. Il fournit aussi les filtres `ta3lim_can_enroll`, `ta3lim_dashboard_tabs`, `ta3lim_template_file`, `ta3lim_item_locked` (pour fermer une étape selon vos propres règles), `ta3lim_path_steps` (les étapes d'un parcours), `ta3lim_path_url` (la page qui montre un parcours), `ta3lim_quizzes_after_lessons` (ouvrir les quiz seulement après toutes les leçons), `ta3lim_reel` (les leçons en vidéo plein écran), `ta3lim_modules` (les cartes du catalogue de modules) et `ta3lim_assignment_mimes` (les fichiers acceptés pour les devoirs).
 
 Pour vérifier les traductions : `node tools/i18n.js`.
 
