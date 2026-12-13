@@ -56,9 +56,59 @@
 		return node;
 	}
 
+	// A button that picks an image in the media library, with its preview.
+	function imagePicker( holder ) {
+		var box = el( 'span', { class: 'ta3lim-q-image' } );
+		function draw() {
+			box.textContent = '';
+			if ( holder.image ) {
+				var img = el( 'img', { alt: '', width: '48', height: '48' } );
+				box.appendChild( img );
+				if ( window.wp && wp.media ) {
+					var attachment = wp.media.attachment( holder.image );
+					attachment.fetch().then( function () {
+						var sizes = attachment.get( 'sizes' ) || {};
+						img.src = ( sizes.thumbnail || sizes.full || {} ).url || attachment.get( 'url' ) || '';
+					} );
+				}
+				box.appendChild( el( 'button', { type: 'button', class: 'ta3lim-icon-button is-danger', title: t.removeImage, 'aria-label': t.removeImage, text: '×', onclick: function () {
+					delete holder.image;
+					save();
+					draw();
+				} } ) );
+			} else {
+				box.appendChild( el( 'button', { type: 'button', class: 'button button-small', text: t.image, onclick: function () {
+					if ( ! window.wp || ! wp.media ) {
+						return;
+					}
+					var frame = wp.media( { title: t.chooseImage, library: { type: 'image' }, multiple: false } );
+					frame.on( 'select', function () {
+						holder.image = frame.state().get( 'selection' ).first().get( 'id' );
+						save();
+						draw();
+					} );
+					frame.open();
+				} } ) );
+			}
+		}
+		draw();
+		return box;
+	}
+
 	function normalise( q ) {
 		q.answers = q.answers || [];
 		q.accepted = q.accepted || [];
+		q.pairs = q.pairs || [];
+		q.items = q.items || [];
+		if ( 'matching' === q.type ) {
+			while ( q.pairs.length < 2 ) {
+				q.pairs.push( { left: '', right: '' } );
+			}
+		} else if ( 'ordering' === q.type ) {
+			while ( q.items.length < 3 ) {
+				q.items.push( '' );
+			}
+		}
 		if ( 'true_false' === q.type ) {
 			var marked = q.answers.some( function ( a ) {
 				return a.correct;
@@ -101,6 +151,7 @@
 					input( a.text, { label: t.answer + ' ' + ( ai + 1 ), placeholder: t.answer + ' ' + ( ai + 1 ) }, function ( v ) {
 						a.text = v;
 					} ),
+					imagePicker( a ),
 					el( 'button', { type: 'button', class: 'ta3lim-icon-button is-danger', 'aria-label': t.remove, title: t.remove, text: '×', onclick: function () {
 						q.answers.splice( ai, 1 );
 						render();
@@ -126,6 +177,46 @@
 				} );
 				box.appendChild( el( 'label', { class: 'ta3lim-q-tf' }, [ radio, document.createTextNode( ' ' + pair[ 1 ] ) ] ) );
 			} );
+		} else if ( 'matching' === q.type ) {
+			box.appendChild( el( 'p', { class: 'ta3lim-q-label', text: t.pairs } ) );
+			q.pairs.forEach( function ( pair, pi ) {
+				box.appendChild( el( 'div', { class: 'ta3lim-q-answer ta3lim-q-pair' }, [
+					input( pair.left, { label: t.item + ' ' + ( pi + 1 ), placeholder: t.item + ' ' + ( pi + 1 ) }, function ( v ) {
+						pair.left = v;
+					} ),
+					imagePicker( pair ),
+					el( 'span', { class: 'ta3lim-q-arrow', 'aria-hidden': 'true', text: '→' } ),
+					input( pair.right, { label: t.match + ' ' + ( pi + 1 ), placeholder: t.match + ' ' + ( pi + 1 ) }, function ( v ) {
+						pair.right = v;
+					} ),
+					el( 'button', { type: 'button', class: 'ta3lim-icon-button is-danger', 'aria-label': t.remove, title: t.remove, text: '×', onclick: function () {
+						q.pairs.splice( pi, 1 );
+						render();
+					} } )
+				] ) );
+			} );
+			box.appendChild( el( 'button', { type: 'button', class: 'button button-small', text: '+ ' + t.addPair, onclick: function () {
+				q.pairs.push( { left: '', right: '' } );
+				render();
+			} } ) );
+		} else if ( 'ordering' === q.type ) {
+			box.appendChild( el( 'p', { class: 'ta3lim-q-label', text: t.items } ) );
+			q.items.forEach( function ( item, ii ) {
+				box.appendChild( el( 'div', { class: 'ta3lim-q-answer' }, [
+					el( 'span', { class: 'ta3lim-q-place', text: ( ii + 1 ) + '.' } ),
+					input( item, { label: t.item + ' ' + ( ii + 1 ), placeholder: t.item + ' ' + ( ii + 1 ) }, function ( v ) {
+						q.items[ ii ] = v;
+					} ),
+					el( 'button', { type: 'button', class: 'ta3lim-icon-button is-danger', 'aria-label': t.remove, title: t.remove, text: '×', onclick: function () {
+						q.items.splice( ii, 1 );
+						render();
+					} } )
+				] ) );
+			} );
+			box.appendChild( el( 'button', { type: 'button', class: 'button button-small', text: '+ ' + t.addItem, onclick: function () {
+				q.items.push( '' );
+				render();
+			} } ) );
 		} else if ( 'short' === q.type ) {
 			box.appendChild( el( 'p', { class: 'ta3lim-q-label', text: t.accepted } ) );
 			box.appendChild( input( q.accepted.join( '\n' ), { multiline: true, label: t.accepted }, function ( v ) {
@@ -211,7 +302,7 @@
 	}
 
 	document.getElementById( 'ta3lim-add-question' ).addEventListener( 'click', function () {
-		questions.push( { id: newId(), type: 'single', text: '', points: 1, explanation: '', answers: [], accepted: [] } );
+		questions.push( { id: newId(), type: 'single', text: '', points: 1, explanation: '', answers: [], accepted: [], pairs: [], items: [] } );
 		render();
 		var boxes = root.querySelectorAll( '.ta3lim-question-box textarea' );
 		if ( boxes.length ) {
@@ -251,6 +342,8 @@
 					q.id = newId();
 					q.answers = Array.isArray( q.answers ) ? q.answers : [];
 					q.accepted = Array.isArray( q.accepted ) ? q.accepted : [];
+					q.pairs = Array.isArray( q.pairs ) ? q.pairs : [];
+					q.items = Array.isArray( q.items ) ? q.items : [];
 					questions.push( q );
 				}
 			} );

@@ -185,6 +185,9 @@ $ta3lim_course_row = static function ( $row ) {
 						<time datetime="<?php echo esc_attr( gmdate( 'c', $ta3lim_e['time'] ) ); ?>"><?php echo esc_html( wp_date( get_option( 'date_format' ), $ta3lim_e['time'] ) ); ?></time>
 						<a href="<?php echo esc_url( $ta3lim_e['url'] ); ?>"><?php echo esc_html( $ta3lim_e['label'] ); ?></a>
 						<span class="ta3lim-muted"><?php echo esc_html( get_the_title( $ta3lim_e['course'] ) ); ?></span>
+						<?php if ( ! empty( $ta3lim_e['ics'] ) ) : ?>
+							<a class="ta3lim-agenda__ics" href="<?php echo esc_url( $ta3lim_e['ics'] ); ?>"><?php echo esc_html( wp_date( get_option( 'time_format' ), $ta3lim_e['time'] ) ); ?> · <?php esc_html_e( 'Add to my calendar', 'ta3lim' ); ?></a>
+						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>

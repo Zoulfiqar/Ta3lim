@@ -75,3 +75,23 @@
 .ta3lim-files-box__remove { color: #b32d2e; }
 .ta3lim-q-io { display: inline-flex; gap: 6px; margin-left: 8px; }
 .ta3lim-b-type.is-assignment { background: #fcefdc; color: #8a4b00; }
+/* 0.3: images in answers, matching and ordering questions. */
+.ta3lim-q-image { display: inline-flex; gap: 4px; align-items: center; }
+.ta3lim-q-image img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; background: #f0f0f1; }
+.ta3lim-q-arrow, .ta3lim-q-place { color: #646970; min-width: 1.5em; text-align: center; }.ta3lim-live-box { border-top: 1px solid #dcdcde; margin-top: 12px; padding-top: 8px; }
+.ta3lim-live-box .description { display: block; }
+/* 0.3: certificate editor. */
+.ta3lim-cert-editor { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 24px; align-items: start; margin-top: 16px; }
+.ta3lim-cert-editor fieldset { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 4px 16px 12px; margin: 0 0 16px; }
+.ta3lim-cert-editor legend { font-weight: 600; padding: 0 4px; }
+.ta3lim-cert-editor label { display: inline-block; margin: 4px 10px 4px 0; }
+.ta3lim-cert-choice { display: block !important; }
+.ta3lim-cert-image { margin: 10px 0; }
+.ta3lim-cert-image__label { display: block; font-weight: 600; }
+.ta3lim-cert-image img { display: block; width: 72px; height: 72px; object-fit: contain; background: #f0f0f1; border-radius: 4px; margin: 4px 0; }
+.ta3lim-cert-image [hidden] { display: none; }
+.ta3lim-cert-preview { position: sticky; top: 46px; }
+.ta3lim-cert-preview__label { margin: 0 0 6px; color: #646970; }
+.ta3lim-cert-preview__box { position: relative; overflow: hidden; background: #f0f0f1; border-radius: 6px; }
+.ta3lim-cert-preview__box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; background: #fff; }
+@media (max-width: 1100px) { .ta3lim-cert-editor { grid-template-columns: 1fr; } .ta3lim-cert-preview { position: static; } }

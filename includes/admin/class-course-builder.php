@@ -369,6 +369,10 @@ class Course_Builder {
 				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
 			</p>
+			<p>
+				<label for="ta3lim_cert_signer"><?php esc_html_e( 'Certificate signed by', 'ta3lim' ); ?></label>
+				<input type="text" class="widefat" name="ta3lim_cert_signer" id="ta3lim_cert_signer" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_cert_signer', true ) ); ?>" placeholder="<?php esc_attr_e( 'Empty: as set in Ta3lim > Certificate', 'ta3lim' ); ?>">
+			</p>
 		</div>
 		<?php
 	}
@@ -421,6 +425,7 @@ class Course_Builder {
 		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
 		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
 		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );
+		update_post_meta( $post_id, '_ta3lim_cert_signer', isset( $_POST['ta3lim_cert_signer'] ) ? sanitize_text_field( wp_unslash( $_POST['ta3lim_cert_signer'] ) ) : '' );
 		$drip = isset( $_POST['ta3lim_drip'] ) ? sanitize_key( $_POST['ta3lim_drip'] ) : '';
 		update_post_meta( $post_id, '_ta3lim_drip', in_array( $drip, array( 'days', 'date' ), true ) ? $drip : '' );
 		// Only the author of the course (or an administrator) chooses the co-instructors.
@@ -476,6 +481,29 @@ class Course_Builder {
 		<p>
 			<label><input type="checkbox" name="ta3lim_preview" value="1" <?php checked( (bool) get_post_meta( $post->ID, '_ta3lim_preview', true ) ); ?>> <?php esc_html_e( 'Free preview: visitors can watch it without enrolling', 'ta3lim' ); ?></label>
 		</p>
+		<?php $live = \Ta3lim\Live::get( $post->ID ); ?>
+		<fieldset class="ta3lim-live-box">
+			<legend><strong><?php esc_html_e( 'Live session', 'ta3lim' ); ?></strong></legend>
+			<p>
+				<label for="ta3lim_live_start"><?php esc_html_e( 'Date and time', 'ta3lim' ); ?></label>
+				<input type="datetime-local" class="widefat" name="ta3lim_live_start" id="ta3lim_live_start" value="<?php echo esc_attr( $live ? wp_date( 'Y-m-d\TH:i', $live['start'] ) : '' ); ?>">
+				<span class="description">
+					<?php
+					/* translators: %s: time zone of the site, like Europe/Paris */
+					echo esc_html( sprintf( __( 'Time zone of the site: %s. Leave empty for an ordinary lesson.', 'ta3lim' ), wp_timezone_string() ) );
+					?>
+				</span>
+			</p>
+			<p>
+				<label for="ta3lim_live_minutes"><?php esc_html_e( 'Length (minutes)', 'ta3lim' ); ?></label>
+				<input type="number" min="5" max="1440" class="small-text" name="ta3lim_live_minutes" id="ta3lim_live_minutes" value="<?php echo esc_attr( $live ? $live['minutes'] : 60 ); ?>">
+			</p>
+			<p>
+				<label for="ta3lim_live_url"><?php esc_html_e( 'Meeting link', 'ta3lim' ); ?></label>
+				<input type="url" class="widefat" name="ta3lim_live_url" id="ta3lim_live_url" value="<?php echo esc_attr( $live ? $live['url'] : '' ); ?>" placeholder="https://meet.jit.si/…">
+				<span class="description"><?php esc_html_e( 'Zoom, Google Meet, Jitsi, Teams… Only students of the course see it. After the session, put the recording in the video URL.', 'ta3lim' ); ?></span>
+			</p>
+		</fieldset>
 		<?php
 	}
 
@@ -495,6 +523,14 @@ class Course_Builder {
 		update_post_meta( $post_id, '_ta3lim_video', isset( $_POST['ta3lim_video'] ) ? esc_url_raw( wp_unslash( $_POST['ta3lim_video'] ) ) : '' );
 		update_post_meta( $post_id, '_ta3lim_duration', isset( $_POST['ta3lim_duration'] ) ? absint( $_POST['ta3lim_duration'] ) : 0 );
 		update_post_meta( $post_id, '_ta3lim_preview', empty( $_POST['ta3lim_preview'] ) ? '' : '1' );
+		if ( isset( $_POST['ta3lim_live_start'] ) ) {
+			\Ta3lim\Live::save(
+				$post_id,
+				sanitize_text_field( wp_unslash( $_POST['ta3lim_live_start'] ) ),
+				isset( $_POST['ta3lim_live_minutes'] ) ? absint( $_POST['ta3lim_live_minutes'] ) : 60,
+				isset( $_POST['ta3lim_live_url'] ) ? esc_url_raw( wp_unslash( $_POST['ta3lim_live_url'] ) ) : ''
+			);
+		}
 		// phpcs:enable
 	}
 

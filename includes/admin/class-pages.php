@@ -368,16 +368,7 @@ class Pages {
 					foreach ( $attempt->questions as $q ) :
 						$given  = isset( $attempt->answers[ $q['id'] ] ) ? $attempt->answers[ $q['id'] ] : null;
 						$result = isset( $attempt->results[ $q['id'] ] ) ? $attempt->results[ $q['id'] ] : array( 'correct' => null, 'points' => 0 );
-						$shown  = array();
-						if ( in_array( $q['type'], array( 'single', 'multiple', 'true_false' ), true ) ) {
-							foreach ( (array) $given as $i ) {
-								if ( isset( $q['answers'][ (int) $i ] ) ) {
-									$shown[] = $q['answers'][ (int) $i ]['text'];
-								}
-							}
-						} elseif ( null !== $given ) {
-							$shown[] = (string) $given;
-						}
+						$shown  = Quiz::describe_answer( $q, $given );
 						?>
 						<li class="<?php echo 'open' === $q['type'] ? 'is-open' : ( $result['correct'] ? 'is-right' : 'is-wrong' ); ?>">
 							<div><?php echo wp_kses_post( wpautop( $q['text'] ) ); ?></div>

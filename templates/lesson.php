@@ -25,6 +25,41 @@ if ( ! $args['access'] || $args['locked'] ) {
 	return;
 }
 
+$ta3lim_live = Ta3lim\Live::get( $ta3lim_lesson->ID );
+if ( $ta3lim_live ) :
+	$ta3lim_state    = Ta3lim\Live::state( $ta3lim_live );
+	$ta3lim_platform = Ta3lim\Live::platform( $ta3lim_live['url'] );
+	?>
+	<section class="ta3lim-box ta3lim-live ta3lim-live--<?php echo esc_attr( $ta3lim_state ); ?>">
+		<h2><?php echo 'over' === $ta3lim_state ? esc_html__( 'This live session is over', 'ta3lim' ) : esc_html__( 'Live session', 'ta3lim' ); ?></h2>
+		<p class="ta3lim-live__when">
+			<time datetime="<?php echo esc_attr( gmdate( 'c', $ta3lim_live['start'] ) ); ?>"><?php echo esc_html( Ta3lim\Live::when( $ta3lim_live['start'] ) ); ?></time>
+			<span class="ta3lim-muted"><?php echo esc_html( ta3lim_duration( $ta3lim_live['minutes'] ) ); ?></span>
+		</p>
+		<?php if ( 'open' === $ta3lim_state && $ta3lim_live['url'] ) : ?>
+			<a class="ta3lim-button" href="<?php echo esc_url( $ta3lim_live['url'] ); ?>" target="_blank" rel="noopener">
+				<?php
+				echo $ta3lim_platform
+					/* translators: %s: Zoom, Google Meet… */
+					? esc_html( sprintf( __( 'Join on %s', 'ta3lim' ), $ta3lim_platform ) )
+					: esc_html__( 'Join the session', 'ta3lim' );
+				?>
+			</a>
+		<?php elseif ( 'soon' === $ta3lim_state ) : ?>
+			<p class="ta3lim-muted">
+				<?php
+				/* translators: %s: how long until the session, like "3 hours" */
+				echo esc_html( sprintf( __( 'Starts in %s. The link to join appears here 15 minutes before.', 'ta3lim' ), human_time_diff( time(), $ta3lim_live['start'] ) ) );
+				?>
+			</p>
+			<a class="ta3lim-button ta3lim-button--ghost" href="<?php echo esc_url( Ta3lim\Live::ics_url( $ta3lim_lesson->ID ) ); ?>"><?php esc_html_e( 'Add to my calendar', 'ta3lim' ); ?></a>
+		<?php elseif ( 'over' === $ta3lim_state && ! get_post_meta( $ta3lim_lesson->ID, '_ta3lim_video', true ) ) : ?>
+			<p class="ta3lim-muted"><?php esc_html_e( 'The recording will appear here if your instructor shares it.', 'ta3lim' ); ?></p>
+		<?php endif; ?>
+	</section>
+	<?php
+endif;
+
 $ta3lim_video = get_post_meta( $ta3lim_lesson->ID, '_ta3lim_video', true );
 if ( $ta3lim_video ) {
 	echo ta3lim_video_html( $ta3lim_video ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

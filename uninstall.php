@@ -63,3 +63,5 @@ if ( $ta3lim_admin ) {
 
 delete_option( 'ta3lim_settings' );
 delete_option( 'ta3lim_db_version' );
+delete_option( 'ta3lim_certificate' );
+wp_clear_scheduled_hook( 'ta3lim_live_reminder' );

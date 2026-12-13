@@ -717,6 +717,16 @@ class Importer_Tutor {
 	}
 
 	/**
+	 * Image of a Tutor answer (column image_id), 0 without one.
+	 *
+	 * @param object $choice Row of tutor_quiz_question_answers.
+	 * @return int
+	 */
+	private static function choice_image( $choice ) {
+		return isset( $choice->image_id ) ? Quiz::clean_image( $choice->image_id ) : 0;
+	}
+
+	/**
 	 * Questions of a Tutor quiz in Ta3lim's format.
 	 *
 	 * @param int    $quiz_id Tutor quiz.
@@ -756,9 +766,57 @@ class Importer_Tutor {
 					$right   = 0;
 					foreach ( $choices as $choice ) {
 						$right       += $choice->is_correct ? 1 : 0;
-						$q['answers'][] = array( 'text' => wp_strip_all_tags( $choice->answer_title ), 'correct' => (bool) $choice->is_correct );
+						$q['answers'][] = array(
+							'text'    => wp_strip_all_tags( $choice->answer_title ),
+							'correct' => (bool) $choice->is_correct,
+							'image'   => self::choice_image( $choice ),
+						);
 					}
 					$q['type'] = $several || $right > 1 ? 'multiple' : 'single';
+					break;
+				case 'matching':
+				case 'image_matching':
+					// Matching: the item is answer_title and its match answer_two_gap_match.
+					// Image matching: the item is the image and its match answer_title.
+					$images = 'image_matching' === $row->question_type;
+					foreach ( $choices as $choice ) {
+						$q['pairs'][] = array(
+							'left'  => $images ? '' : wp_strip_all_tags( $choice->answer_title ),
+							'right' => wp_strip_all_tags( $images ? $choice->answer_title : (string) $choice->answer_two_gap_match ),
+							'image' => self::choice_image( $choice ),
+						);
+					}
+					$q['type'] = 'matching';
+					break;
+				case 'ordering':
+					foreach ( $choices as $choice ) {
+						$q['items'][] = wp_strip_all_tags( $choice->answer_title );
+					}
+					$q['type'] = 'ordering';
+					break;
+				case 'image_answering':
+					// The student types what each image shows. One image: a short answer
+					// with the image in the question. Several: a matching question.
+					if ( 1 === count( $choices ) ) {
+						$image         = self::choice_image( $choices[0] );
+						$q['text']    .= $image ? "\n" . wp_get_attachment_image( $image, 'medium' ) : '';
+						$q['type']     = 'short';
+						$q['accepted'] = array( wp_strip_all_tags( $choices[0]->answer_title ) );
+					} elseif ( $choices ) {
+						foreach ( $choices as $choice ) {
+							$q['pairs'][] = array(
+								'left'  => '',
+								'right' => wp_strip_all_tags( $choice->answer_title ),
+								'image' => self::choice_image( $choice ),
+							);
+						}
+						$q['type']                 = 'matching';
+						$this->report['notes'][] = sprintf(
+							/* translators: %s: quiz title. */
+							__( 'Quiz “%s”: a question where students typed what each image shows became a matching question: they now pick the answers from a list.', 'ta3lim' ),
+							$title
+						);
+					}
 					break;
 				case 'true_false':
 					$true_right = true;

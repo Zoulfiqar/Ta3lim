@@ -4,3 +4,6 @@ node_modules/
 *.zip
 .DS_Store
 Thumbs.db
+# Notes de travail privées, jamais publiées
+CLAUDE.md
+.claude/

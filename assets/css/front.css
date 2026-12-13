@@ -243,3 +243,16 @@
 	.ta3lim-agenda .ta3lim-muted { grid-column: 1; }
 	.ta3lim-question__answers, .ta3lim-question__reply { margin-left: 1em; }
 }
+/* 0.3: images in answers, matching and ordering questions. */
+.ta3lim-choice-image { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; flex: none; }
+.ta3lim-match { list-style: none; padding: 0; margin: 0; display: grid; gap: .5em; }
+.ta3lim-match li { display: flex; flex-wrap: wrap; gap: .6em 1em; align-items: center; justify-content: space-between; margin: 0; padding: .6em .9em; border: 1px solid var(--ta3lim-line); border-radius: 8px; }
+.ta3lim-match__item { display: flex; gap: .7em; align-items: center; flex: 1 1 12em; }
+.ta3lim-match select { min-width: 10em; max-width: 100%; }
+.ta3lim-order li { justify-content: flex-start; }
+.ta3lim-order select { min-width: 5em; }.ta3lim-live { border-left: 4px solid var(--ta3lim-accent); }
+.ta3lim-live--over { border-left-color: var(--ta3lim-line); }
+.ta3lim-live h2 { margin-top: 0; }
+.ta3lim-live__when { display: flex; flex-wrap: wrap; gap: .3em 1em; align-items: baseline; font-size: 1.1em; }
+.ta3lim-live .ta3lim-button { margin: .2em .5em .2em 0; }
+.ta3lim-agenda__ics { font-size: .85em; }

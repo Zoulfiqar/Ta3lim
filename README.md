@@ -16,7 +16,8 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 
 - **Des cours en chapitres.** On glisse et on dépose les leçons et les quiz dans le programme, et on les crée sans quitter la page.
 - **Des leçons** avec une vidéo (YouTube, Vimeo ou un fichier), une durée, et un aperçu gratuit quand on le veut.
-- **Des quiz** : choix unique, choix multiple, vrai ou faux, réponse courte (les majuscules et les accents ne comptent pas), réponse libre corrigée à la main. On peut aussi régler un temps limite, un nombre d'essais et une note de réussite, et mélanger les questions.
+- **Des cours en direct** : une leçon peut devenir une séance sur Zoom, Google Meet, Jitsi ou Teams, à une date donnée. Elle entre dans le calendrier des élèves, qui reçoivent un rappel une heure avant, et le lien pour rejoindre s'allume quinze minutes avant le début.
+- **Des quiz** : choix unique ou multiple, avec des images si on veut, vrai ou faux, réponse courte (les majuscules et les accents ne comptent pas), éléments à associer, éléments à remettre dans l'ordre, et réponse libre corrigée à la main. On peut aussi régler un temps limite, un nombre d'essais et une note de réussite, et mélanger les questions.
 - **Des devoirs** : l'élève rend un texte et des fichiers avant une date limite, le formateur note et commente, et un devoir réussi fait avancer le cours.
 - **La progression** de chaque élève. On peut imposer l'ordre des étapes, ouvrir les leçons peu à peu (quelques jours après l'inscription, ou à une date), et demander qu'un cours soit terminé avant d'en ouvrir un autre.
 - **Des fichiers à télécharger** sous chaque leçon.
@@ -25,7 +26,7 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 - **Des formateurs** qui gèrent leurs propres cours, leurs élèves et leurs corrections, seuls ou à plusieurs sur un même cours. Un carnet de notes et des rapports leur montrent où en est la classe. Un élève peut demander à enseigner, et l'administrateur accepte ou refuse.
 - **Des e-mails** à chaque moment qui compte, que l'on coupe un par un dans les réglages.
 - **Des quiz qui voyagent** : on les exporte en fichier et on les importe dans un autre cours ou un autre site.
-- **Des certificats** à imprimer ou à enregistrer en PDF, avec un code que chacun peut vérifier.
+- **Des certificats** à imprimer ou à enregistrer en PDF, avec un code que chacun peut vérifier. On les dessine soi-même, aperçu sous les yeux : trois mises en page, une image de fond, un logo, la signature scannée, les couleurs et les mots.
 - Elle marche avec les thèmes classiques comme avec les thèmes en blocs. Chaque gabarit se remplace en le copiant dans `votre-theme/ta3lim/`.
 
 ## Installer

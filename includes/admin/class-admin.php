@@ -61,6 +61,7 @@ class Admin {
 		add_submenu_page( 'ta3lim', __( 'Announcements', 'ta3lim' ), __( 'Announcements', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-announcements', array( 'Ta3lim\\Admin\\Learning', 'announcements' ) );
 		add_submenu_page( 'ta3lim', __( 'Gradebook', 'ta3lim' ), __( 'Gradebook', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-gradebook', array( 'Ta3lim\\Admin\\Learning', 'gradebook' ) );
 		add_submenu_page( 'ta3lim', __( 'Reports', 'ta3lim' ), __( 'Reports', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-reports', array( 'Ta3lim\\Admin\\Learning', 'reports' ) );
+		add_submenu_page( 'ta3lim', __( 'Certificate', 'ta3lim' ), __( 'Certificate', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-certificate', array( 'Ta3lim\\Admin\\Certificates', 'page' ) );
 		add_submenu_page( 'ta3lim', __( 'Instructors', 'ta3lim' ), __( 'Instructors', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-instructors', array( 'Ta3lim\\Admin\\Pages', 'instructors' ) );
 		add_submenu_page( 'ta3lim', __( 'Settings', 'ta3lim' ), __( 'Settings', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-settings', array( 'Ta3lim\\Admin\\Settings', 'page' ) );
 	}
@@ -177,6 +178,7 @@ class Admin {
 			);
 		}
 		if ( 'ta3lim_quiz' === $screen->post_type ) {
+			wp_enqueue_media();
 			wp_enqueue_script( 'ta3lim-quiz-editor', TA3LIM_URL . 'assets/js/quiz-editor.js', array(), TA3LIM_VERSION, true );
 			wp_localize_script(
 				'ta3lim-quiz-editor',
@@ -207,6 +209,15 @@ class Admin {
 						'import'      => __( 'Import questions', 'ta3lim' ),
 						'imported'    => __( 'Questions added. Save the quiz to keep them.', 'ta3lim' ),
 						'badFile'     => __( 'This file is not a Ta3lim quiz export.', 'ta3lim' ),
+						'image'       => __( 'Image', 'ta3lim' ),
+						'chooseImage' => __( 'Choose an image', 'ta3lim' ),
+						'removeImage' => __( 'Remove the image', 'ta3lim' ),
+						'pairs'       => __( 'Each item and its match (the matches are shuffled for the student)', 'ta3lim' ),
+						'item'        => __( 'Item', 'ta3lim' ),
+						'match'       => __( 'Match', 'ta3lim' ),
+						'addPair'     => __( 'Add a pair', 'ta3lim' ),
+						'items'       => __( 'The items in the right order (they are shuffled for the student)', 'ta3lim' ),
+						'addItem'     => __( 'Add an item', 'ta3lim' ),
 					),
 				)
 			);

@@ -38,7 +38,7 @@ function ta3lim_default_settings() {
 		// Assignments.
 		'assignment_max_mb'    => 10,
 		// Emails (event => on/off).
-		'emails'               => array_fill_keys( array( 'enrolled', 'course_completed', 'quiz_to_review', 'quiz_graded', 'assignment_submitted', 'assignment_graded', 'question', 'answer', 'announcement', 'review' ), 1 ),
+		'emails'               => array_fill_keys( array( 'enrolled', 'course_completed', 'quiz_to_review', 'quiz_graded', 'assignment_submitted', 'assignment_graded', 'question', 'answer', 'announcement', 'review', 'live' ), 1 ),
 	);
 }
 
@@ -59,6 +59,7 @@ function ta3lim_email_events() {
 		'answer'              => __( 'Someone answers a question (to the person who asked)', 'ta3lim' ),
 		'announcement'        => __( 'A new announcement (to the students of the course)', 'ta3lim' ),
 		'review'              => __( 'A new review (to the instructors)', 'ta3lim' ),
+		'live'                => __( 'A live session is scheduled, and one hour before it starts (to the students)', 'ta3lim' ),
 	);
 }
 

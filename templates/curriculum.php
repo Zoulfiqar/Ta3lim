@@ -88,7 +88,11 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 							<?php elseif ( 'assignment' === $ta3lim_kind ) : ?>
 								<span class="ta3lim-tag"><?php esc_html_e( 'Assignment', 'ta3lim' ); ?></span>
 							<?php endif; ?>
-							<?php if ( $ta3lim_opens ) : ?>
+							<?php $ta3lim_live = 'lesson' === $ta3lim_kind ? Ta3lim\Live::get( $ta3lim_id ) : null; ?>
+						<?php if ( $ta3lim_live && 'over' !== Ta3lim\Live::state( $ta3lim_live ) ) : ?>
+							<span class="ta3lim-tag ta3lim-tag--accent"><?php echo esc_html( sprintf( /* translators: %s: date and time */ __( 'Live %s', 'ta3lim' ), Ta3lim\Live::when( $ta3lim_live['start'] ) ) ); ?></span>
+						<?php endif; ?>
+						<?php if ( $ta3lim_opens ) : ?>
 								<span class="ta3lim-tag ta3lim-tag--muted"><?php echo esc_html( Ta3lim\Drip::label( $ta3lim_opens ) ); ?></span>
 							<?php endif; ?>
 							<?php if ( $ta3lim_preview && ! $ta3lim_enrolled && ! $ta3lim_manager ) : ?>

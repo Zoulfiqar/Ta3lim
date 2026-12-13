@@ -4,7 +4,10 @@
  *
  * Question types: single (one right answer), multiple (several),
  * true_false, short (typed answer compared to accepted answers),
- * open (free text, graded by the instructor).
+ * matching (link each item to its match), ordering (put items back in
+ * order), open (free text, graded by the instructor). Answers of single
+ * and multiple choice, and the items of a matching question, can have
+ * an image.
  *
  * @package Ta3lim
  */
@@ -18,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Quiz {
 
-	const TYPES = array( 'single', 'multiple', 'true_false', 'short', 'open' );
+	const TYPES = array( 'single', 'multiple', 'true_false', 'short', 'matching', 'ordering', 'open' );
 
 	/**
 	 * Attempts table.
@@ -41,6 +44,8 @@ class Quiz {
 			'multiple'   => __( 'Multiple choice', 'ta3lim' ),
 			'true_false' => __( 'True or false', 'ta3lim' ),
 			'short'      => __( 'Short answer', 'ta3lim' ),
+			'matching'   => __( 'Matching', 'ta3lim' ),
+			'ordering'   => __( 'Ordering', 'ta3lim' ),
 			'open'       => __( 'Open answer (graded by hand)', 'ta3lim' ),
 		);
 	}
@@ -108,6 +113,19 @@ class Quiz {
 			if ( '' === trim( wp_strip_all_tags( $question['text'] ) ) ) {
 				continue;
 			}
+			if ( 'matching' === $type ) {
+				$question['pairs'] = self::clean_pairs( isset( $q['pairs'] ) ? $q['pairs'] : array() );
+			} elseif ( 'ordering' === $type ) {
+				$items             = isset( $q['items'] ) && is_array( $q['items'] ) ? $q['items'] : array();
+				$items             = array_map( 'strval', array_filter( array_slice( $items, 0, 20 ), 'is_scalar' ) );
+				$question['items'] = array_values( array_filter( array_map( 'sanitize_text_field', $items ), 'strlen' ) );
+			}
+			// A matching question without pairs, or an ordering one with less than
+			// two items, cannot be graded: it becomes an open question.
+			if ( ( 'matching' === $type && ! $question['pairs'] ) || ( 'ordering' === $type && count( $question['items'] ) < 2 ) ) {
+				$question['type'] = 'open';
+				unset( $question['pairs'], $question['items'] );
+			}
 
 			if ( 'true_false' === $type ) {
 				$true_is_right       = ! empty( $q['answers'][0]['correct'] );
@@ -118,13 +136,18 @@ class Quiz {
 			} elseif ( in_array( $type, array( 'single', 'multiple' ), true ) && isset( $q['answers'] ) && is_array( $q['answers'] ) ) {
 				$has_right = false;
 				foreach ( array_slice( $q['answers'], 0, 20 ) as $a ) {
-					$text = isset( $a['text'] ) ? sanitize_text_field( (string) $a['text'] ) : '';
-					if ( '' === $text ) {
+					$text  = isset( $a['text'] ) ? sanitize_text_field( (string) $a['text'] ) : '';
+					$image = self::clean_image( isset( $a['image'] ) ? $a['image'] : 0 );
+					if ( '' === $text && ! $image ) {
 						continue;
 					}
-					$right = ! empty( $a['correct'] ) && ( 'multiple' === $type || ! $has_right );
+					$right     = ! empty( $a['correct'] ) && ( 'multiple' === $type || ! $has_right );
 					$has_right = $has_right || $right;
-					$question['answers'][] = array( 'text' => $text, 'correct' => $right );
+					$answer    = array( 'text' => $text, 'correct' => $right );
+					if ( $image ) {
+						$answer['image'] = $image;
+					}
+					$question['answers'][] = $answer;
 				}
 			} elseif ( 'short' === $type && isset( $q['accepted'] ) ) {
 				$list                 = is_array( $q['accepted'] ) ? $q['accepted'] : explode( "\n", (string) $q['accepted'] );
@@ -133,6 +156,113 @@ class Quiz {
 			$clean[] = $question;
 		}
 		return $clean;
+	}
+
+	/**
+	 * An image of the media library, or 0.
+	 *
+	 * @param mixed $id Attachment ID.
+	 * @return int
+	 */
+	public static function clean_image( $id ) {
+		$id = absint( $id );
+		return $id && wp_attachment_is_image( $id ) ? $id : 0;
+	}
+
+	/**
+	 * Pairs of a matching question: an item (text, image or both) and its match.
+	 *
+	 * @param mixed $raw Pairs from the editor.
+	 * @return array[] Each with left, right and maybe image.
+	 */
+	public static function clean_pairs( $raw ) {
+		$pairs = array();
+		foreach ( array_slice( is_array( $raw ) ? $raw : array(), 0, 20 ) as $pair ) {
+			if ( ! is_array( $pair ) ) {
+				continue;
+			}
+			$left  = isset( $pair['left'] ) ? sanitize_text_field( (string) $pair['left'] ) : '';
+			$right = isset( $pair['right'] ) ? sanitize_text_field( (string) $pair['right'] ) : '';
+			$image = self::clean_image( isset( $pair['image'] ) ? $pair['image'] : 0 );
+			if ( '' === $right || ( '' === $left && ! $image ) ) {
+				continue;
+			}
+			$clean = array( 'left' => $left, 'right' => $right );
+			if ( $image ) {
+				$clean['image'] = $image;
+			}
+			$pairs[] = $clean;
+		}
+		return $pairs;
+	}
+
+	/**
+	 * A shuffled order that stays the same for one attempt and one question,
+	 * so that reloading the page does not move the answers around.
+	 *
+	 * @param int    $attempt_id Attempt.
+	 * @param string $qid        Question ID.
+	 * @param int    $count      Number of entries.
+	 * @return int[] Indexes in display order.
+	 */
+	public static function shuffled( $attempt_id, $qid, $count ) {
+		$keys = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$keys[ $i ] = md5( $attempt_id . '|' . $qid . '|' . $i );
+		}
+		asort( $keys );
+		$order = array_keys( $keys );
+		// Never show an ordering question already in the right order.
+		if ( $count > 1 && range( 0, $count - 1 ) === $order ) {
+			$order = array_reverse( $order );
+		}
+		return $order;
+	}
+
+	/**
+	 * An answer in words, for the review screens.
+	 *
+	 * @param array $q     Question.
+	 * @param mixed $given Clean answer.
+	 * @return string[] Lines (empty when unanswered).
+	 */
+	public static function describe_answer( $q, $given ) {
+		$lines = array();
+		if ( null === $given || '' === $given || array() === $given ) {
+			return $lines;
+		}
+		switch ( $q['type'] ) {
+			case 'single':
+			case 'multiple':
+			case 'true_false':
+				foreach ( (array) $given as $i ) {
+					if ( isset( $q['answers'][ (int) $i ] ) ) {
+						$text    = 'true_false' === $q['type'] ? ( 0 === (int) $i ? __( 'True', 'ta3lim' ) : __( 'False', 'ta3lim' ) ) : $q['answers'][ (int) $i ]['text'];
+						$lines[] = '' !== $text ? $text : '#' . ( (int) $i + 1 );
+					}
+				}
+				break;
+			case 'matching':
+				foreach ( (array) $given as $i => $j ) {
+					if ( isset( $q['pairs'][ $i ], $q['pairs'][ $j ] ) ) {
+						$left    = '' !== $q['pairs'][ $i ]['left'] ? $q['pairs'][ $i ]['left'] : '#' . ( $i + 1 );
+						$lines[] = $left . ' → ' . $q['pairs'][ $j ]['right'];
+					}
+				}
+				break;
+			case 'ordering':
+				$given = (array) $given;
+				asort( $given );
+				foreach ( $given as $i => $place ) {
+					if ( isset( $q['items'][ $i ] ) ) {
+						$lines[] = $place . '. ' . $q['items'][ $i ];
+					}
+				}
+				break;
+			default:
+				$lines[] = (string) $given;
+		}
+		return $lines;
 	}
 
 	/**
@@ -306,6 +436,19 @@ class Quiz {
 				case 'short':
 					$answers[ $id ] = sanitize_text_field( (string) $value );
 					break;
+				case 'matching':
+				case 'ordering':
+					// Item index => chosen match (matching) or chosen position (ordering).
+					$size  = 'matching' === $q['type'] ? count( $q['pairs'] ) : count( $q['items'] );
+					$clean = array();
+					foreach ( (array) $value as $key => $choice ) {
+						$key = absint( $key );
+						if ( $key < $size && '' !== $choice && null !== $choice ) {
+							$clean[ $key ] = absint( $choice );
+						}
+					}
+					$answers[ $id ] = $clean;
+					break;
 				default:
 					$answers[ $id ] = sanitize_textarea_field( (string) $value );
 			}
@@ -366,6 +509,26 @@ class Quiz {
 					foreach ( $q['accepted'] as $accepted ) {
 						if ( '' !== $typed && self::normalise( $accepted ) === $typed ) {
 							$right = true;
+						}
+					}
+					break;
+				case 'matching':
+					// Compared by text, so two items with the same match both count.
+					$given = is_array( $given ) ? $given : array();
+					$right = ! empty( $q['pairs'] );
+					foreach ( $q['pairs'] as $i => $pair ) {
+						$chosen = isset( $given[ $i ] ) && isset( $q['pairs'][ $given[ $i ] ] ) ? $q['pairs'][ $given[ $i ] ]['right'] : null;
+						if ( null === $chosen || self::normalise( $chosen ) !== self::normalise( $pair['right'] ) ) {
+							$right = false;
+						}
+					}
+					break;
+				case 'ordering':
+					$given = is_array( $given ) ? $given : array();
+					$right = ! empty( $q['items'] );
+					foreach ( array_keys( $q['items'] ) as $i ) {
+						if ( ! isset( $given[ $i ] ) || (int) $given[ $i ] !== $i + 1 ) {
+							$right = false;
 						}
 					}
 					break;

@@ -16,7 +16,8 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 * Courses with topics, lessons and quizzes, built with drag and drop.
 * Lessons with video (YouTube, Vimeo or file), free previews, durations.
-* Quizzes: single and multiple choice, true or false, short answer, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions.
+* Live lessons on Zoom, Google Meet, Jitsi or Teams, in the student calendar, with a reminder one hour before.
+* Quizzes: single and multiple choice (with images), true or false, short answer, matching, ordering, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions.
 * Assignments: text and file hand-ins with a deadline, graded by the instructor.
 * Progress tracking, steps in order if you want, content drip (some days after enrolling or on a date), prerequisites between courses.
 * Downloadable files under each lesson.
@@ -25,7 +26,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Instructors: their own courses, students and grading, with co-instructors, a gradebook and reports. Students can apply to teach.
 * E-mails for every key moment, each one can be turned off.
 * Quiz export and import as a file.
-* Printable certificates with a public verification code.
+* Printable certificates with a public verification code, designed in a visual editor: layouts, background, logo, signature, colors and texts.
 * Works with classic and block themes. Templates can be overridden in yourtheme/ta3lim/.
 * English and French.
 
@@ -36,6 +37,12 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= Next version =
+* New question types: matching and ordering. Single and multiple choice answers can show an image.
+* Live lessons: a date, a length and a meeting link. They show in the student calendar, can be added to any calendar app (.ics), and students get a notice when the session is set and one hour before.
+* Certificate editor with a live preview: three layouts, portrait or landscape, background image, logo, scanned signature, colors, fonts and texts with placeholders. A course can name its own signer.
+* Tutor LMS import now brings matching, image matching, image answering and ordering questions, and the images of choice answers.
 
 = 0.2.0 =
 * Assignments with file hand-ins, grading and deadlines.

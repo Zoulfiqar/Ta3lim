@@ -20,6 +20,7 @@ class Certificate {
 	public static function hooks() {
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'render_page' ) );
+		add_action( 'admin_post_ta3lim_certificate_preview', array( __CLASS__, 'preview' ) );
 	}
 
 	/**
@@ -140,19 +141,45 @@ class Certificate {
 		}
 		$user   = get_userdata( $cert->user_id );
 		$course = get_post( $cert->course_id );
-		$args   = array(
-			'cert'       => $cert,
+		$facts  = array(
 			'student'    => $user ? $user->display_name : __( 'Former student', 'ta3lim' ),
 			'course'     => $course ? get_the_title( $course ) : __( 'Deleted course', 'ta3lim' ),
-			'instructor' => $course ? get_the_author_meta( 'display_name', $course->post_author ) : '',
-			'org'        => ta3lim_option( 'certificate_org' ) ? ta3lim_option( 'certificate_org' ) : get_bloginfo( 'name' ),
-			'signer'     => ta3lim_option( 'certificate_signer' ),
-			'color'      => sanitize_hex_color( ta3lim_option( 'brand_color' ) ) ? sanitize_hex_color( ta3lim_option( 'brand_color' ) ) : '#2547B5',
-			'url'        => self::url( $cert ),
+			'date'       => ta3lim_date( $cert->issued_at ),
 			'duration'   => $course ? ta3lim_duration( get_post_meta( $course->ID, '_ta3lim_duration', true ) ) : '',
+			'instructor' => $course ? get_the_author_meta( 'display_name', $course->post_author ) : '',
+			'code'       => $cert->code,
+			'url'        => self::url( $cert ),
+			'signer'     => $course ? (string) get_post_meta( $course->ID, '_ta3lim_cert_signer', true ) : '',
 		);
+		self::output( Certificate_Design::build( Certificate_Design::get(), $facts ) + array( 'cert' => $cert ) );
+	}
+
+	/**
+	 * Prints the certificate page and stops.
+	 *
+	 * @param array $args See Certificate_Design::build(), plus cert (and preview).
+	 */
+	public static function output( $args ) {
 		status_header( 200 );
+		nocache_headers();
 		echo ta3lim_template( 'certificate', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the template.
 		exit;
+	}
+
+	/**
+	 * Live preview for the certificate editor (admin-post.php, POST).
+	 */
+	public static function preview() {
+		if ( ! current_user_can( 'manage_ta3lim' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'ta3lim' ), 403 );
+		}
+		check_admin_referer( 'ta3lim_certificate_preview', '_ta3lim_nonce' );
+		$design = Certificate_Design::sanitize( isset( $_POST['design'] ) ? wp_unslash( $_POST['design'] ) : array() ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Certificate_Design::sanitize().
+		$facts  = Certificate_Design::sample_facts();
+		$cert   = (object) array(
+			'code'      => $facts['code'],
+			'issued_at' => $facts['issued_at'],
+		);
+		self::output( Certificate_Design::build( $design, $facts ) + array( 'cert' => $cert, 'preview' => true ) );
 	}
 }

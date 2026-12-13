@@ -227,7 +227,7 @@ class Settings {
 						<td>
 							<fieldset>
 								<?php foreach ( ta3lim_email_events() as $key => $label ) : ?>
-									<label><input type="checkbox" name="ta3lim_settings[emails][<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( ! empty( $s['emails'][ $key ] ) ); ?>> <?php echo esc_html( $label ); ?></label><br>
+									<label><input type="checkbox" name="ta3lim_settings[emails][<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( ! isset( $s['emails'][ $key ] ) || ! empty( $s['emails'][ $key ] ) ); ?>> <?php echo esc_html( $label ); ?></label><br>
 								<?php endforeach; ?>
 							</fieldset>
 						</td>
@@ -256,14 +256,12 @@ class Settings {
 						<td><input type="color" id="ta3lim-color" name="ta3lim_settings[brand_color]" value="<?php echo esc_attr( $s['brand_color'] ); ?>"></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="ta3lim-org"><?php esc_html_e( 'Name on certificates', 'ta3lim' ); ?></label></th>
-						<td><input type="text" class="regular-text" id="ta3lim-org" name="ta3lim_settings[certificate_org]" value="<?php echo esc_attr( $s['certificate_org'] ); ?>" placeholder="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>"></td>
-					</tr>
-					<tr>
-						<th scope="row"><label for="ta3lim-signer"><?php esc_html_e( 'Signature', 'ta3lim' ); ?></label></th>
+						<th scope="row"><?php esc_html_e( 'Certificates', 'ta3lim' ); ?></th>
 						<td>
-							<input type="text" class="regular-text" id="ta3lim-signer" name="ta3lim_settings[certificate_signer]" value="<?php echo esc_attr( $s['certificate_signer'] ); ?>">
-							<p class="description"><?php esc_html_e( 'Empty: the instructor of the course signs.', 'ta3lim' ); ?></p>
+							<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-certificate' ) ); ?>"><?php esc_html_e( 'Design the certificate', 'ta3lim' ); ?></a>
+							<?php // Kept from 0.2: the certificate editor reads them until its first save. ?>
+							<input type="hidden" name="ta3lim_settings[certificate_org]" value="<?php echo esc_attr( $s['certificate_org'] ); ?>">
+							<input type="hidden" name="ta3lim_settings[certificate_signer]" value="<?php echo esc_attr( $s['certificate_signer'] ); ?>">
 						</td>
 					</tr>
 				</table>

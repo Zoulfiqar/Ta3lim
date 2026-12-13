@@ -55,6 +55,11 @@ class Notifications {
 		 */
 		$users  = apply_filters( 'ta3lim_notification_users', $users, $event );
 		$emails = (array) ta3lim_option( 'emails' );
+		// An event added after the settings were last saved follows its default.
+		if ( ! array_key_exists( $event, $emails ) ) {
+			$defaults          = ta3lim_default_settings();
+			$emails[ $event ] = ! empty( $defaults['emails'][ $event ] );
+		}
 		$site   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		foreach ( $users as $user_id ) {
 			$user = get_userdata( $user_id );

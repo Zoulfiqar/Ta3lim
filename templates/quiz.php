@@ -34,6 +34,22 @@ $ta3lim_answer_text = static function ( $q, $i ) {
 	return isset( $q['answers'][ $i ]['text'] ) ? $q['answers'][ $i ]['text'] : '';
 };
 
+/**
+ * An image of an answer or of a matching item (empty without one).
+ *
+ * @param int    $id  Attachment.
+ * @param string $alt Text of the answer, used as alternative text.
+ * @return string HTML.
+ */
+$ta3lim_image = static function ( $id, $alt ) {
+	$attrs = array( 'class' => 'ta3lim-choice-image', 'loading' => 'lazy' );
+	if ( '' !== $alt ) {
+		// The text is right next to the image: an empty alternative avoids reading it twice.
+		$attrs['alt'] = '';
+	}
+	return $id ? wp_get_attachment_image( (int) $id, 'medium', false, $attrs ) : '';
+};
+
 if ( $args['course_id'] ) {
 	echo ta3lim_template( 'learning-start', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 } else {
@@ -76,8 +92,49 @@ if ( $args['access'] && ! $args['locked'] ) :
 								<li>
 									<label>
 										<input type="<?php echo $ta3lim_multi ? 'checkbox' : 'radio'; ?>" name="<?php echo esc_attr( $ta3lim_name . ( $ta3lim_multi ? '[]' : '' ) ); ?>" value="<?php echo (int) $ta3lim_i; ?>">
+										<?php echo $ta3lim_image( isset( $ta3lim_q['answers'][ $ta3lim_i ]['image'] ) ? $ta3lim_q['answers'][ $ta3lim_i ]['image'] : 0, $ta3lim_answer_text( $ta3lim_q, $ta3lim_i ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 										<span><?php echo esc_html( $ta3lim_answer_text( $ta3lim_q, $ta3lim_i ) ); ?></span>
 									</label>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php elseif ( 'matching' === $ta3lim_q['type'] ) : ?>
+						<?php $ta3lim_options = Ta3lim\Quiz::shuffled( $ta3lim_attempt->id, $ta3lim_q['id'] . 'r', count( $ta3lim_q['pairs'] ) ); ?>
+						<p class="ta3lim-muted"><?php esc_html_e( 'Choose the match of each item.', 'ta3lim' ); ?></p>
+						<ul class="ta3lim-match">
+							<?php foreach ( Ta3lim\Quiz::shuffled( $ta3lim_attempt->id, $ta3lim_q['id'], count( $ta3lim_q['pairs'] ) ) as $ta3lim_i ) : ?>
+								<?php
+								$ta3lim_pair = $ta3lim_q['pairs'][ $ta3lim_i ];
+								$ta3lim_fid  = 'ta3lim-' . $ta3lim_q['id'] . '-' . $ta3lim_i;
+								?>
+								<li>
+									<label for="<?php echo esc_attr( $ta3lim_fid ); ?>" class="ta3lim-match__item">
+										<?php echo $ta3lim_image( isset( $ta3lim_pair['image'] ) ? $ta3lim_pair['image'] : 0, $ta3lim_pair['left'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										<span><?php echo esc_html( $ta3lim_pair['left'] ); ?></span>
+									</label>
+									<select id="<?php echo esc_attr( $ta3lim_fid ); ?>" name="<?php echo esc_attr( $ta3lim_name . '[' . $ta3lim_i . ']' ); ?>">
+										<option value=""><?php esc_html_e( 'Choose…', 'ta3lim' ); ?></option>
+										<?php foreach ( $ta3lim_options as $ta3lim_o ) : ?>
+											<option value="<?php echo (int) $ta3lim_o; ?>"><?php echo esc_html( $ta3lim_q['pairs'][ $ta3lim_o ]['right'] ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php elseif ( 'ordering' === $ta3lim_q['type'] ) : ?>
+						<?php $ta3lim_size = count( $ta3lim_q['items'] ); ?>
+						<p class="ta3lim-muted"><?php esc_html_e( 'Give each item its place, from first to last.', 'ta3lim' ); ?></p>
+						<ul class="ta3lim-match ta3lim-order">
+							<?php foreach ( Ta3lim\Quiz::shuffled( $ta3lim_attempt->id, $ta3lim_q['id'], $ta3lim_size ) as $ta3lim_i ) : ?>
+								<?php $ta3lim_fid = 'ta3lim-' . $ta3lim_q['id'] . '-' . $ta3lim_i; ?>
+								<li>
+									<select id="<?php echo esc_attr( $ta3lim_fid ); ?>" name="<?php echo esc_attr( $ta3lim_name . '[' . $ta3lim_i . ']' ); ?>">
+										<option value=""><?php esc_html_e( 'Place', 'ta3lim' ); ?></option>
+										<?php for ( $ta3lim_p = 1; $ta3lim_p <= $ta3lim_size; $ta3lim_p++ ) : ?>
+											<option value="<?php echo (int) $ta3lim_p; ?>"><?php echo (int) $ta3lim_p; ?></option>
+										<?php endfor; ?>
+									</select>
+									<label for="<?php echo esc_attr( $ta3lim_fid ); ?>" class="ta3lim-match__item"><span><?php echo esc_html( $ta3lim_q['items'][ $ta3lim_i ] ); ?></span></label>
 								</li>
 							<?php endforeach; ?>
 						</ul>
@@ -131,6 +188,16 @@ if ( $args['access'] && ! $args['locked'] ) :
 							if ( ! empty( $ta3lim_a['correct'] ) ) {
 								$ta3lim_right[] = $ta3lim_answer_text( $ta3lim_q, $ta3lim_i );
 							}
+						}
+					} elseif ( 'matching' === $ta3lim_q['type'] ) {
+						$ta3lim_shown = Ta3lim\Quiz::describe_answer( $ta3lim_q, $ta3lim_given );
+						foreach ( $ta3lim_q['pairs'] as $ta3lim_i => $ta3lim_pair ) {
+							$ta3lim_right[] = ( '' !== $ta3lim_pair['left'] ? $ta3lim_pair['left'] : '#' . ( $ta3lim_i + 1 ) ) . ' → ' . $ta3lim_pair['right'];
+						}
+					} elseif ( 'ordering' === $ta3lim_q['type'] ) {
+						$ta3lim_shown = Ta3lim\Quiz::describe_answer( $ta3lim_q, $ta3lim_given );
+						foreach ( $ta3lim_q['items'] as $ta3lim_i => $ta3lim_item ) {
+							$ta3lim_right[] = ( $ta3lim_i + 1 ) . '. ' . $ta3lim_item;
 						}
 					} else {
 						$ta3lim_shown = null !== $ta3lim_given && '' !== $ta3lim_given ? array( (string) $ta3lim_given ) : array();

@@ -1,7 +1,7 @@
 <?php
 /**
  * Calendar: what is coming for a student (assignment deadlines, steps
- * that open with the content drip).
+ * that open with the content drip, live sessions).
  *
  * @package Ta3lim
  */
@@ -36,6 +36,17 @@ class Calendar {
 						'label'  => sprintf( __( '“%s” opens', 'ta3lim' ), get_the_title( $id ) ),
 						'url'    => get_permalink( $id ),
 						'course' => $course,
+					);
+				}
+				$live = 'lesson' === ta3lim_item_kind( $id ) ? Live::get( $id ) : null;
+				if ( $live && $live['end'] > time() && $live['start'] <= $until ) {
+					$events[] = array(
+						'time'   => $live['start'],
+						/* translators: %s: lesson title */
+						'label'  => sprintf( __( 'Live session “%s”', 'ta3lim' ), get_the_title( $id ) ),
+						'url'    => get_permalink( $id ),
+						'course' => $course,
+						'ics'    => Live::ics_url( $id ),
 					);
 				}
 				if ( 'assignment' === ta3lim_item_kind( $id ) ) {

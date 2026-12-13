@@ -35,14 +35,19 @@ Pour relancer le banc d'essai : `tools/playground-tutor.json` installe Tutor dep
   - `questions_order` (asc, rand…) ;
   - `enable_answer_reveal`.
 - Questions : table `wp_tutor_quiz_questions`, avec les colonnes quiz_id, question_title, question_description, answer_explanation, question_type, question_mark, question_settings et question_order.
-- Réponses : table `wp_tutor_quiz_question_answers`, avec belongs_question_id, answer_title, is_correct, answer_two_gap_match et answer_order.
+- Réponses : table `wp_tutor_quiz_question_answers`, avec belongs_question_id, answer_title, is_correct, image_id, answer_two_gap_match et answer_order (colonnes vérifiées sur Tutor gratuit, décembre 2026).
 - Correspondance des types de questions :
   - `single_choice` → single ;
   - `multiple_choice` → multiple si `question_settings[has_multiple_correct_answer]` vaut 1, sinon single ;
   - `true_false` → true_false (la bonne réponse est la ligne « True » ou « False » qui a is_correct = 1) ;
   - `fill_in_the_blank` : le texte est dans `answer_title`, avec `{dash}` pour chaque trou, et les mots attendus dans `answer_two_gap_match`, séparés par `|`. Avec un seul trou, il devient une question short (chaque morceau est accepté). Avec plusieurs trous, il devient une question open ;
   - `short_answer` et `open_ended` : Tutor les corrige à la main et n'enregistre aucune réponse. Ils deviennent des questions open ;
-  - `matching`, `image_matching`, `image_answering`, `ordering` et `h5p` : pas encore pris en charge. Ils deviennent des questions open, et le compte-rendu de l'import les signale.
+  - l'image d'une réponse à choix (`image_id`) est gardée si c'est bien une image de la médiathèque ;
+  - `matching` → matching : chaque ligne donne une paire, `answer_title` à gauche et `answer_two_gap_match` à droite ;
+  - `image_matching` → matching : l'image (`image_id`) à gauche, `answer_title` à droite ;
+  - `ordering` → ordering : les lignes dans l'ordre de `answer_order`, chacune avec son `answer_title` ;
+  - `image_answering` : avec une seule ligne, il devient une question short (l'image s'ajoute au texte, `answer_title` est la réponse attendue). Avec plusieurs, il devient matching, et le compte-rendu le signale ;
+  - `h5p` : pas pris en charge. Il devient une question open, et le compte-rendu le signale.
 - Essais : tables `wp_tutor_quiz_attempts` (course_id, quiz_id, user_id, total_marks, earned_marks, attempt_status, result, attempt_started_at, attempt_ended_at) et `wp_tutor_quiz_attempt_answers`.
 
 ## Élèves

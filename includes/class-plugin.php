@@ -56,6 +56,7 @@ final class Plugin {
 		Instructors::hooks();
 		Drip::hooks();
 		Assignments::hooks();
+		Live::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();
@@ -64,6 +65,7 @@ final class Plugin {
 			Admin\Pages::hooks();
 			Admin\Settings::hooks();
 			Admin\Import::hooks();
+			Admin\Certificates::hooks();
 		}
 		Updater::hooks();
 
