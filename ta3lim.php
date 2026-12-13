@@ -11,6 +11,7 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       ta3lim
  * Domain Path:       /languages
+ * Update URI:        https://github.com/Zoulfiqar/Ta3lim
  *
  * @package Ta3lim
  */

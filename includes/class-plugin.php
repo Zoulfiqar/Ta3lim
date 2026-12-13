@@ -55,7 +55,9 @@ final class Plugin {
 			Admin\Quiz_Editor::hooks();
 			Admin\Pages::hooks();
 			Admin\Settings::hooks();
+			Admin\Import::hooks();
 		}
+		Updater::hooks();
 
 		do_action( 'ta3lim_loaded' );
 	}

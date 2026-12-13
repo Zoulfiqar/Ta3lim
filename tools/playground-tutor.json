@@ -1,0 +1,11 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"landingPage": "/wp-admin/admin.php?page=tutor",
+	"preferredVersions": { "php": "8.3", "wp": "latest" },
+	"login": true,
+	"steps": [
+		{ "step": "installPlugin", "pluginData": { "resource": "wordpress.org/plugins", "slug": "tutor" } },
+		{ "step": "activatePlugin", "pluginPath": "ta3lim/ta3lim.php" },
+		{ "step": "setSiteOptions", "options": { "users_can_register": 1, "permalink_structure": "/%postname%/" } }
+	]
+}

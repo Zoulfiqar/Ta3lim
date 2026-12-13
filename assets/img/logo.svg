@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">
+  <title id="t">Ta3lim</title>
+  <defs>
+    <clipPath id="tuile"><rect width="256" height="256" rx="60"/></clipPath>
+    <g id="plume">
+      <rect x="-11" y="-104" width="22" height="108" rx="11" fill="#F5B323"/>
+      <path d="M-11 -93 A11 11 0 0 1 11 -93 V-82 H-11 Z" fill="#0E1A44"/>
+      <rect x="-11" y="-82" width="22" height="6" fill="#FFFFFF"/>
+    </g>
+  </defs>
+  <g clip-path="url(#tuile)">
+    <rect width="256" height="256" fill="#2547B5"/>
+    <g transform="translate(100 150)">
+      <use href="#plume" transform="rotate(-74) scale(.7)"/>
+      <use href="#plume" transform="rotate(-52) scale(.85)"/>
+      <use href="#plume" transform="rotate(-30) scale(.96)"/>
+      <use href="#plume" transform="rotate(-8)"/>
+      <use href="#plume" transform="rotate(14) scale(.9)"/>
+      <use href="#plume" transform="rotate(34) scale(.7)"/>
+    </g>
+    <path d="M74 172 Q66 220 60 256 H156 Q150 210 150 168 Z" fill="#F5B323"/>
+    <circle cx="112" cy="156" r="46" fill="#F5B323"/>
+    <path d="M150 138 C 190 144, 218 166, 236 204 C 206 178, 182 166, 152 164 Z" fill="#0E1A44"/>
+    <circle cx="132" cy="144" r="8.5" fill="#0E1A44"/>
+    <circle cx="135" cy="141" r="2.8" fill="#FFFFFF"/>
+  </g>
+</svg>

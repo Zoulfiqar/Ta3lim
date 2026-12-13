@@ -31,6 +31,14 @@ Le savoir ne devrait pas avoir de péage. Il n'y a donc pas de version « Pro »
 
 Il faut WordPress 6.5 ou plus récent, et PHP 7.4 ou plus récent.
 
+Les mises à jour arrivent ensuite comme pour toute extension : quand une nouvelle version paraît sur GitHub, la page *Extensions* propose « Mettre à jour maintenant », et vous pouvez activer les mises à jour automatiques. Le lien « Vérifier les mises à jour », sous le nom de l'extension, demande à GitHub sans attendre.
+
+## Venir de Tutor LMS
+
+Si votre site tourne sous Tutor LMS, le menu *Ta3lim > Importer* apparaît. Il recopie vos cours, leurs chapitres, leçons et quiz, puis vos élèves avec leur progression, leurs résultats et leurs certificats, dont les codes restent valables. Tutor n'est jamais modifié : on peut relancer l'import autant de fois qu'on veut, les copies se mettent à jour sans se doubler.
+
+Quelques morceaux ne passent pas encore : les devoirs, les leçons en direct, la vente des cours, et certains types de questions (associer, remettre dans l'ordre, images), qui deviennent des questions ouvertes corrigées à la main. Le compte-rendu de l'import les nomme un par un. Faites une sauvegarde avant le premier import.
+
 ## Codes courts
 
 - `[ta3lim_courses]` affiche le catalogue. Il accepte `per_page`, `category` (le slug d'une catégorie), `orderby` (`date`, `title` ou `menu_order`) et `search="no"` pour cacher la recherche.
@@ -48,7 +56,9 @@ Pour essayer l'extension sans installer de serveur, lancez un WordPress jetable 
 npx @wp-playground/cli server --port=9400 --mount-dir . /wordpress/wp-content/plugins/ta3lim --blueprint=tools/playground.json
 ```
 
-Ouvrez ensuite http://127.0.0.1:9400. Le compte administrateur est `admin`, avec le mot de passe `password`.
+Ouvrez ensuite http://127.0.0.1:9400. Le compte administrateur est `admin`, avec le mot de passe `password`. Pour essayer l'import, remplacez `tools/playground.json` par `tools/playground-tutor.json` : Tutor LMS s'installe à côté, et son bouton de cours d'exemple fournit de quoi importer. Les notes sur les données de Tutor sont dans `docs/dev/import-tutor.md`.
+
+Pour sortir une version : mettez le même numéro dans l'en-tête `Version` et `TA3LIM_VERSION` de `ta3lim.php`, et dans `Stable tag` de `readme.txt`, puis poussez le tag `v0.X.Y`. La CI vérifie les numéros, fabrique `ta3lim.zip` et ouvre un brouillon de version sur GitHub. Publier ce brouillon déclenche la mise à jour sur tous les sites.
 
 ## Licence
 
