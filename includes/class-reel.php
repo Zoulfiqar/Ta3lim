@@ -61,7 +61,72 @@ class Reel {
 		if ( ! ta3lim_can_access_item( $lesson_id ) || Progress::is_locked( $user_id, $lesson_id ) ) {
 			return false;
 		}
-		return null !== self::source( get_post_meta( $lesson_id, '_ta3lim_video', true ) );
+		return null !== self::source( self::video( $lesson_id )['url'] );
+	}
+
+	/**
+	 * The video of a lesson: its "Video URL" field, or else the first video
+	 * placed in its text (a Video block, a [video] shortcode, a YouTube or Vimeo
+	 * embed or address alone on its line).
+	 *
+	 * @param int $lesson_id Lesson.
+	 * @return array url, and found: the piece of text holding it ('' when it comes from the field).
+	 */
+	public static function video( $lesson_id ) {
+		$url = trim( (string) get_post_meta( $lesson_id, '_ta3lim_video', true ) );
+		if ( '' !== $url ) {
+			return array(
+				'url'   => $url,
+				'found' => '',
+			);
+		}
+		return self::video_in_text( (string) get_post_field( 'post_content', $lesson_id ) );
+	}
+
+	/**
+	 * The first video placed in a text.
+	 *
+	 * @param string $text Post content, as saved.
+	 * @return array url ('' when none), found (the piece of text holding it).
+	 */
+	public static function video_in_text( $text ) {
+		$patterns = array(
+			// Video block: the address is in its <video> tag.
+			'~<!--\s+wp:video\b.*?<!--\s+/wp:video\s+-->~s'               => '~<video[^>]*\ssrc="([^"]+)"~',
+			// Embed block (YouTube, Vimeo…): the address is in its attributes.
+			'~<!--\s+wp:(?:core-)?embed\b[^>]*-->.*?<!--\s+/wp:(?:core-)?embed\s+-->~s' => '~"url":"([^"]+)"~',
+			// [video src="…"], [video mp4="…"]…
+			'~\[video\b[^\]]*\](?:\s*\[/video\])?~'                          => '~\b(?:src|mp4|webm|m4v|mov)="([^"]+)"~',
+			// A <video> tag written by hand.
+			'~<video\b[^>]*\ssrc="[^"]+"[^>]*>(?:.*?</video>)?~s'          => '~\ssrc="([^"]+)"~',
+			// A YouTube or Vimeo address alone on its line, which WordPress turns into a player.
+			'~^[ \t]*(https?://(?:www\.)?(?:youtube\.com|youtu\.be|vimeo\.com)/\S+)[ \t]*$~mi' => '~(https?://\S+)~',
+		);
+		$best = array(
+			'url'   => '',
+			'found' => '',
+			'at'    => PHP_INT_MAX,
+		);
+		foreach ( $patterns as $piece => $address ) {
+			if ( ! preg_match( $piece, $text, $m, PREG_OFFSET_CAPTURE ) || $m[0][1] >= $best['at'] ) {
+				continue;
+			}
+			if ( ! preg_match( $address, $m[0][0], $a ) ) {
+				continue;
+			}
+			// Block attributes escape some characters: \/ for a slash, \u0026 for &.
+			$url = html_entity_decode( str_replace( array( '\/', '\\u' . '0026' ), array( '/', '&' ), $a[1] ), ENT_QUOTES );
+			if ( null === self::source( $url ) ) {
+				continue;
+			}
+			$best = array(
+				'url'   => $url,
+				'found' => $m[0][0],
+				'at'    => $m[0][1],
+			);
+		}
+		unset( $best['at'] );
+		return $best;
 	}
 
 	/**
@@ -139,7 +204,12 @@ class Reel {
 			)
 		);
 		list( $prev, $next ) = Progress::neighbours( $lesson->ID );
-		$source              = self::source( get_post_meta( $lesson->ID, '_ta3lim_video', true ) );
+		$video               = self::video( $lesson->ID );
+		$source              = self::source( $video['url'] );
+		// A video taken from the text plays full screen: the notes leave it out.
+		if ( '' !== $video['found'] ) {
+			$content = apply_filters( 'the_content', str_replace( $video['found'], '', (string) $lesson->post_content ) );
+		}
 		$next_kind           = $next ? ta3lim_item_kind( $next ) : '';
 		$complete            = in_array( (int) $lesson->ID, $done, true );
 		// Lessons still to watch, besides this one, when the Reel ends.

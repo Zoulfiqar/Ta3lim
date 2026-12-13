@@ -41,8 +41,19 @@ class Admin {
 	 * Top-level menu (the post types add themselves under it).
 	 */
 	public static function menu() {
-		add_menu_page( 'Ta3lim', 'Ta3lim', 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ), 'dashicons-welcome-learn-more', 26 );
+		add_menu_page( 'Ta3lim', 'Ta3lim', 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ), self::menu_icon(), 26 );
 		add_submenu_page( 'ta3lim', __( 'Overview', 'ta3lim' ), __( 'Overview', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ) );
+	}
+
+	/**
+	 * The menu icon: the hoopoe's head in one color, which WordPress paints in
+	 * the colors of the admin scheme.
+	 *
+	 * @return string
+	 */
+	public static function menu_icon() {
+		$svg = file_get_contents( TA3LIM_DIR . 'assets/img/menu-icon.svg' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin.
+		return $svg ? 'data:image/svg+xml;base64,' . base64_encode( trim( $svg ) ) : 'dashicons-welcome-learn-more'; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- WordPress takes SVG menu icons this way.
 	}
 
 	/**

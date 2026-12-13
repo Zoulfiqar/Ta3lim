@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.3.1
+Stable tag: 0.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,7 +41,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 == Changelog ==
 
-= Next version =
+= 0.3.2 =
+* The admin menu shows the hoopoe's head, Ta3lim's emblem, in place of the graduation cap.
+* Video lessons whose video sits in the text (a Video block, a [video] shortcode, a YouTube or Vimeo embed or address) now play full screen too: when the "Video URL" field is empty, the first video of the text is used and left out of the lesson notes.
 * Full screen pages on a phone: the top bar no longer covers the start of the page for people who see the WordPress admin bar.
 
 = 0.3.1 =
