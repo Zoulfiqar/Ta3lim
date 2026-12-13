@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,7 +41,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 == Changelog ==
 
-= Next version =
+= 0.3.0 =
 * New question types: matching and ordering. Single and multiple choice answers can show an image.
 * Live lessons: a date, a length and a meeting link. They show in the student calendar, can be added to any calendar app (.ics), and students get a notice when the session is set and one hour before.
 * Certificate editor with a live preview: three layouts, portrait or landscape, background image, logo, scanned signature, colors, fonts and texts with placeholders. A course can name its own signer.
@@ -51,7 +51,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Reel: a course can show its video lessons full screen, one after the other with a swipe (filter `ta3lim_reel`). Sound off at first and kept on for the session once turned on, a tap pauses, the student resumes where they stopped, the end of the video completes the lesson and opens the next one, and the last one ends on a card towards the quiz. Notes and files of the lesson in a sheet. Keyboard arrows and buttons for those who do not swipe, or who prefer less motion.
 * Module catalogue: [ta3lim_modules] shows course categories as cards, each with its number of courses, the student's progress and a state (start, continue with the next course named, completed, coming soon). The module in progress comes first, in a large "pick up where you left off" card with the current course and lesson; the others form a grid.
 * "Ta3lim: full screen" page template: the page under a slim bar, without the theme's header and footer.
-* Motion: path steps and lessons come in one after the other, bars fill up, a step just completed or just opened is shown once, the quiz result counts up around a ring, and pages cross-fade in browsers that can. Everything calms down with the "reduce motion" setting.
+* Motion: path steps and lessons come in one after the other, bars fill up, a step just completed or just opened is shown once, the quiz result counts up around a ring, and pages cross-fade in browsers that can. Everything calms down with the "reduce motion" setting. New action `ta3lim_quiz_result_ring` to add a site's own emblem inside the result ring.
 * Tutor LMS import now brings matching, image matching, image answering and ordering questions, and the images of choice answers.
 
 = 0.2.0 =
