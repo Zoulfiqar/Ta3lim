@@ -70,8 +70,11 @@
 
 	/* ---------- The player ---------- */
 
+	// Sound is on unless the student turned it off during this visit.
+	var wantSound = '0' !== read( sessionStorage, 'ta3lim-reel-sound' );
+	// True while the browser keeps the sound off until a first tap.
+	var autoMuted = false;
 	var player = makePlayer();
-	var wantSound = '1' === read( sessionStorage, 'ta3lim-reel-sound' );
 	setSound( wantSound );
 
 	function makePlayer() {
@@ -93,13 +96,17 @@
 			media.addEventListener( 'pause', function () {
 				setPlaying( false );
 			} );
-			media.muted = ! ( '1' === read( sessionStorage, 'ta3lim-reel-sound' ) );
+			media.muted = ! wantSound;
 			var tryPlay = media.play && media.play();
 			if ( tryPlay && tryPlay.catch ) {
-				// The browser may refuse sound before a tap: play muted instead.
+				// The browser may refuse sound before a tap: play muted for now, and the
+				// first tap brings the sound back (the student's choice stays "on").
 				tryPlay.catch( function () {
 					media.muted = true;
-					setSound( false );
+					if ( wantSound ) {
+						autoMuted = true;
+						showSound( false );
+					}
 					var again = media.play();
 					if ( again && again.catch ) {
 						again.catch( function () {
@@ -269,7 +276,13 @@
 
 	function setSound( on ) {
 		wantSound = on;
+		autoMuted = false;
 		player.mute( ! on );
+		showSound( on );
+	}
+
+	// The sound button shows what is heard.
+	function showSound( on ) {
 		if ( soundButton ) {
 			soundButton.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
 			soundButton.setAttribute( 'aria-label', on ? ( i18n.soundOff || '' ) : ( i18n.soundOn || '' ) );
@@ -465,6 +478,14 @@
 	} );
 
 	function toggle() {
+		// The first tap on a video the browser kept silent brings the sound, without pausing.
+		if ( autoMuted ) {
+			setSound( true );
+			if ( ! playing ) {
+				player.play();
+			}
+			return;
+		}
 		userPaused = true;
 		if ( playing ) {
 			player.pause();
@@ -496,7 +517,7 @@
 			return;
 		}
 		if ( button.hasAttribute( 'data-ta3lim-reel-sound' ) ) {
-			setSound( ! wantSound );
+			setSound( autoMuted ? true : ! wantSound );
 			if ( ! playing ) {
 				player.play();
 			}
