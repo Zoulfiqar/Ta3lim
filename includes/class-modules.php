@@ -161,11 +161,18 @@ class Modules {
 					}
 				}
 			} else {
-				$terms = array_values(
+				/**
+				 * Whether a module with no course yet stays in view for every logged-in
+				 * student, as "coming soon". It opens nothing, so it gives nothing away.
+				 *
+				 * @param bool $show Show it (no by default).
+				 */
+				$soon_for_all = $user_id && apply_filters( 'ta3lim_modules_soon_for_all', false );
+				$terms        = array_values(
 					array_filter(
 						$terms,
-						static function ( $term ) use ( $mine ) {
-							return in_array( (int) $term->term_id, $mine, true );
+						static function ( $term ) use ( $mine, $soon_for_all ) {
+							return in_array( (int) $term->term_id, $mine, true ) || ( $soon_for_all && ! Path::courses( $term->term_id ) );
 						}
 					)
 				);
