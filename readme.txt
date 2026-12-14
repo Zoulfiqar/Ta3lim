@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.4.3 =
+* New filter `ta3lim_course_args`: what the course page shows (who manages it, the progress, the next step).
 
 = 0.4.2 =
 * New filter `ta3lim_modules_soon_for_all`: when modules are kept to each student's programmes, the modules with no course yet can stay in view for everyone, as "coming soon".

@@ -196,8 +196,15 @@ class Frontend {
 		$user_id = get_current_user_id();
 		$row     = $user_id ? Enrollment::get( $user_id, $post->ID ) : null;
 		$enrolled = $row && 'cancelled' !== $row->status;
-		return ta3lim_template(
-			'course',
+		/**
+		 * What the course page shows (see templates/course.php): who manages it,
+		 * the student's progress, the next step…
+		 *
+		 * @param array    $args Arguments of the template.
+		 * @param \WP_Post $post Course.
+		 */
+		$args = apply_filters(
+			'ta3lim_course_args',
 			array(
 				'course'      => $post,
 				'content'     => $content,
@@ -211,8 +218,10 @@ class Frontend {
 				'can_enroll'  => $user_id ? Enrollment::can_enroll( $user_id, $post->ID ) : true,
 				'certificate' => $user_id ? Certificate::get_for( $user_id, $post->ID ) : null,
 				'students'    => Enrollment::count_students( $post->ID ),
-			)
+			),
+			$post
 		);
+		return ta3lim_template( 'course', $args );
 	}
 
 	/**
