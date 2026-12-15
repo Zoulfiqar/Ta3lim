@@ -140,7 +140,7 @@ class Shortcodes {
 			$data['grades'] = array();
 			foreach ( $course_ids as $course ) {
 				if ( Gradebook::graded_items( (int) $course ) ) {
-					$data['grades'][ (int) $course ] = Gradebook::course( $user_id, (int) $course );
+					$data['grades'][ (int) $course ] = Gradebook::course( $user_id, (int) $course, true );
 				}
 			}
 		}

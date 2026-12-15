@@ -28,6 +28,34 @@ $ta3lim_f = $args['filters'];
 		</p>
 	</div>
 
+	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
+	<?php if ( ! empty( $args['publish'] ) ) : ?>
+		<section class="ta3lim-roster__publish" aria-labelledby="ta3lim-publish-title">
+			<h2 id="ta3lim-publish-title"><?php esc_html_e( 'Results to publish', 'ta3lim' ); ?></h2>
+			<ul>
+				<?php foreach ( $args['publish'] as $ta3lim_quiz ) : ?>
+					<li>
+						<span>
+							<strong><?php echo esc_html( $ta3lim_quiz['title'] ); ?></strong>
+							<?php
+							$ta3lim_n = count( $ta3lim_quiz['students'] );
+							/* translators: %d: number of students */
+							echo '<span>' . esc_html( sprintf( _n( '%d student waits for the result', '%d students wait for their result', $ta3lim_n, 'ta3lim' ), $ta3lim_n ) ) . '</span>';
+							?>
+						</span>
+						<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+							<?php echo ta3lim_form_fields( 'ta3lim_publish_results' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_quiz['id']; ?>">
+							<input type="hidden" name="back" value="<?php echo esc_url( $args['url'] ); ?>">
+							<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Publish the results', 'ta3lim' ); ?></button>
+						</form>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
+	<?php endif; ?>
+
 	<form class="ta3lim-roster__filters" method="get" action="<?php echo esc_url( $args['url'] ); ?>" role="search">
 		<label class="ta3lim-roster__search">
 			<span class="screen-reader-text"><?php esc_html_e( 'Search a student', 'ta3lim' ); ?></span>

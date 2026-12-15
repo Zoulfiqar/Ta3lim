@@ -32,6 +32,98 @@ class Students {
 		add_action( 'template_redirect', array( __CLASS__, 'route' ), 1 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		add_filter( 'document_title_parts', array( __CLASS__, 'title' ) );
+		add_action( 'admin_post_ta3lim_publish_results', array( __CLASS__, 'publish_results' ) );
+		add_action( 'admin_post_ta3lim_extra_time', array( __CLASS__, 'save_extra_time' ) );
+	}
+
+	/**
+	 * Checks the nonce of an instructor's form, and that the sender may use the records.
+	 *
+	 * @param string $action Action name.
+	 * @return int The instructor.
+	 */
+	private static function check_form( $action ) {
+		$nonce  = isset( $_POST['_ta3lim_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_ta3lim_nonce'] ) ) : '';
+		$viewer = get_current_user_id();
+		if ( ! wp_verify_nonce( $nonce, $action ) || ! self::can_use( $viewer ) ) {
+			self::refuse();
+		}
+		return $viewer;
+	}
+
+	/**
+	 * Back to where the form was, with a message.
+	 *
+	 * @param string $fallback Address when the form gave none.
+	 * @param string $code     Message code.
+	 */
+	private static function back( $fallback, $code ) {
+		$back = isset( $_POST['back'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['back'] ) ), $fallback ) : $fallback; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
+		wp_safe_redirect( add_query_arg( 'ta3lim_msg', $code, remove_query_arg( 'ta3lim_msg', $back ) ) );
+		exit;
+	}
+
+	/**
+	 * Publishes the results of a quiz: to one student, or to all the students the instructor follows.
+	 */
+	public static function publish_results() {
+		$viewer  = self::check_form( 'ta3lim_publish_results' );
+		$quiz_id = isset( $_POST['quiz_id'] ) ? absint( $_POST['quiz_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
+		$student = isset( $_POST['student'] ) ? absint( $_POST['student'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
+		if ( 'ta3lim_quiz' !== get_post_type( $quiz_id ) || ( $student && ! self::can_view( $viewer, $student ) ) ) {
+			self::refuse();
+		}
+		Quiz::publish( $quiz_id, $student ? array( $student ) : self::visible_ids( $viewer ) );
+		self::back( self::url( $student ), 'published' );
+	}
+
+	/**
+	 * Saves the extra minutes a student gets on timed quizzes.
+	 */
+	public static function save_extra_time() {
+		$viewer  = self::check_form( 'ta3lim_extra_time' );
+		$student = isset( $_POST['student'] ) ? absint( $_POST['student'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
+		if ( ! self::can_view( $viewer, $student ) ) {
+			self::refuse();
+		}
+		$minutes = isset( $_POST['minutes'] ) ? min( Quiz::MAX_EXTRA, absint( $_POST['minutes'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
+		if ( $minutes ) {
+			update_user_meta( $student, '_ta3lim_extra_time', $minutes );
+		} else {
+			delete_user_meta( $student, '_ta3lim_extra_time' );
+		}
+		self::back( self::url( $student, array( 'tab' => 'quizzes' ) ), 'extra_time' );
+	}
+
+	/**
+	 * Quizzes whose results wait to be published, among the students a user follows.
+	 *
+	 * @param int $viewer User.
+	 * @return array[] Each with id, title and students (IDs).
+	 */
+	public static function to_publish( $viewer ) {
+		global $wpdb;
+		$ids = self::visible_ids( $viewer );
+		if ( ! $ids ) {
+			return array();
+		}
+		$table = Quiz::table();
+		$rows  = $wpdb->get_results( "SELECT DISTINCT user_id, quiz_id FROM {$table} WHERE status <> 'in_progress' AND user_id IN (" . implode( ',', array_map( 'intval', $ids ) ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- integers only.
+		$list  = array();
+		foreach ( $rows as $row ) {
+			$quiz_id = (int) $row->quiz_id;
+			if ( Quiz::waiting( (int) $row->user_id, $quiz_id ) ) {
+				if ( ! isset( $list[ $quiz_id ] ) ) {
+					$list[ $quiz_id ] = array(
+						'id'       => $quiz_id,
+						'title'    => get_the_title( $quiz_id ),
+						'students' => array(),
+					);
+				}
+				$list[ $quiz_id ]['students'][] = (int) $row->user_id;
+			}
+		}
+		return array_values( $list );
 	}
 
 	/**
@@ -422,6 +514,7 @@ class Students {
 			'modules' => is_array( $terms ) ? $terms : array(),
 			'total'   => count( self::visible_ids( $viewer ) ),
 			'url'     => self::url(),
+			'publish' => self::to_publish( $viewer ),
 		);
 	}
 
@@ -609,6 +702,8 @@ class Students {
 				'best'     => $best,
 				'score'    => Gradebook::quiz( $user_id, $quiz_id ),
 				'detail'   => $detail,
+				'results'  => Quiz::settings( $quiz_id )['results'],
+				'waiting'  => Quiz::waiting( $user_id, $quiz_id ),
 			);
 		}
 		$missed = array_values(
@@ -815,6 +910,7 @@ class Students {
 			'tasks'     => self::assignments( $user_id ),
 			'questions' => self::questions( $user_id ),
 			'calendar'  => $calendar,
+			'extra'     => Quiz::extra_time( $user_id ),
 		);
 	}
 

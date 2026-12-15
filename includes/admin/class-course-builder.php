@@ -365,6 +365,20 @@ class Course_Builder {
 				endif;
 			endif;
 			?>
+			<?php $ta3lim_quiz_defaults = \Ta3lim\Quiz::course_defaults( $id ); ?>
+			<p>
+				<label for="ta3lim_quiz_time_limit"><?php esc_html_e( 'Time limit of its quizzes, in minutes (0 = none)', 'ta3lim' ); ?></label>
+				<input type="number" min="0" max="1440" class="small-text" name="ta3lim_quiz_time_limit" id="ta3lim_quiz_time_limit" value="<?php echo (int) $ta3lim_quiz_defaults['time_limit']; ?>">
+				<span class="description"><?php esc_html_e( 'A quiz can set its own.', 'ta3lim' ); ?></span>
+			</p>
+			<p>
+				<label for="ta3lim_quiz_results"><?php esc_html_e( 'Students see the score and the correction of its quizzes', 'ta3lim' ); ?></label>
+				<select name="ta3lim_quiz_results" id="ta3lim_quiz_results">
+					<?php foreach ( \Ta3lim\Quiz::results_labels() as $ta3lim_key => $ta3lim_label ) : ?>
+						<option value="<?php echo esc_attr( $ta3lim_key ); ?>" <?php selected( $ta3lim_quiz_defaults['results'], $ta3lim_key ); ?>><?php echo esc_html( $ta3lim_label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
 			<p class="ta3lim-fields__wide">
 				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_quizzes_last" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_quizzes_last', true ) ); ?>> <?php esc_html_e( 'Quizzes open once every lesson is done', 'ta3lim' ); ?></label><br>
@@ -426,6 +440,9 @@ class Course_Builder {
 		$prereq = isset( $_POST['ta3lim_prerequisites'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_prerequisites'] ) ) : array();
 		update_post_meta( $post_id, '_ta3lim_prerequisites', array_values( array_diff( array_filter( $prereq ), array( $post_id ) ) ) );
 		update_post_meta( $post_id, '_ta3lim_sequential', empty( $_POST['ta3lim_sequential'] ) ? '' : '1' );
+		update_post_meta( $post_id, '_ta3lim_quiz_time_limit', isset( $_POST['ta3lim_quiz_time_limit'] ) ? min( 1440, absint( $_POST['ta3lim_quiz_time_limit'] ) ) : 0 );
+		$ta3lim_results = isset( $_POST['ta3lim_quiz_results'] ) ? sanitize_key( wp_unslash( $_POST['ta3lim_quiz_results'] ) ) : 'now';
+		update_post_meta( $post_id, '_ta3lim_quiz_results', in_array( $ta3lim_results, \Ta3lim\Quiz::RESULTS, true ) ? $ta3lim_results : 'now' );
 		update_post_meta( $post_id, '_ta3lim_quizzes_last', empty( $_POST['ta3lim_quizzes_last'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_reel', empty( $_POST['ta3lim_reel'] ) ? '0' : '1' );
 		update_post_meta( $post_id, '_ta3lim_certificate', empty( $_POST['ta3lim_certificate'] ) ? '0' : '1' );

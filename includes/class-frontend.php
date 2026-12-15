@@ -104,7 +104,9 @@ class Frontend {
 			array(
 				'timeUp'  => __( 'Time is up. Your answers are being sent.', 'ta3lim' ),
 				'confirm' => __( 'Hand in the quiz now? You will not be able to change your answers.', 'ta3lim' ),
-				'left'    => __( 'Time left', 'ta3lim' ),
+				'left'       => __( 'Time left', 'ta3lim' ),
+				'lowTime'    => __( 'A quarter of the time is left.', 'ta3lim' ),
+				'lastMinute' => __( 'Last minute. Your answers will be handed in by themselves.', 'ta3lim' ),
 				/* translators: 1: number of the question, 2: number of questions */
 				'step'    => __( 'Question %1$d of %2$d', 'ta3lim' ),
 			)

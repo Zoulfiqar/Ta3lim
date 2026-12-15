@@ -22,6 +22,25 @@ class Actions {
 			add_action( 'admin_post_ta3lim_' . $action, array( __CLASS__, $action ) );
 			add_action( 'admin_post_nopriv_ta3lim_' . $action, array( __CLASS__, 'login_first' ) );
 		}
+		add_action( 'wp_ajax_ta3lim_quiz_save', array( __CLASS__, 'quiz_save' ) );
+	}
+
+	/**
+	 * Saves the answers of a quiz in progress, sent by the browser as the
+	 * student goes (same nonce as handing it in). Answers in JSON.
+	 */
+	public static function quiz_save() {
+		$nonce = isset( $_POST['_ta3lim_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_ta3lim_nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'ta3lim_quiz_submit' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		$attempt = Quiz::get_attempt( self::int( 'attempt_id' ) );
+		if ( ! $attempt || (int) $attempt->user_id !== get_current_user_id() ) {
+			wp_send_json_error( null, 403 );
+		}
+		$raw = isset( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Quiz::sanitize_answers().
+		$ok  = Quiz::save_draft( $attempt, Quiz::sanitize_answers( $attempt->questions, $raw ) );
+		wp_send_json( array( 'saved' => $ok ) );
 	}
 
 	/**
@@ -143,6 +162,10 @@ class Actions {
 		if ( 'in_progress' === $attempt->status ) {
 			$raw     = isset( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Quiz::sanitize_answers().
 			$answers = Quiz::sanitize_answers( $attempt->questions, $raw );
+			// Too late: only what was saved before the end counts, never answers sent afterwards.
+			if ( Quiz::is_expired( $attempt ) ) {
+				$answers = $attempt->answers;
+			}
 			// "Abandon" mode: answers sent after the time limit do not count.
 			$ta3lim_end = Quiz::deadline( $attempt );
 			if ( 'abandon' === ta3lim_option( 'quiz_time_up' ) && $ta3lim_end && time() >= $ta3lim_end ) {

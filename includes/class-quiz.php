@@ -24,6 +24,22 @@ class Quiz {
 	const TYPES = array( 'single', 'multiple', 'true_false', 'short', 'matching', 'ordering', 'open' );
 
 	/**
+	 * When the student sees the result: right away, once an instructor
+	 * publishes it, or never.
+	 */
+	const RESULTS = array( 'now', 'review', 'never' );
+
+	/**
+	 * Seconds allowed after the end of a timed quiz, for the time the answers take to arrive.
+	 */
+	const GRACE = 5;
+
+	/**
+	 * Most extra minutes an instructor can give a student.
+	 */
+	const MAX_EXTRA = 600;
+
+	/**
 	 * Attempts table.
 	 *
 	 * @return string
@@ -68,16 +84,168 @@ class Quiz {
 	 * @return array
 	 */
 	public static function settings( $quiz_id ) {
-		$pass = get_post_meta( $quiz_id, '_ta3lim_pass_mark', true );
+		$pass     = get_post_meta( $quiz_id, '_ta3lim_pass_mark', true );
+		$limit    = get_post_meta( $quiz_id, '_ta3lim_time_limit', true );
+		$results  = get_post_meta( $quiz_id, '_ta3lim_results', true );
+		$defaults = self::course_defaults( ta3lim_item_course( $quiz_id ) );
 		return array(
 			'pass_mark'    => '' === $pass ? 70 : min( 100, absint( $pass ) ),
-			'time_limit'   => absint( get_post_meta( $quiz_id, '_ta3lim_time_limit', true ) ),
+			// Empty: the course's default. 0: no time limit.
+			'time_limit'   => '' === $limit ? $defaults['time_limit'] : absint( $limit ),
+			'own_limit'    => '' === $limit ? '' : absint( $limit ),
+			'results'      => in_array( $results, self::RESULTS, true ) ? $results : $defaults['results'],
+			'own_results'  => in_array( $results, self::RESULTS, true ) ? $results : '',
 			'max_attempts' => absint( get_post_meta( $quiz_id, '_ta3lim_max_attempts', true ) ),
 			'randomize'    => (bool) get_post_meta( $quiz_id, '_ta3lim_randomize', true ),
 			'show_answers' => '0' !== get_post_meta( $quiz_id, '_ta3lim_show_answers', true ),
 			// One question per screen, the result shown only when the student opens it.
 			'one_by_one'   => '0' !== get_post_meta( $quiz_id, '_ta3lim_one_by_one', true ),
 		);
+	}
+
+	/**
+	 * What the quizzes of a course do unless they say otherwise.
+	 *
+	 * @param int $course_id Course.
+	 * @return array time_limit (minutes, 0 = none), results (now, review or never).
+	 */
+	public static function course_defaults( $course_id ) {
+		$results = $course_id ? get_post_meta( $course_id, '_ta3lim_quiz_results', true ) : '';
+		return array(
+			'time_limit' => $course_id ? absint( get_post_meta( $course_id, '_ta3lim_quiz_time_limit', true ) ) : 0,
+			'results'    => in_array( $results, self::RESULTS, true ) ? $results : 'now',
+		);
+	}
+
+	/**
+	 * Labels of the result modes.
+	 *
+	 * @return string[]
+	 */
+	public static function results_labels() {
+		return array(
+			'now'    => __( 'Right after the quiz', 'ta3lim' ),
+			'review' => __( 'Once an instructor publishes them', 'ta3lim' ),
+			'never'  => __( 'Never (only instructors see them)', 'ta3lim' ),
+		);
+	}
+
+	/**
+	 * Extra minutes a student gets on every timed quiz.
+	 *
+	 * @param int $user_id User.
+	 * @return int
+	 */
+	public static function extra_time( $user_id ) {
+		return min( self::MAX_EXTRA, absint( get_user_meta( $user_id, '_ta3lim_extra_time', true ) ) );
+	}
+
+	/**
+	 * Can the student see the score and the correction of this attempt?
+	 * Instructors always can: this only rules what the student is shown.
+	 *
+	 * @param object $attempt Attempt.
+	 * @return bool
+	 */
+	public static function results_visible( $attempt ) {
+		if ( 'in_progress' === $attempt->status ) {
+			return false;
+		}
+		switch ( self::settings( (int) $attempt->quiz_id )['results'] ) {
+			case 'never':
+				return false;
+			case 'review':
+				$published = self::published( (int) $attempt->user_id, (int) $attempt->quiz_id );
+				return $published && $attempt->finished_at && strtotime( $attempt->finished_at . ' UTC' ) <= $published;
+			default:
+				return true;
+		}
+	}
+
+	/**
+	 * When the results of a quiz were last published to a student (Unix time, 0 if never).
+	 *
+	 * @param int $user_id User.
+	 * @param int $quiz_id Quiz.
+	 * @return int
+	 */
+	public static function published( $user_id, $quiz_id ) {
+		$list = get_user_meta( $user_id, '_ta3lim_published', true );
+		return is_array( $list ) && isset( $list[ $quiz_id ] ) ? (int) $list[ $quiz_id ] : 0;
+	}
+
+	/**
+	 * Does a student have a finished attempt whose result waits to be published?
+	 *
+	 * @param int $user_id User.
+	 * @param int $quiz_id Quiz.
+	 * @return bool
+	 */
+	public static function waiting( $user_id, $quiz_id ) {
+		if ( 'review' !== self::settings( $quiz_id )['results'] ) {
+			return false;
+		}
+		foreach ( self::user_attempts( $user_id, $quiz_id ) as $attempt ) {
+			if ( 'in_progress' !== $attempt->status && ! self::results_visible( $attempt ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Shows students their results of a quiz: every attempt finished until now.
+	 * Later attempts wait for the next publication.
+	 *
+	 * @param int   $quiz_id  Quiz.
+	 * @param int[] $user_ids Students.
+	 * @return int Students who had a result waiting.
+	 */
+	public static function publish( $quiz_id, $user_ids ) {
+		$told = array();
+		foreach ( array_unique( array_map( 'absint', (array) $user_ids ) ) as $user_id ) {
+			if ( ! $user_id || ! self::waiting( $user_id, $quiz_id ) ) {
+				continue;
+			}
+			$list             = get_user_meta( $user_id, '_ta3lim_published', true );
+			$list             = is_array( $list ) ? $list : array();
+			$list[ $quiz_id ] = time();
+			update_user_meta( $user_id, '_ta3lim_published', $list );
+			$told[] = $user_id;
+		}
+		if ( $told ) {
+			Notifications::send(
+				$told,
+				'quiz_graded',
+				/* translators: %s: quiz title */
+				sprintf( __( 'Your results for “%s” are published.', 'ta3lim' ), get_the_title( $quiz_id ) ),
+				get_permalink( $quiz_id )
+			);
+			/**
+			 * Results of a quiz were published to students.
+			 *
+			 * @param int   $quiz_id  Quiz.
+			 * @param int[] $user_ids Students who had a result waiting.
+			 */
+			do_action( 'ta3lim_quiz_published', $quiz_id, $told );
+		}
+		return count( $told );
+	}
+
+	/**
+	 * Keeps the answers given so far, so that a timed quiz ended by the
+	 * server (closed tab, lost connection) is graded with them.
+	 *
+	 * @param object $attempt Attempt (decoded).
+	 * @param array  $answers Clean answers.
+	 * @return bool Saved.
+	 */
+	public static function save_draft( $attempt, $answers ) {
+		global $wpdb;
+		if ( 'in_progress' !== $attempt->status || self::is_expired( $attempt ) ) {
+			return false;
+		}
+		return false !== $wpdb->update( self::table(), array( 'answers' => wp_json_encode( $answers ) ), array( 'id' => $attempt->id, 'status' => 'in_progress' ) );
 	}
 
 	/**
@@ -321,7 +489,8 @@ class Quiz {
 				continue;
 			}
 			if ( self::is_expired( $attempt ) ) {
-				self::submit( $attempt, array() );
+				// Graded with the answers the browser saved along the way.
+				self::submit( $attempt, $attempt->answers );
 				continue;
 			}
 			return $attempt;
@@ -358,18 +527,33 @@ class Quiz {
 	 */
 	public static function deadline( $attempt ) {
 		$limit = self::settings( $attempt->quiz_id )['time_limit'];
-		return $limit ? strtotime( $attempt->started_at . ' UTC' ) + $limit * MINUTE_IN_SECONDS : 0;
+		if ( ! $limit ) {
+			return 0;
+		}
+		$limit += self::extra_time( (int) $attempt->user_id );
+		return strtotime( $attempt->started_at . ' UTC' ) + $limit * MINUTE_IN_SECONDS;
 	}
 
 	/**
-	 * Is the time over (with 30 seconds of grace for slow connections)?
+	 * Length of an attempt in seconds, extra time included (0 without time limit).
+	 *
+	 * @param object $attempt Attempt.
+	 * @return int
+	 */
+	public static function duration( $attempt ) {
+		$deadline = self::deadline( $attempt );
+		return $deadline ? $deadline - strtotime( $attempt->started_at . ' UTC' ) : 0;
+	}
+
+	/**
+	 * Is the time over (with a few seconds of grace for the answers to arrive)?
 	 *
 	 * @param object $attempt Attempt.
 	 * @return bool
 	 */
 	public static function is_expired( $attempt ) {
 		$deadline = self::deadline( $attempt );
-		return $deadline && time() > $deadline + 30;
+		return $deadline && time() > $deadline + self::GRACE;
 	}
 
 	/**

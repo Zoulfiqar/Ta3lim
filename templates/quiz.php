@@ -61,14 +61,21 @@ if ( $args['access'] && ! $args['locked'] ) :
 	if ( 'form' === $args['view'] ) :
 		$ta3lim_deadline = Ta3lim\Quiz::deadline( $ta3lim_attempt );
 		$ta3lim_total    = count( $ta3lim_attempt->questions );
+		$ta3lim_hidden   = 'now' !== $ta3lim_settings['results'];
 		// One question per screen: the script shows them one by one; without it, the whole form stays.
 		$ta3lim_steps = $ta3lim_settings['one_by_one'] && $ta3lim_total > 1;
 		?>
-		<form class="ta3lim-quiz<?php echo $ta3lim_steps ? ' ta3lim-quiz--steps' : ''; ?>" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-now="<?php echo (int) time(); ?>" data-attempt="<?php echo (int) $ta3lim_attempt->id; ?>" <?php echo $ta3lim_steps ? 'data-ta3lim-steps autocomplete="off"' : ''; ?>>
+		<form class="ta3lim-quiz<?php echo $ta3lim_steps ? ' ta3lim-quiz--steps' : ''; ?>" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-limit="<?php echo (int) Ta3lim\Quiz::duration( $ta3lim_attempt ); ?>" data-now="<?php echo (int) time(); ?>" data-attempt="<?php echo (int) $ta3lim_attempt->id; ?>" data-save="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" <?php echo $ta3lim_steps ? 'data-ta3lim-steps autocomplete="off"' : ''; ?>>
 			<?php echo ta3lim_form_fields( 'ta3lim_quiz_submit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<input type="hidden" name="attempt_id" value="<?php echo (int) $ta3lim_attempt->id; ?>">
 			<?php if ( $ta3lim_deadline ) : ?>
-				<div class="ta3lim-timer" aria-live="polite"><?php esc_html_e( 'Time left', 'ta3lim' ); ?> <strong data-ta3lim-timer>--:--</strong></div>
+				<div class="ta3lim-timer" role="timer">
+					<svg class="ta3lim-timer__clock" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2M10 3h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+					<span class="ta3lim-timer__label"><?php esc_html_e( 'Time left', 'ta3lim' ); ?></span>
+					<strong data-ta3lim-timer>--:--</strong>
+					<span class="ta3lim-timer__bar" aria-hidden="true"><span data-ta3lim-timer-bar></span></span>
+					<span class="screen-reader-text" data-ta3lim-timer-say aria-live="assertive"></span>
+				</div>
 			<?php endif; ?>
 
 			<?php if ( $ta3lim_steps ) : ?>
@@ -161,7 +168,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 			<?php if ( $ta3lim_steps ) : ?>
 				<div class="ta3lim-steps__actions" data-ta3lim-next-box hidden>
 					<button type="button" class="ta3lim-button ta3lim-button--wide" data-ta3lim-next disabled><?php esc_html_e( 'Confirm my answer', 'ta3lim' ); ?></button>
-					<p class="ta3lim-steps__hint"><?php esc_html_e( 'No correction for now: you will see your result at the end.', 'ta3lim' ); ?></p>
+					<p class="ta3lim-steps__hint"><?php echo $ta3lim_hidden ? esc_html__( 'No correction here: your instructor sees your answers.', 'ta3lim' ) : esc_html__( 'No correction for now: you will see your result at the end.', 'ta3lim' ); ?></p>
 				</div>
 				<div class="ta3lim-done" data-ta3lim-done hidden tabindex="-1">
 					<svg class="ta3lim-done__mark" viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor" opacity=".12"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -171,16 +178,39 @@ if ( $args['access'] && ! $args['locked'] ) :
 						echo esc_html( sprintf( _n( '%d answer saved', '%d answers saved', $ta3lim_total, 'ta3lim' ), $ta3lim_total ) );
 						?>
 					</h2>
-					<p class="ta3lim-done__text"><?php esc_html_e( 'Your result is ready. It stays hidden until you open it.', 'ta3lim' ); ?></p>
+					<p class="ta3lim-done__text"><?php echo $ta3lim_hidden ? esc_html__( 'Hand them in to finish the quiz.', 'ta3lim' ) : esc_html__( 'Your result is ready. It stays hidden until you open it.', 'ta3lim' ); ?></p>
 					<ol class="ta3lim-done__dots" aria-hidden="true">
 						<?php for ( $ta3lim_d = 1; $ta3lim_d <= $ta3lim_total; $ta3lim_d++ ) : ?>
 							<li><?php echo (int) $ta3lim_d; ?></li>
 						<?php endfor; ?>
 					</ol>
-					<button type="submit" class="ta3lim-button ta3lim-button--wide" data-ta3lim-reveal><?php esc_html_e( 'See my result', 'ta3lim' ); ?></button>
+					<button type="submit" class="ta3lim-button ta3lim-button--wide" data-ta3lim-reveal><?php echo $ta3lim_hidden ? esc_html__( 'Hand in my answers', 'ta3lim' ) : esc_html__( 'See my result', 'ta3lim' ); ?></button>
 				</div>
 			<?php endif; ?>
 		</form>
+		<?php
+
+	elseif ( 'result' === $args['view'] && ! Ta3lim\Quiz::results_visible( $ta3lim_attempt ) ) :
+		// The score, the status and the correction stay on the server.
+		?>
+		<div class="ta3lim-result ta3lim-result--handed">
+			<p class="ta3lim-result__quiz"><?php echo esc_html( get_the_title( $ta3lim_quiz ) ); ?></p>
+			<svg class="ta3lim-done__mark" viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor" opacity=".12"/><path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+			<h2 class="ta3lim-result__title"><?php esc_html_e( 'Answers handed in', 'ta3lim' ); ?></h2>
+			<p>
+				<?php
+				echo 'review' === $ta3lim_settings['results']
+					? esc_html__( 'Your instructor will publish the results. You will be told when they are ready.', 'ta3lim' )
+					: esc_html__( 'The results of this quiz are not shown to students. Your instructor sees them.', 'ta3lim' );
+				?>
+			</p>
+		</div>
+		<div class="ta3lim-row ta3lim-result__actions">
+			<?php if ( $args['course_id'] ) : ?>
+				<a class="ta3lim-button ta3lim-button--wide" href="<?php echo esc_url( get_permalink( $args['course_id'] ) ); ?>"><?php esc_html_e( 'Back to the course', 'ta3lim' ); ?></a>
+			<?php endif; ?>
+			<a class="ta3lim-button ta3lim-button--ghost ta3lim-button--wide" href="<?php echo esc_url( get_permalink( $ta3lim_quiz ) ); ?>"><?php esc_html_e( 'Back to the quiz', 'ta3lim' ); ?></a>
+		</div>
 		<?php
 
 	elseif ( 'result' === $args['view'] ) :
@@ -345,7 +375,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 				<?php
 				echo $ta3lim_settings['time_limit']
 					/* translators: %s: duration */
-					? esc_html( sprintf( __( 'Time limit: %s', 'ta3lim' ), ta3lim_duration( $ta3lim_settings['time_limit'] ) ) )
+					? esc_html( sprintf( __( 'Time limit: %s', 'ta3lim' ), ta3lim_duration( $ta3lim_settings['time_limit'] + ( $args['user_id'] ? Ta3lim\Quiz::extra_time( $args['user_id'] ) : 0 ) ) ) )
 					: esc_html__( 'No time limit', 'ta3lim' );
 				?>
 			</li>
@@ -364,6 +394,29 @@ if ( $args['access'] && ! $args['locked'] ) :
 				</li>
 			<?php endif; ?>
 		</ul>
+
+		<?php if ( $ta3lim_settings['time_limit'] && $args['user_id'] && $args['count'] && 0 !== $args['left'] ) : ?>
+			<?php $ta3lim_minutes = $ta3lim_settings['time_limit'] + Ta3lim\Quiz::extra_time( $args['user_id'] ); ?>
+			<div class="ta3lim-notice ta3lim-timer-warning">
+				<p><strong>
+					<?php
+					/* translators: %s: duration */
+					echo esc_html( sprintf( __( 'You will have %s.', 'ta3lim' ), ta3lim_duration( $ta3lim_minutes ) ) );
+					?>
+				</strong></p>
+				<p><?php esc_html_e( 'The time starts when you press the button and keeps running if you leave the page. At the end, your answers are handed in by themselves.', 'ta3lim' ); ?></p>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( 'now' !== $ta3lim_settings['results'] ) : ?>
+			<p class="ta3lim-muted">
+				<?php
+				echo 'review' === $ta3lim_settings['results']
+					? esc_html__( 'Your instructor publishes the results after the quiz.', 'ta3lim' )
+					: esc_html__( 'The results of this quiz are not shown to students.', 'ta3lim' );
+				?>
+			</p>
+		<?php endif; ?>
 
 		<?php if ( ! $args['user_id'] ) : ?>
 			<a class="ta3lim-button" href="<?php echo esc_url( wp_login_url( get_permalink( $ta3lim_quiz ) ) ); ?>"><?php esc_html_e( 'Log in to take the quiz', 'ta3lim' ); ?></a>
@@ -396,10 +449,11 @@ if ( $args['access'] && ! $args['locked'] ) :
 							continue;
 						}
 						?>
+						<?php $ta3lim_seen = Ta3lim\Quiz::results_visible( $ta3lim_row ); ?>
 						<tr>
 							<td><a href="<?php echo esc_url( add_query_arg( 'attempt', (int) $ta3lim_row->id, get_permalink( $ta3lim_quiz ) ) ); ?>"><?php echo esc_html( ta3lim_date( $ta3lim_row->finished_at ) ); ?></a></td>
-							<td><?php echo esc_html( $ta3lim_row->max_score > 0 ? round( $ta3lim_row->score * 100 / $ta3lim_row->max_score ) . '%' : '100%' ); ?></td>
-							<td><?php echo esc_html( $ta3lim_labels[ $ta3lim_row->status ] ); ?></td>
+							<td><?php echo esc_html( ! $ta3lim_seen ? '—' : ( $ta3lim_row->max_score > 0 ? round( $ta3lim_row->score * 100 / $ta3lim_row->max_score ) . '%' : '100%' ) ); ?></td>
+							<td><?php echo esc_html( $ta3lim_seen ? $ta3lim_labels[ $ta3lim_row->status ] : __( 'Answers handed in', 'ta3lim' ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>

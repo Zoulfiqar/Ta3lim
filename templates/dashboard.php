@@ -109,11 +109,12 @@ $ta3lim_course_row = static function ( $row ) {
 				</thead>
 				<tbody>
 				<?php foreach ( $args['attempts'] as $ta3lim_a ) : ?>
+					<?php $ta3lim_seen = Ta3lim\Quiz::results_visible( $ta3lim_a ); ?>
 					<tr>
 						<td><a href="<?php echo esc_url( add_query_arg( 'attempt', (int) $ta3lim_a->id, get_permalink( $ta3lim_a->quiz_id ) ) ); ?>"><?php echo esc_html( get_the_title( $ta3lim_a->quiz_id ) ); ?></a></td>
 						<td><?php echo esc_html( ta3lim_date( $ta3lim_a->finished_at ) ); ?></td>
-						<td><?php echo esc_html( $ta3lim_a->max_score > 0 ? round( $ta3lim_a->score * 100 / $ta3lim_a->max_score ) . '%' : '100%' ); ?></td>
-						<td><?php echo esc_html( isset( $ta3lim_status[ $ta3lim_a->status ] ) ? $ta3lim_status[ $ta3lim_a->status ] : $ta3lim_a->status ); ?></td>
+						<td><?php echo esc_html( ! $ta3lim_seen ? '—' : ( $ta3lim_a->max_score > 0 ? round( $ta3lim_a->score * 100 / $ta3lim_a->max_score ) . '%' : '100%' ) ); ?></td>
+						<td><?php echo esc_html( ! $ta3lim_seen ? __( 'Answers handed in', 'ta3lim' ) : ( isset( $ta3lim_status[ $ta3lim_a->status ] ) ? $ta3lim_status[ $ta3lim_a->status ] : $ta3lim_a->status ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>

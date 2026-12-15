@@ -64,8 +64,17 @@ class Quiz_Editor {
 			<input type="number" min="0" max="100" class="small-text" name="ta3lim_pass_mark" id="ta3lim_pass_mark" value="<?php echo (int) $s['pass_mark']; ?>">
 		</p>
 		<p>
-			<label for="ta3lim_time_limit"><?php esc_html_e( 'Time limit in minutes (0 = none)', 'ta3lim' ); ?></label>
-			<input type="number" min="0" class="small-text" name="ta3lim_time_limit" id="ta3lim_time_limit" value="<?php echo (int) $s['time_limit']; ?>">
+			<label for="ta3lim_time_limit"><?php esc_html_e( 'Time limit in minutes (0 = none, empty = the course default)', 'ta3lim' ); ?></label>
+			<input type="number" min="0" max="1440" class="small-text" name="ta3lim_time_limit" id="ta3lim_time_limit" value="<?php echo esc_attr( (string) $s['own_limit'] ); ?>" placeholder="<?php echo (int) $s['time_limit']; ?>">
+		</p>
+		<p>
+			<label for="ta3lim_results"><?php esc_html_e( 'Students see their score and the correction', 'ta3lim' ); ?></label><br>
+			<select name="ta3lim_results" id="ta3lim_results">
+				<option value=""><?php esc_html_e( 'As the course says', 'ta3lim' ); ?></option>
+				<?php foreach ( Quiz::results_labels() as $ta3lim_key => $ta3lim_label ) : ?>
+					<option value="<?php echo esc_attr( $ta3lim_key ); ?>" <?php selected( $s['own_results'], $ta3lim_key ); ?>><?php echo esc_html( $ta3lim_label ); ?></option>
+				<?php endforeach; ?>
+			</select>
 		</p>
 		<p>
 			<label for="ta3lim_max_attempts"><?php esc_html_e( 'Attempts allowed (0 = unlimited)', 'ta3lim' ); ?></label>
@@ -99,7 +108,10 @@ class Quiz_Editor {
 
 		Course_Builder::save_course_link( $post_id );
 		update_post_meta( $post_id, '_ta3lim_pass_mark', isset( $_POST['ta3lim_pass_mark'] ) ? min( 100, absint( $_POST['ta3lim_pass_mark'] ) ) : 70 );
-		update_post_meta( $post_id, '_ta3lim_time_limit', isset( $_POST['ta3lim_time_limit'] ) ? absint( $_POST['ta3lim_time_limit'] ) : 0 );
+		$limit = isset( $_POST['ta3lim_time_limit'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['ta3lim_time_limit'] ) ) ) : '';
+		update_post_meta( $post_id, '_ta3lim_time_limit', '' === $limit ? '' : (string) min( 1440, absint( $limit ) ) );
+		$results = isset( $_POST['ta3lim_results'] ) ? sanitize_key( wp_unslash( $_POST['ta3lim_results'] ) ) : '';
+		update_post_meta( $post_id, '_ta3lim_results', in_array( $results, Quiz::RESULTS, true ) ? $results : '' );
 		update_post_meta( $post_id, '_ta3lim_max_attempts', isset( $_POST['ta3lim_max_attempts'] ) ? absint( $_POST['ta3lim_max_attempts'] ) : 0 );
 		update_post_meta( $post_id, '_ta3lim_randomize', empty( $_POST['ta3lim_randomize'] ) ? '' : '1' );
 		update_post_meta( $post_id, '_ta3lim_show_answers', empty( $_POST['ta3lim_show_answers'] ) ? '0' : '1' );

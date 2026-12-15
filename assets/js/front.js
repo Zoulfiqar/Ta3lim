@@ -218,19 +218,82 @@
 		return window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 	}
 
+	/**
+	 * Sends the answers given so far to the server, so that a quiz ended by
+	 * the server (closed tab, lost connection) is graded with them.
+	 */
+	function startSaving() {
+		var url = form.getAttribute( 'data-save' );
+		if ( ! url || ! window.fetch || ! window.FormData ) {
+			return;
+		}
+		var timer = null;
+		var last = '';
+
+		function send() {
+			timer = null;
+			if ( sent ) {
+				return;
+			}
+			var data = new FormData( form );
+			data.set( 'action', 'ta3lim_quiz_save' );
+			var parts = [];
+			data.forEach( function ( value, name ) {
+				if ( 0 === name.indexOf( 'answers[' ) ) {
+					parts.push( name + '=' + value );
+				}
+			} );
+			var now = parts.join( '&' );
+			if ( now === last ) {
+				return;
+			}
+			last = now;
+			window.fetch( url, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true } ).catch( function () {
+				last = '';
+			} );
+		}
+
+		function later() {
+			if ( ! timer ) {
+				timer = window.setTimeout( send, 1500 );
+			}
+		}
+
+		form.addEventListener( 'change', later );
+		form.addEventListener( 'input', later );
+		document.addEventListener( 'visibilitychange', function () {
+			if ( 'hidden' === document.visibilityState ) {
+				send();
+			}
+		} );
+	}
+
 	function startTimer() {
 		var deadline = parseInt( form.getAttribute( 'data-deadline' ), 10 ) || 0;
 		var output = form.querySelector( '[data-ta3lim-timer]' );
 		if ( ! deadline || ! output ) {
 			return;
 		}
+		startSaving();
 
 		// The server and the browser clocks may differ: count from the server time.
 		var skew = ( parseInt( form.getAttribute( 'data-now' ), 10 ) || 0 ) * 1000 - Date.now();
-		var box = output.parentNode;
+		var limit = parseInt( form.getAttribute( 'data-limit' ), 10 ) || 0;
+		var box = output.closest( '.ta3lim-timer' ) || output.parentNode;
+		var bar = box.querySelector( '[data-ta3lim-timer-bar]' );
+		var say = box.querySelector( '[data-ta3lim-timer-say]' );
+		var told = {};
 
 		function pad( n ) {
 			return n < 10 ? '0' + n : String( n );
+		}
+
+		// Screen readers hear the time only at a few moments, not every second.
+		function announce( key, text ) {
+			if ( say && text && ! told[ key ] ) {
+				told[ key ] = true;
+				say.textContent = text;
+			}
 		}
 
 		function tick() {
@@ -238,8 +301,19 @@
 			var h = Math.floor( left / 3600 );
 			var m = Math.floor( ( left % 3600 ) / 60 );
 			var s = left % 60;
+			var share = limit ? left / limit : 1;
 			output.textContent = ( h ? h + ':' + pad( m ) : pad( m ) ) + ':' + pad( s );
+			box.classList.toggle( 'is-low', share <= 0.25 && left > 60 );
 			box.classList.toggle( 'is-urgent', left <= 60 );
+			if ( bar ) {
+				bar.style.width = Math.max( 0, Math.min( 100, share * 100 ) ) + '%';
+			}
+			if ( share <= 0.25 && left > 60 ) {
+				announce( 'low', i18n.lowTime );
+			}
+			if ( left <= 60 && left > 0 ) {
+				announce( 'last', i18n.lastMinute );
+			}
 			if ( left <= 0 && ! sent ) {
 				sent = true;
 				if ( i18n.timeUp ) {

@@ -20,13 +20,17 @@ class Gradebook {
 	/**
 	 * Score of a quiz in percent, or null without a finished attempt.
 	 *
-	 * @param int $user_id User.
-	 * @param int $quiz_id Quiz.
+	 * @param int  $user_id     User.
+	 * @param int  $quiz_id     Quiz.
+	 * @param bool $for_student Leave out the results the student may not see yet.
 	 * @return float|null
 	 */
-	public static function quiz( $user_id, $quiz_id ) {
+	public static function quiz( $user_id, $quiz_id, $for_student = false ) {
 		$scores = array();
 		foreach ( array_reverse( Quiz::user_attempts( $user_id, $quiz_id ) ) as $attempt ) {
+			if ( $for_student && ! Quiz::results_visible( $attempt ) ) {
+				continue;
+			}
 			if ( in_array( $attempt->status, array( 'passed', 'failed' ), true ) ) {
 				$scores[] = $attempt->max_score > 0 ? $attempt->score * 100 / $attempt->max_score : 100;
 			}
@@ -81,14 +85,15 @@ class Gradebook {
 	/**
 	 * Grades of a student in a course.
 	 *
-	 * @param int $user_id   User.
-	 * @param int $course_id Course.
+	 * @param int  $user_id     User.
+	 * @param int  $course_id   Course.
+	 * @param bool $for_student Leave out the quiz results the student may not see yet.
 	 * @return array items (id => percent or null), average (float or null).
 	 */
-	public static function course( $user_id, $course_id ) {
+	public static function course( $user_id, $course_id, $for_student = false ) {
 		$items = array();
 		foreach ( self::graded_items( $course_id ) as $id ) {
-			$items[ $id ] = 'quiz' === ta3lim_item_kind( $id ) ? self::quiz( $user_id, $id ) : self::assignment( $user_id, $id );
+			$items[ $id ] = 'quiz' === ta3lim_item_kind( $id ) ? self::quiz( $user_id, $id, $for_student ) : self::assignment( $user_id, $id );
 		}
 		$known = array_filter(
 			$items,

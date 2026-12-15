@@ -395,6 +395,8 @@ function ta3lim_flash() {
 		'file_error'    => array( 'error', __( 'A file could not be uploaded. Check its type and size.', 'ta3lim' ) ),
 		'empty'         => array( 'error', __( 'Write something first.', 'ta3lim' ) ),
 		'not_open'      => array( 'error', __( 'This step is not open yet.', 'ta3lim' ) ),
+		'published'     => array( 'success', __( 'The results are published. The students can see them now.', 'ta3lim' ) ),
+		'extra_time'    => array( 'success', __( 'The extra time is saved.', 'ta3lim' ) ),
 		'error'         => array( 'error', __( 'Something went wrong. Please try again.', 'ta3lim' ) ),
 	);
 	if ( ! isset( $messages[ $code ] ) ) {

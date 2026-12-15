@@ -179,6 +179,10 @@ class Notifications {
 	 */
 	public static function on_quiz_reviewed( $attempt, $status ) {
 		unset( $status );
+		// Hidden results: the student hears about them when they are published.
+		if ( ! Quiz::results_visible( $attempt ) ) {
+			return;
+		}
 		self::send(
 			(int) $attempt->user_id,
 			'quiz_graded',

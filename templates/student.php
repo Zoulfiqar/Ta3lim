@@ -71,6 +71,8 @@ $ta3lim_kinds  = array(
 		<li><strong><?php echo esc_html( Gradebook::format( $args['average'] ) ); ?></strong><span><?php esc_html_e( 'quiz average', 'ta3lim' ); ?></span></li>
 	</ul>
 
+	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
 	<nav class="ta3lim-record__tabs" aria-label="<?php esc_attr_e( 'Record', 'ta3lim' ); ?>">
 		<?php foreach ( $args['tabs'] as $ta3lim_slug => $ta3lim_label ) : ?>
 			<a href="<?php echo esc_url( add_query_arg( 'tab', $ta3lim_slug, $args['url'] ) ); ?>" <?php echo $args['tab'] === $ta3lim_slug ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $ta3lim_label ); ?></a>
@@ -183,6 +185,18 @@ $ta3lim_kinds  = array(
 			break;
 
 		case 'quizzes':
+			?>
+			<form class="ta3lim-record__extra" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+				<?php echo ta3lim_form_fields( 'ta3lim_extra_time' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+				<label for="ta3lim-extra"><?php esc_html_e( 'Extra time on timed quizzes', 'ta3lim' ); ?></label>
+				<span class="ta3lim-record__extra-field">
+					<input type="number" id="ta3lim-extra" name="minutes" min="0" max="<?php echo (int) Ta3lim\Quiz::MAX_EXTRA; ?>" inputmode="numeric" value="<?php echo (int) $args['extra']; ?>">
+					<span><?php esc_html_e( 'min', 'ta3lim' ); ?></span>
+					<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Save', 'ta3lim' ); ?></button>
+				</span>
+			</form>
+			<?php
 			if ( ! $args['quizzes'] ) :
 				?>
 				<p class="ta3lim-record__none"><?php esc_html_e( 'No quiz finished yet.', 'ta3lim' ); ?></p>
@@ -211,8 +225,23 @@ $ta3lim_kinds  = array(
 								<?php if ( $ta3lim_last['timed_out'] ) : ?>
 									<span class="ta3lim-flag ta3lim-flag--low"><?php esc_html_e( 'ended by the timer', 'ta3lim' ); ?></span>
 								<?php endif; ?>
+								<?php if ( $ta3lim_quiz['waiting'] ) : ?>
+									<span class="ta3lim-flag ta3lim-flag--idle"><?php esc_html_e( 'result not published', 'ta3lim' ); ?></span>
+								<?php elseif ( 'never' === $ta3lim_quiz['results'] ) : ?>
+									<span class="ta3lim-flag"><?php esc_html_e( 'hidden from the student', 'ta3lim' ); ?></span>
+								<?php endif; ?>
 							</span>
 						</summary>
+						<?php if ( $ta3lim_quiz['waiting'] ) : ?>
+							<form class="ta3lim-quizcard__publish" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+								<?php echo ta3lim_form_fields( 'ta3lim_publish_results' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_quiz['id']; ?>">
+								<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+								<input type="hidden" name="back" value="<?php echo esc_url( Ta3lim\Students::url( $ta3lim_user->ID, array( 'tab' => 'quizzes' ) ) ); ?>">
+								<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Publish the results', 'ta3lim' ); ?></button>
+								<span><?php esc_html_e( 'The student sees the score and the correction of the attempts finished so far.', 'ta3lim' ); ?></span>
+							</form>
+						<?php endif; ?>
 						<?php if ( count( $ta3lim_quiz['attempts'] ) > 1 ) : ?>
 							<ol class="ta3lim-quizcard__attempts">
 								<?php foreach ( $ta3lim_quiz['attempts'] as $ta3lim_attempt ) : ?>
