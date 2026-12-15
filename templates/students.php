@@ -30,6 +30,27 @@ $ta3lim_f = $args['filters'];
 
 	<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
+	<?php if ( ! empty( $args['boards'] ) ) : ?>
+		<section class="ta3lim-roster__boards" aria-labelledby="ta3lim-boards-title">
+			<h2 id="ta3lim-boards-title"><?php echo esc_html( _n( 'My group', 'My groups', count( $args['boards'] ), 'ta3lim' ) ); ?></h2>
+			<ul>
+				<?php foreach ( $args['boards'] as $ta3lim_board ) : ?>
+					<li>
+						<a href="<?php echo esc_url( $ta3lim_board['url'] ); ?>">
+							<strong><?php echo esc_html( $ta3lim_board['title'] ); ?></strong>
+							<?php /* translators: %d: number of students */ ?>
+							<span><?php echo esc_html( sprintf( _n( '%d student', '%d students', $ta3lim_board['count'], 'ta3lim' ), $ta3lim_board['count'] ) ); ?></span>
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</a>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php if ( $args['total'] > 1 ) : ?>
+				<a class="ta3lim-button ta3lim-button--small ta3lim-button--ghost" href="<?php echo esc_url( $args['compare'] ); ?>"><?php esc_html_e( 'Compare two students', 'ta3lim' ); ?></a>
+			<?php endif; ?>
+		</section>
+	<?php endif; ?>
+
 	<?php if ( ! empty( $args['publish'] ) ) : ?>
 		<section class="ta3lim-roster__publish" aria-labelledby="ta3lim-publish-title">
 			<h2 id="ta3lim-publish-title"><?php esc_html_e( 'Results to publish', 'ta3lim' ); ?></h2>

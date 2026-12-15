@@ -162,17 +162,19 @@ class Coaching {
 	}
 
 	/**
-	 * Someone opened the record. Once per half hour and per person, so the log stays readable.
+	 * Someone opened the record (or compared it). Once per half hour and per person, so the log stays readable.
 	 *
-	 * @param int $student Student.
-	 * @param int $viewer  Instructor.
+	 * @param int    $student Student.
+	 * @param int    $viewer  Instructor.
+	 * @param string $code    viewed or compared.
+	 * @param string $subject What it was about (the other student, for a comparison).
 	 */
-	public static function log_view( $student, $viewer ) {
+	public static function log_view( $student, $viewer, $code = 'viewed', $subject = '' ) {
 		global $wpdb;
 		$table = self::table();
-		$last  = $wpdb->get_var( $wpdb->prepare( "SELECT created_at FROM {$table} WHERE student_id = %d AND author_id = %d AND kind = 'log' AND extra = 'viewed' ORDER BY id DESC LIMIT 1", $student, $viewer ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$last  = $wpdb->get_var( $wpdb->prepare( "SELECT created_at FROM {$table} WHERE student_id = %d AND author_id = %d AND kind = 'log' AND extra = %s AND body = %s ORDER BY id DESC LIMIT 1", $student, $viewer, $code, wp_strip_all_tags( $subject ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( ! $last || time() - strtotime( $last . ' UTC' ) >= self::VIEW_GAP ) {
-			self::log( $student, $viewer, 'viewed' );
+			self::log( $student, $viewer, $code, $subject );
 		}
 	}
 
@@ -185,6 +187,8 @@ class Coaching {
 		return array(
 			/* translators: %1$s: person */
 			'viewed'     => __( '%1$s opened the record', 'ta3lim' ),
+			/* translators: 1: person, 2: the other student */
+			'compared'   => __( '%1$s compared the record with %2$s', 'ta3lim' ),
 			/* translators: %1$s: person */
 			'note'       => __( '%1$s wrote a note', 'ta3lim' ),
 			/* translators: %1$s: person */

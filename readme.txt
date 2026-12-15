@@ -53,6 +53,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * A log on each record says who opened it and what was done. The record can be exported as CSV, with initials instead of the full name unless asked.
 * New table `ta3lim_coaching` (database version 4), with export and erasure through the WordPress privacy tools. New filters `ta3lim_badges` and `ta3lim_encouragements`.
 * Dates follow the site language (month names were left in English).
+* Group board for instructors (`/instructor/group/<id>/`): average progress, students active in the last days, quiz average and time per student; each theme with how many students validated it, are on it or have not started; the group's strong points; the questions several students missed, to go over together; the students to keep an eye on; the last 14 days; and every student with the group average marked on their bar.
+* Compare two students (`/instructor/compare/`), measured against the average of a group they share: figures, theme by theme, strong points and what to work on. Each comparison is written in the log of both records.
+* New filter key: `ta3lim_students_slugs` now also gives `group` and `compare`.
 
 = 0.4.3 =
 * New filter `ta3lim_course_args`: what the course page shows (who manages it, the progress, the next step).

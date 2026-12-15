@@ -63,6 +63,9 @@ $ta3lim_kinds  = array(
 			<div><dt><?php esc_html_e( 'Last activity', 'ta3lim' ); ?></dt><dd><?php echo esc_html( $args['last'] ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $args['last'] . ' UTC' ) ) : Students::ago( null ) ); ?></dd></div>
 			<div><dt><?php esc_html_e( 'Days in a row', 'ta3lim' ); ?></dt><dd><?php echo (int) $args['streak']; ?></dd></div>
 		</dl>
+		<?php if ( count( Students::visible_ids( $args['viewer'] ) ) > 1 ) : ?>
+			<a class="ta3lim-record__compare" href="<?php echo esc_url( $args['compare'] ); ?>"><?php esc_html_e( 'Compare with another student', 'ta3lim' ); ?></a>
+		<?php endif; ?>
 	</div>
 
 	<ul class="ta3lim-record__numbers">

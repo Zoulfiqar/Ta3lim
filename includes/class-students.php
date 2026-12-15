@@ -138,26 +138,30 @@ class Students {
 	}
 
 	/**
-	 * The words of the two addresses, translated (formateur/eleve in French).
+	 * The words of the addresses, translated (formateur, eleve, groupe, comparer in French).
 	 *
-	 * @return array base, student.
+	 * @return array base, student, group, compare.
 	 */
 	public static function slugs() {
 		/**
 		 * The words of the addresses of the student records.
 		 *
-		 * @param array $slugs base (the list), student (one record).
+		 * @param array $slugs base (the list), student (one record), group (a group's board), compare (two students side by side).
 		 */
 		$slugs = (array) apply_filters(
 			'ta3lim_students_slugs',
 			array(
 				'base'    => __( 'instructor', 'ta3lim' ),
 				'student' => __( 'student', 'ta3lim' ),
+				'group'   => __( 'group', 'ta3lim' ),
+				'compare' => __( 'compare', 'ta3lim' ),
 			)
 		);
 		return array(
 			'base'    => sanitize_title( isset( $slugs['base'] ) ? $slugs['base'] : 'instructor' ),
 			'student' => sanitize_title( isset( $slugs['student'] ) ? $slugs['student'] : 'student' ),
+			'group'   => sanitize_title( isset( $slugs['group'] ) ? $slugs['group'] : 'group' ),
+			'compare' => sanitize_title( isset( $slugs['compare'] ) ? $slugs['compare'] : 'compare' ),
 		);
 	}
 
@@ -168,7 +172,9 @@ class Students {
 		$s = self::slugs();
 		add_rewrite_rule( '^' . $s['base'] . '/?$', 'index.php?' . self::VAR_VIEW . '=list', 'top' );
 		add_rewrite_rule( '^' . $s['base'] . '/' . $s['student'] . '/([0-9]+)/?$', 'index.php?' . self::VAR_VIEW . '=one&' . self::VAR_ID . '=$matches[1]', 'top' );
-		$key = $s['base'] . '|' . $s['student'];
+		add_rewrite_rule( '^' . $s['base'] . '/' . $s['group'] . '/([0-9]+)/?$', 'index.php?' . self::VAR_VIEW . '=group&' . self::VAR_ID . '=$matches[1]', 'top' );
+		add_rewrite_rule( '^' . $s['base'] . '/' . $s['compare'] . '/?$', 'index.php?' . self::VAR_VIEW . '=compare', 'top' );
+		$key = implode( '|', $s );
 		if ( get_option( 'ta3lim_students_rules' ) !== $key ) {
 			update_option( 'ta3lim_students_rules', $key );
 			flush_rewrite_rules( false );
@@ -204,13 +210,48 @@ class Students {
 	}
 
 	/**
+	 * Address of a group's board.
+	 *
+	 * @param int $group_id Group.
+	 * @return string
+	 */
+	public static function group_url( $group_id ) {
+		$s = self::slugs();
+		if ( ! get_option( 'permalink_structure' ) ) {
+			return add_query_arg( array( self::VAR_VIEW => 'group', self::VAR_ID => (int) $group_id ), home_url( '/' ) );
+		}
+		return home_url( user_trailingslashit( $s['base'] . '/' . $s['group'] . '/' . (int) $group_id ) );
+	}
+
+	/**
+	 * Address of the comparison of two students.
+	 *
+	 * @param int $a     First student.
+	 * @param int $b     Second student.
+	 * @param int $group Group to compare with.
+	 * @return string
+	 */
+	public static function compare_url( $a = 0, $b = 0, $group = 0 ) {
+		$s    = self::slugs();
+		$url  = get_option( 'permalink_structure' ) ? home_url( user_trailingslashit( $s['base'] . '/' . $s['compare'] ) ) : add_query_arg( self::VAR_VIEW, 'compare', home_url( '/' ) );
+		$args = array_filter(
+			array(
+				'a'     => (int) $a,
+				'b'     => (int) $b,
+				'group' => (int) $group,
+			)
+		);
+		return $args ? add_query_arg( $args, $url ) : $url;
+	}
+
+	/**
 	 * Which view, if any, is asked for.
 	 *
-	 * @return string '', list or one.
+	 * @return string '', list, one, group or compare.
 	 */
 	public static function view() {
 		$view = get_query_var( self::VAR_VIEW );
-		return in_array( $view, array( 'list', 'one' ), true ) ? $view : '';
+		return in_array( $view, array( 'list', 'one', 'group', 'compare' ), true ) ? $view : '';
 	}
 
 	/**
@@ -296,6 +337,14 @@ class Students {
 			Coaching::log_view( $student_id, $viewer );
 			$html = ta3lim_template( 'student', self::record( $student_id, $viewer ) );
 			wp_enqueue_script( 'ta3lim-record', TA3LIM_URL . 'assets/js/record.js', array(), TA3LIM_VERSION, true );
+		} elseif ( 'group' === $view ) {
+			$group_id = absint( get_query_var( self::VAR_ID ) );
+			if ( ! Group_Board::can_see( $viewer, $group_id ) ) {
+				self::refuse();
+			}
+			$html = ta3lim_template( 'group', Group_Board::board( $group_id, $viewer ) );
+		} elseif ( 'compare' === $view ) {
+			$html = ta3lim_template( 'compare', Group_Board::compare( $viewer ) );
 		} else {
 			$html = ta3lim_template( 'students', self::listing( $viewer ) );
 		}
@@ -342,6 +391,11 @@ class Students {
 		} elseif ( 'one' === $view ) {
 			$user           = get_userdata( absint( get_query_var( self::VAR_ID ) ) );
 			$parts['title'] = $user && self::can_view( get_current_user_id(), $user->ID ) ? $user->display_name : __( 'Student', 'ta3lim' );
+		} elseif ( 'group' === $view ) {
+			$group_id       = absint( get_query_var( self::VAR_ID ) );
+			$parts['title'] = Group_Board::can_see( get_current_user_id(), $group_id ) ? get_the_title( $group_id ) : __( 'Group', 'ta3lim' );
+		} elseif ( 'compare' === $view ) {
+			$parts['title'] = __( 'Compare two students', 'ta3lim' );
 		}
 		return $parts;
 	}
@@ -440,7 +494,7 @@ class Students {
 	 * @param string|null $gmt UTC datetime.
 	 * @return int|null
 	 */
-	private static function days_since( $gmt ) {
+	public static function days_since( $gmt ) {
 		return $gmt ? (int) floor( ( time() - strtotime( $gmt . ' UTC' ) ) / DAY_IN_SECONDS ) : null;
 	}
 
@@ -504,6 +558,7 @@ class Students {
 			$rows[] = array(
 				'user'       => $user,
 				'url'        => self::url( $user_id ),
+				'id'         => (int) $user_id,
 				'last'       => $last,
 				'login'      => $login ? $login : null,
 				'progress'   => self::progress( $enrolled, $user_id ),
@@ -528,6 +583,8 @@ class Students {
 			'total'   => count( self::visible_ids( $viewer ) ),
 			'url'     => self::url(),
 			'publish' => self::to_publish( $viewer ),
+			'boards'  => Group_Board::cards( $viewer ),
+			'compare' => self::compare_url(),
 		);
 	}
 
@@ -648,7 +705,7 @@ class Students {
 	 * the questions missed again and again.
 	 *
 	 * @param int $user_id Student.
-	 * @return array quizzes, missed.
+	 * @return array quizzes, missed, wrong (every question missed at least once).
 	 */
 	private static function quizzes( $user_id ) {
 		$quizzes = array();
@@ -744,6 +801,7 @@ class Students {
 		return array(
 			'quizzes' => $quizzes,
 			'missed'  => array_slice( $missed, 0, 8 ),
+			'wrong'   => $wrong,
 		);
 	}
 
@@ -834,18 +892,15 @@ class Students {
 	}
 
 	/**
-	 * Everything the record shows.
+	 * A student's figures, shared by the record, the group board and the comparison.
 	 *
 	 * @param int $user_id Student.
-	 * @param int $viewer  Instructor.
 	 * @return array
 	 */
-	public static function record( $user_id, $viewer ) {
-		$user       = get_userdata( $user_id );
+	public static function figures( $user_id ) {
 		$items      = Activity::by_item( $user_id );
 		$per_course = Activity::by_course( $items );
 		$calendar   = Activity::calendar( $user_id );
-		$seconds    = array_sum( $calendar['days'] );
 		$login      = get_user_meta( $user_id, 'ta3lim_last_login', true );
 		$last       = self::latest( Activity::last_seen( $user_id ), $login ? $login : null );
 
@@ -864,6 +919,7 @@ class Students {
 			}
 			if ( $themes ) {
 				$modules[] = array(
+					'id'     => (int) $term_id,
 					'title'  => $term->name,
 					'themes' => $themes,
 				);
@@ -877,6 +933,7 @@ class Students {
 		}
 		if ( $others ) {
 			$modules[] = array(
+				'id'     => 0,
 				'title'  => __( 'Other themes', 'ta3lim' ),
 				'themes' => $others,
 			);
@@ -884,10 +941,12 @@ class Students {
 
 		$validated = 0;
 		$lessons   = 0;
+		$percents  = array();
 		$averages  = array();
 		foreach ( $modules as $module ) {
 			foreach ( $module['themes'] as $theme ) {
 				$validated += 'validated' === $theme['status'] ? 1 : 0;
+				$percents[] = $theme['percent'];
 				foreach ( $theme['steps'] as $step ) {
 					$lessons += 'lesson' === $step['kind'] && $step['done'] ? 1 : 0;
 				}
@@ -896,8 +955,6 @@ class Students {
 				}
 			}
 		}
-		$quiz    = self::quizzes( $user_id );
-		$average = self::quiz_average( $user_id );
 		asort( $averages );
 		$strong = array();
 		$weak   = array();
@@ -908,6 +965,40 @@ class Students {
 				$strong[ $title ] = $value;
 			}
 		}
+		$quiz = self::quizzes( $user_id );
+
+		return array(
+			'calendar'  => $calendar,
+			'seconds'   => array_sum( $calendar['days'] ),
+			'login'     => $login ? $login : null,
+			'last'      => $last,
+			'idle'      => self::days_since( $last ),
+			'streak'    => Activity::streak( $calendar['days'] ),
+			'modules'   => $modules,
+			'validated' => $validated,
+			'lessons'   => $lessons,
+			// Over all the themes the student sees, started or not, like the path.
+			'progress'  => $percents ? (int) round( array_sum( $percents ) / count( $percents ) ) : 0,
+			'averages'  => $averages,
+			'average'   => self::quiz_average( $user_id ),
+			'strong'    => array_reverse( $strong, true ),
+			'weak'      => $weak,
+			'quizzes'   => $quiz['quizzes'],
+			'missed'    => $quiz['missed'],
+			'wrong'     => $quiz['wrong'],
+		);
+	}
+
+	/**
+	 * Everything the record shows.
+	 *
+	 * @param int $user_id Student.
+	 * @param int $viewer  Instructor.
+	 * @return array
+	 */
+	public static function record( $user_id, $viewer ) {
+		$user    = get_userdata( $user_id );
+		$figures = self::figures( $user_id );
 
 		// Neighbours in the instructor's list.
 		$ids  = self::visible_ids( $viewer );
@@ -939,27 +1030,28 @@ class Students {
 			'user'      => $user,
 			'url'       => self::url( $user_id ),
 			'list_url'  => self::url(),
+			'compare'   => self::compare_url( $user_id ),
 			'prev'      => $prev ? array( 'url' => self::url( $prev, array( 'tab' => $tab ) ), 'name' => get_the_author_meta( 'display_name', $prev ) ) : null,
 			'next'      => $next ? array( 'url' => self::url( $next, array( 'tab' => $tab ) ), 'name' => get_the_author_meta( 'display_name', $next ) ) : null,
 			'tabs'      => $tabs,
 			'tab'       => $tab,
 			'groups'    => Groups::of_student( $user_id ),
-			'last'      => $last,
-			'login'     => $login ? $login : null,
-			'streak'    => Activity::streak( $calendar['days'] ),
-			'seconds'   => $seconds,
-			'validated' => $validated,
-			'lessons'   => $lessons,
-			'average'   => $average,
-			'sentence'  => self::sentence( $last, $seconds, $averages, $average ),
-			'modules'   => $modules,
-			'strong'    => array_reverse( $strong, true ),
-			'weak'      => $weak,
-			'quizzes'   => $quiz['quizzes'],
-			'missed'    => $quiz['missed'],
+			'last'      => $figures['last'],
+			'login'     => $figures['login'],
+			'streak'    => $figures['streak'],
+			'seconds'   => $figures['seconds'],
+			'validated' => $figures['validated'],
+			'lessons'   => $figures['lessons'],
+			'average'   => $figures['average'],
+			'sentence'  => self::sentence( $figures['last'], $figures['seconds'], $figures['averages'], $figures['average'] ),
+			'modules'   => $figures['modules'],
+			'strong'    => $figures['strong'],
+			'weak'      => $figures['weak'],
+			'quizzes'   => $figures['quizzes'],
+			'missed'    => $figures['missed'],
 			'tasks'     => self::assignments( $user_id ),
 			'questions' => self::questions( $user_id ),
-			'calendar'  => $calendar,
+			'calendar'  => $figures['calendar'],
 			'extra'     => Quiz::extra_time( $user_id ),
 			'viewer'    => (int) $viewer,
 			'notes'     => 'notes' === $tab ? Coaching::rows( $user_id, array( 'note' ), 100 ) : array(),
