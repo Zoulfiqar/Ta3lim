@@ -568,3 +568,109 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 	stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 1) * 100);
 }
 .ta3lim-result__ring { border-color: var(--ta3lim-line); }
+/* Student records (instructor): the list and one record. Phone first. */
+.ta3lim .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ta3lim-roster, .ta3lim-record { max-width: 760px; margin: 0 auto; }
+.ta3lim-roster__head, .ta3lim-record__head { display: grid; gap: 4px; margin-bottom: 16px; }
+.ta3lim-roster__kicker { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.ta3lim-roster__title { margin: 0; font-size: 28px; line-height: 1.1; }
+.ta3lim-roster__count { margin: 0; font-size: 14px; opacity: .8; }
+.ta3lim-roster__filters { display: grid; gap: 10px; margin-bottom: 16px; }
+.ta3lim-roster__search input, .ta3lim-roster__selects select {
+	width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--ta3lim-line);
+	border-radius: var(--ta3lim-radius); font: inherit; font-size: 16px; background: #fff; color: inherit;
+}
+.ta3lim-roster__selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.ta3lim-roster__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ta3lim-chip { position: relative; display: inline-flex; }
+.ta3lim-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ta3lim-chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--ta3lim-line); border-radius: 999px; font-size: 14px; }
+.ta3lim-chip input:checked + span { background: var(--ta3lim-accent); border-color: var(--ta3lim-accent); color: #fff; font-weight: 600; }
+.ta3lim-chip input:focus-visible + span { outline: 3px solid var(--ta3lim-accent); outline-offset: 2px; }
+.ta3lim-roster__empty, .ta3lim-record__none { padding: 16px; border-radius: var(--ta3lim-radius); background: var(--ta3lim-soft); }
+.ta3lim-roster__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ta3lim-roster__row {
+	display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius);
+	color: inherit; text-decoration: none; background: #fff; transition: transform var(--ta3lim-tap) var(--ta3lim-ease);
+}
+.ta3lim-roster__row:active { transform: scale(.98); }
+.ta3lim-roster__who { display: flex; align-items: center; gap: 12px; }
+.ta3lim-roster__avatar, .ta3lim-record__avatar { border-radius: 50%; flex: none; }
+.ta3lim-roster__name { display: block; font-size: 17px; }
+.ta3lim-roster__seen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; opacity: .85; }
+.ta3lim-roster__figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ta3lim-roster__figure { display: grid; gap: 2px; font-size: 12px; }
+.ta3lim-roster__figure strong { font-size: 16px; }
+.ta3lim-flag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--ta3lim-soft); }
+.ta3lim-flag--idle { background: #fdf3d7; color: #7a5b00; }
+.ta3lim-flag--low { background: #fde4e4; color: var(--ta3lim-error); }
+.ta3lim-bar { display: block; height: 6px; border-radius: 6px; background: var(--ta3lim-soft); overflow: hidden; }
+.ta3lim-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--ta3lim-accent); }
+
+.ta3lim-record__nav { display: flex; align-items: center; justify-content: space-between; }
+.ta3lim-record__back, .ta3lim-record__arrows a, .ta3lim-record__arrows .is-off { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
+.ta3lim-record__arrows { display: flex; gap: 4px; }
+.ta3lim-record__arrows .is-off { opacity: .3; }
+.ta3lim-record__who { display: flex; align-items: center; gap: 14px; }
+.ta3lim-record__name { margin: 0; font-size: 26px; line-height: 1.1; }
+.ta3lim-record__groups { margin: 2px 0 0; font-size: 14px; opacity: .85; }
+.ta3lim-record__sentence { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
+.ta3lim-record__facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 0; font-size: 13px; }
+.ta3lim-record__facts div { display: flex; gap: 6px; }
+.ta3lim-record__facts dt { opacity: .75; }
+.ta3lim-record__facts dd { margin: 0; font-weight: 600; }
+.ta3lim-record__numbers { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.ta3lim-record__numbers li { display: grid; gap: 2px; padding: 14px; border-radius: var(--ta3lim-radius); background: var(--ta3lim-soft); }
+.ta3lim-record__numbers strong { font-size: 22px; line-height: 1.1; }
+.ta3lim-record__numbers span { font-size: 13px; }
+@media (min-width: 640px) { .ta3lim-record__numbers { grid-template-columns: repeat(4, 1fr); } }
+.ta3lim-record__tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px 4px; scrollbar-width: none; }
+.ta3lim-record__tabs a { flex: none; display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ta3lim-line); color: inherit; text-decoration: none; font-weight: 600; font-size: 15px; }
+.ta3lim-record__tabs a[aria-current] { background: var(--ta3lim-accent); border-color: var(--ta3lim-accent); color: #fff; }
+.ta3lim-record__panel h2 { margin: 22px 0 10px; font-size: 18px; }
+.ta3lim-record__panel h2:first-child { margin-top: 0; }
+.ta3lim-record__marks, .ta3lim-record__missed, .ta3lim-record__asked, .ta3lim-record__themes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ta3lim-record__marks li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--ta3lim-radius); background: var(--ta3lim-soft); }
+.ta3lim-record__marks li > span { display: grid; gap: 2px; }
+.ta3lim-record__marks small { font-size: 12px; opacity: .8; }
+.ta3lim-record__marks .is-good { color: var(--ta3lim-success); }
+.ta3lim-record__marks .is-low, .ta3lim-quizcard__score.is-low { color: var(--ta3lim-error); }
+.ta3lim-record__missed li, .ta3lim-record__asked li { padding: 12px 14px; border-radius: var(--ta3lim-radius); border-left: 4px solid var(--ta3lim-error); background: var(--ta3lim-soft); }
+.ta3lim-record__asked li { border-left-color: var(--ta3lim-accent); }
+.ta3lim-record__missed p, .ta3lim-record__asked p { margin: 0 0 4px; }
+.ta3lim-record__missed span, .ta3lim-record__asked span { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.ta3lim-record__note { font-size: 13px; opacity: .8; }
+.ta3lim-theme details, .ta3lim-quizcard details { border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius); background: #fff; }
+.ta3lim-theme summary, .ta3lim-quizcard summary { display: grid; gap: 8px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.ta3lim-theme summary::-webkit-details-marker, .ta3lim-quizcard summary::-webkit-details-marker { display: none; }
+.ta3lim-theme__top, .ta3lim-quizcard__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ta3lim-theme__state { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--ta3lim-soft); }
+.ta3lim-theme.is-validated .ta3lim-theme__state { background: var(--ta3lim-success); color: #fff; }
+.ta3lim-theme.is-in_progress .ta3lim-theme__state { background: #fdf3d7; color: #7a5b00; }
+.ta3lim-theme__meta, .ta3lim-quizcard__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; opacity: .85; }
+.ta3lim-theme__steps, .ta3lim-quizcard__attempts, .ta3lim-quizcard__questions { margin: 0; padding: 0 16px 14px; list-style: none; display: grid; gap: 8px; }
+.ta3lim-theme__steps li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--ta3lim-soft); border-left: 4px solid transparent; }
+.ta3lim-theme__steps li.is-done { border-left-color: var(--ta3lim-success); }
+.ta3lim-theme__steps li.is-seen { border-left-color: #c9a227; }
+.ta3lim-theme__kind { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.ta3lim-theme__stepmeta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; opacity: .85; }
+.ta3lim-quizcard { margin-bottom: 10px; }
+.ta3lim-quizcard__course { display: block; font-size: 13px; opacity: .8; }
+.ta3lim-quizcard__score { flex: none; font-size: 20px; font-weight: 700; }
+.ta3lim-quizcard h3 { margin: 4px 16px 8px; font-size: 15px; }
+.ta3lim-quizcard__attempts li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 13px; }
+.ta3lim-quizcard__questions li { position: relative; padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--ta3lim-soft); border-left: 4px solid var(--ta3lim-line); font-size: 14px; }
+.ta3lim-quizcard__questions li.is-right { border-left-color: var(--ta3lim-success); }
+.ta3lim-quizcard__questions li.is-wrong { border-left-color: var(--ta3lim-error); }
+.ta3lim-quizcard__questions p { margin: 0 0 4px; }
+.ta3lim-quizcard__q { font-weight: 600; padding-right: 64px; }
+.ta3lim-quizcard__label { font-size: 12px; opacity: .7; }
+.ta3lim-quizcard__mark { position: absolute; top: 10px; right: 12px; font-size: 12px; font-weight: 700; }
+.ta3lim-quizcard__questions .is-right .ta3lim-quizcard__mark { color: var(--ta3lim-success); }
+.ta3lim-quizcard__questions .is-wrong .ta3lim-quizcard__mark { color: var(--ta3lim-error); }
+.ta3lim-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; height: 120px; align-items: end; }
+.ta3lim-days li { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 4px; }
+.ta3lim-days__bar { align-self: end; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--ta3lim-accent); }
+.ta3lim-days__label { font-size: 10px; text-align: center; opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .ta3lim-roster__row { transition: none; } }
+@media (max-width: 480px) { .ta3lim-roster__selects { grid-template-columns: 1fr; } }

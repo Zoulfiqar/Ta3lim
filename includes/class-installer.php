@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -50,7 +50,7 @@ class Installer {
 	}
 
 	/**
-	 * Creates or updates the four tables.
+	 * Creates or updates the tables.
 	 */
 	public static function create_tables() {
 		global $wpdb;
@@ -136,6 +136,21 @@ CREATE TABLE {$p}notifications (
   read_at datetime DEFAULT NULL,
   PRIMARY KEY  (id),
   KEY user_read (user_id,read_at)
+) $collate;
+CREATE TABLE {$p}activity (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  user_id bigint(20) unsigned NOT NULL,
+  item_id bigint(20) unsigned NOT NULL,
+  course_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  day date NOT NULL,
+  hour tinyint(3) unsigned NOT NULL DEFAULT 0,
+  seconds int(10) unsigned NOT NULL DEFAULT 0,
+  visits int(10) unsigned NOT NULL DEFAULT 0,
+  last_seen datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY user_item_slot (user_id,item_id,day,hour),
+  KEY user_day (user_id,day),
+  KEY course_user (course_id,user_id)
 ) $collate;"
 		);
 	}

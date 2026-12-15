@@ -273,6 +273,7 @@ $ta3lim_course_row = static function ( $row ) {
 		case 'teaching':
 			$ta3lim_st = $args['stats'];
 			?>
+			<p><a class="ta3lim-button" href="<?php echo esc_url( \Ta3lim\Students::url() ); ?>"><?php esc_html_e( 'My students', 'ta3lim' ); ?></a></p>
 			<div class="ta3lim-stats">
 				<div class="ta3lim-stat"><strong><?php echo (int) $ta3lim_st['students']; ?></strong><span><?php esc_html_e( 'Students', 'ta3lim' ); ?></span></div>
 				<div class="ta3lim-stat"><strong><?php echo (int) $ta3lim_st['active']; ?></strong><span><?php esc_html_e( 'Active this month', 'ta3lim' ); ?></span></div>

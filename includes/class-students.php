@@ -1,0 +1,851 @@
+<?php
+/**
+ * Student records for instructors: the list of their students, and one page per
+ * student with their whole path, their quizzes and their time.
+ *
+ * @package Ta3lim
+ */
+
+namespace Ta3lim;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Two addresses, outside the pages of the site:
+ * /instructor/ (the list) and /instructor/student/<id>/ (one record).
+ * Rights are checked on the server: an administrator reads every student, an
+ * instructor the students of their groups, nobody else anything.
+ */
+class Students {
+
+	const VAR_VIEW = 'ta3lim_students';
+	const VAR_ID   = 'ta3lim_student';
+	const INACTIVE = 7;   // Days without activity: "inactive".
+	const LOW      = 50;  // Quiz average under this: "struggling".
+
+	/**
+	 * Hooks.
+	 */
+	public static function hooks() {
+		add_action( 'init', array( __CLASS__, 'rules' ), 11 );
+		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'route' ), 1 );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_filter( 'document_title_parts', array( __CLASS__, 'title' ) );
+	}
+
+	/**
+	 * The words of the two addresses, translated (formateur/eleve in French).
+	 *
+	 * @return array base, student.
+	 */
+	public static function slugs() {
+		/**
+		 * The words of the addresses of the student records.
+		 *
+		 * @param array $slugs base (the list), student (one record).
+		 */
+		$slugs = (array) apply_filters(
+			'ta3lim_students_slugs',
+			array(
+				'base'    => __( 'instructor', 'ta3lim' ),
+				'student' => __( 'student', 'ta3lim' ),
+			)
+		);
+		return array(
+			'base'    => sanitize_title( isset( $slugs['base'] ) ? $slugs['base'] : 'instructor' ),
+			'student' => sanitize_title( isset( $slugs['student'] ) ? $slugs['student'] : 'student' ),
+		);
+	}
+
+	/**
+	 * The rewrite rules, flushed once when the words change.
+	 */
+	public static function rules() {
+		$s = self::slugs();
+		add_rewrite_rule( '^' . $s['base'] . '/?$', 'index.php?' . self::VAR_VIEW . '=list', 'top' );
+		add_rewrite_rule( '^' . $s['base'] . '/' . $s['student'] . '/([0-9]+)/?$', 'index.php?' . self::VAR_VIEW . '=one&' . self::VAR_ID . '=$matches[1]', 'top' );
+		$key = $s['base'] . '|' . $s['student'];
+		if ( get_option( 'ta3lim_students_rules' ) !== $key ) {
+			update_option( 'ta3lim_students_rules', $key );
+			flush_rewrite_rules( false );
+		}
+	}
+
+	/**
+	 * Query vars.
+	 *
+	 * @param string[] $vars Vars.
+	 * @return string[]
+	 */
+	public static function query_vars( $vars ) {
+		$vars[] = self::VAR_VIEW;
+		$vars[] = self::VAR_ID;
+		return $vars;
+	}
+
+	/**
+	 * Address of the list, or of one record.
+	 *
+	 * @param int   $student_id Student, 0 for the list.
+	 * @param array $args       Query arguments.
+	 * @return string
+	 */
+	public static function url( $student_id = 0, $args = array() ) {
+		$s   = self::slugs();
+		$url = $student_id ? home_url( user_trailingslashit( $s['base'] . '/' . $s['student'] . '/' . (int) $student_id ) ) : home_url( user_trailingslashit( $s['base'] ) );
+		if ( ! get_option( 'permalink_structure' ) ) {
+			$url = add_query_arg( $student_id ? array( self::VAR_VIEW => 'one', self::VAR_ID => (int) $student_id ) : array( self::VAR_VIEW => 'list' ), home_url( '/' ) );
+		}
+		return $args ? add_query_arg( $args, $url ) : $url;
+	}
+
+	/**
+	 * Which view, if any, is asked for.
+	 *
+	 * @return string '', list or one.
+	 */
+	public static function view() {
+		$view = get_query_var( self::VAR_VIEW );
+		return in_array( $view, array( 'list', 'one' ), true ) ? $view : '';
+	}
+
+	/**
+	 * Can this user open the student records at all?
+	 *
+	 * @param int $user_id User.
+	 * @return bool
+	 */
+	public static function can_use( $user_id ) {
+		return $user_id && ( user_can( $user_id, 'manage_ta3lim' ) || Roles::is_instructor( $user_id ) );
+	}
+
+	/**
+	 * The students a user may read, by name.
+	 *
+	 * @param int $viewer User.
+	 * @return int[]
+	 */
+	public static function visible_ids( $viewer ) {
+		static $cache = array();
+		$viewer = (int) $viewer;
+		if ( isset( $cache[ $viewer ] ) ) {
+			return $cache[ $viewer ];
+		}
+		$ids = array();
+		if ( user_can( $viewer, 'manage_ta3lim' ) ) {
+			global $wpdb;
+			$table = Enrollment::table();
+			$ids   = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT user_id FROM {$table} WHERE status IN ('active','completed')" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( Groups::all() as $group ) {
+				$ids = array_merge( $ids, Groups::students( $group->ID ) );
+			}
+		} elseif ( Roles::is_instructor( $viewer ) ) {
+			foreach ( Groups::of_trainer( $viewer ) as $group ) {
+				$ids = array_merge( $ids, Groups::students( $group->ID ) );
+			}
+		}
+		$ids   = array_values( array_diff( array_unique( array_map( 'intval', $ids ) ), array( $viewer ) ) );
+		$users = $ids ? get_users(
+			array(
+				'include' => $ids,
+				'orderby' => 'display_name',
+				'fields'  => array( 'ID' ),
+			)
+		) : array();
+		$cache[ $viewer ] = array_map( 'intval', wp_list_pluck( $users, 'ID' ) );
+		return $cache[ $viewer ];
+	}
+
+	/**
+	 * May this user read this student's record?
+	 *
+	 * @param int $viewer     User.
+	 * @param int $student_id Student.
+	 * @return bool
+	 */
+	public static function can_view( $viewer, $student_id ) {
+		return $viewer && $student_id && in_array( (int) $student_id, self::visible_ids( $viewer ), true );
+	}
+
+	/**
+	 * Shows the list or a record, after the checks.
+	 */
+	public static function route() {
+		$view = self::view();
+		if ( ! $view ) {
+			return;
+		}
+		$viewer = get_current_user_id();
+		if ( ! $viewer ) {
+			wp_safe_redirect( wp_login_url( self::url( 'one' === $view ? absint( get_query_var( self::VAR_ID ) ) : 0 ) ) );
+			exit;
+		}
+		nocache_headers();
+		if ( ! self::can_use( $viewer ) ) {
+			self::refuse();
+		}
+		if ( 'one' === $view ) {
+			$student_id = absint( get_query_var( self::VAR_ID ) );
+			if ( ! self::can_view( $viewer, $student_id ) || ! get_userdata( $student_id ) ) {
+				self::refuse();
+			}
+			$html = ta3lim_template( 'student', self::record( $student_id, $viewer ) );
+		} else {
+			$html = ta3lim_template( 'students', self::listing( $viewer ) );
+		}
+		wp_enqueue_style( 'ta3lim', TA3LIM_URL . 'assets/css/front.css', array(), TA3LIM_VERSION );
+		status_header( 200 );
+		$frame = locate_template( 'ta3lim/students-app.php' );
+		( static function ( $ta3lim_frame, $ta3lim_html ) {
+			include $ta3lim_frame;
+		} )( $frame ? $frame : TA3LIM_DIR . 'templates/students-app.php', $html );
+		exit;
+	}
+
+	/**
+	 * Not allowed: a plain 403, without saying whether the student exists.
+	 */
+	private static function refuse() {
+		wp_die( esc_html__( 'You cannot see this page.', 'ta3lim' ), esc_html__( 'You cannot see this page.', 'ta3lim' ), array( 'response' => 403 ) );
+	}
+
+	/**
+	 * Body class: the full screen frame.
+	 *
+	 * @param string[] $classes Classes.
+	 * @return string[]
+	 */
+	public static function body_class( $classes ) {
+		if ( self::view() ) {
+			$classes[] = 'ta3lim-app';
+			$classes[] = 'ta3lim-students-page';
+		}
+		return $classes;
+	}
+
+	/**
+	 * Title of the browser tab.
+	 *
+	 * @param array $parts Parts.
+	 * @return array
+	 */
+	public static function title( $parts ) {
+		$view = self::view();
+		if ( 'list' === $view ) {
+			$parts['title'] = __( 'My students', 'ta3lim' );
+		} elseif ( 'one' === $view ) {
+			$user           = get_userdata( absint( get_query_var( self::VAR_ID ) ) );
+			$parts['title'] = $user && self::can_view( get_current_user_id(), $user->ID ) ? $user->display_name : __( 'Student', 'ta3lim' );
+		}
+		return $parts;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* Figures                                                             */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Quizzes a student finished at least once.
+	 *
+	 * @param int $user_id Student.
+	 * @return int[]
+	 */
+	public static function quiz_ids( $user_id ) {
+		global $wpdb;
+		$table = Quiz::table();
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT quiz_id FROM {$table} WHERE user_id = %d AND status IN ('passed','failed') ORDER BY quiz_id", $user_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Average of a student's quiz scores (each quiz counted once, with the site's grading method).
+	 *
+	 * @param int $user_id Student.
+	 * @return float|null
+	 */
+	public static function quiz_average( $user_id ) {
+		$scores = array();
+		foreach ( self::quiz_ids( $user_id ) as $quiz_id ) {
+			$score = Gradebook::quiz( $user_id, $quiz_id );
+			if ( null !== $score ) {
+				$scores[] = $score;
+			}
+		}
+		return $scores ? round( array_sum( $scores ) / count( $scores ), 1 ) : null;
+	}
+
+	/**
+	 * Progress over all the courses a student follows, in percent.
+	 *
+	 * @param object[] $rows Enrollments.
+	 * @param int      $user_id Student.
+	 * @return int
+	 */
+	public static function progress( $rows, $user_id ) {
+		if ( ! $rows ) {
+			return 0;
+		}
+		$sum = 0;
+		foreach ( $rows as $row ) {
+			$sum += 'completed' === $row->status ? 100 : Progress::percent( $user_id, (int) $row->course_id );
+		}
+		return (int) round( $sum / count( $rows ) );
+	}
+
+	/**
+	 * The most recent of two UTC datetimes.
+	 *
+	 * @param string|null $a Date.
+	 * @param string|null $b Date.
+	 * @return string|null
+	 */
+	private static function latest( $a, $b ) {
+		if ( ! $a ) {
+			return $b ? $b : null;
+		}
+		return $b && strcmp( $b, $a ) > 0 ? $b : $a;
+	}
+
+	/**
+	 * "Today", "yesterday", "5 days ago", "never".
+	 *
+	 * @param string|null $gmt UTC datetime.
+	 * @return string
+	 */
+	public static function ago( $gmt ) {
+		if ( ! $gmt ) {
+			return __( 'never', 'ta3lim' );
+		}
+		$day   = get_date_from_gmt( $gmt, 'Y-m-d' );
+		$today = current_time( 'Y-m-d' );
+		$days  = (int) round( ( strtotime( $today . ' 12:00 UTC' ) - strtotime( $day . ' 12:00 UTC' ) ) / DAY_IN_SECONDS );
+		if ( $days <= 0 ) {
+			return __( 'today', 'ta3lim' );
+		}
+		if ( 1 === $days ) {
+			return __( 'yesterday', 'ta3lim' );
+		}
+		/* translators: %d: number of days */
+		return sprintf( _n( '%d day ago', '%d days ago', $days, 'ta3lim' ), $days );
+	}
+
+	/**
+	 * Number of whole days since a UTC datetime (null: never).
+	 *
+	 * @param string|null $gmt UTC datetime.
+	 * @return int|null
+	 */
+	private static function days_since( $gmt ) {
+		return $gmt ? (int) floor( ( time() - strtotime( $gmt . ' UTC' ) ) / DAY_IN_SECONDS ) : null;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* The list                                                            */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Data of the list page, filtered by the query string.
+	 *
+	 * @param int $viewer Instructor.
+	 * @return array
+	 */
+	public static function listing( $viewer ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only filters.
+		$filters = array(
+			'q'          => isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '',
+			'group'      => isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0,
+			'module'     => isset( $_GET['module'] ) ? absint( $_GET['module'] ) : 0,
+			'inactive'   => ! empty( $_GET['inactive'] ),
+			'struggling' => ! empty( $_GET['struggling'] ),
+		);
+		// phpcs:enable
+		$ids    = self::visible_ids( $viewer );
+		$groups = Groups::of_trainer( $viewer );
+		$totals = Activity::totals( $ids );
+
+		if ( $filters['group'] ) {
+			$allowed = wp_list_pluck( $groups, 'ID' );
+			$ids     = in_array( $filters['group'], array_map( 'intval', $allowed ), true ) ? array_values( array_intersect( $ids, Groups::students( $filters['group'] ) ) ) : array();
+		}
+		$module_courses = $filters['module'] ? array_map( 'intval', wp_list_pluck( Path::courses( $filters['module'] ), 'ID' ) ) : array();
+
+		$rows    = array();
+		$modules = array();
+		foreach ( $ids as $user_id ) {
+			$user = get_userdata( $user_id );
+			if ( ! $user ) {
+				continue;
+			}
+			if ( '' !== $filters['q'] && false === stripos( remove_accents( $user->display_name . ' ' . $user->user_login ), remove_accents( $filters['q'] ) ) ) {
+				continue;
+			}
+			$enrolled = Enrollment::user_courses( $user_id );
+			foreach ( Programs::modules_of_user( $user_id ) as $term_id ) {
+				$modules[ $term_id ] = true;
+			}
+			if ( $filters['module'] && ! array_intersect( $module_courses, array_map( 'intval', wp_list_pluck( $enrolled, 'course_id' ) ) ) ) {
+				continue;
+			}
+			$time       = isset( $totals[ $user_id ] ) ? $totals[ $user_id ] : array( 'seconds' => 0, 'last_seen' => null );
+			$login      = get_user_meta( $user_id, 'ta3lim_last_login', true );
+			$last       = self::latest( $time['last_seen'], $login ? $login : null );
+			$average    = self::quiz_average( $user_id );
+			$idle       = self::days_since( $last );
+			$inactive   = null === $idle || $idle >= self::INACTIVE;
+			$struggling = null !== $average && $average < self::LOW;
+			if ( ( $filters['inactive'] && ! $inactive ) || ( $filters['struggling'] && ! $struggling ) ) {
+				continue;
+			}
+			$rows[] = array(
+				'user'       => $user,
+				'url'        => self::url( $user_id ),
+				'last'       => $last,
+				'login'      => $login ? $login : null,
+				'progress'   => self::progress( $enrolled, $user_id ),
+				'seconds'    => $time['seconds'],
+				'average'    => $average,
+				'inactive'   => $inactive,
+				'struggling' => $struggling,
+			);
+		}
+		$terms = $modules ? get_terms(
+			array(
+				'taxonomy'   => 'ta3lim_course_cat',
+				'include'    => array_keys( $modules ),
+				'hide_empty' => false,
+			)
+		) : array();
+		return array(
+			'rows'    => $rows,
+			'filters' => $filters,
+			'groups'  => $groups,
+			'modules' => is_array( $terms ) ? $terms : array(),
+			'total'   => count( self::visible_ids( $viewer ) ),
+			'url'     => self::url(),
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* One record                                                          */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * Status of a theme for the record.
+	 *
+	 * @param object|null $row     Enrollment.
+	 * @param int         $percent Progress.
+	 * @param int         $seconds Time spent.
+	 * @return string not_started, in_progress or validated.
+	 */
+	private static function status( $row, $percent, $seconds ) {
+		if ( $row && 'completed' === $row->status ) {
+			return 'validated';
+		}
+		if ( $row && 'cancelled' !== $row->status && ( $percent > 0 || $seconds > 0 ) ) {
+			return 'in_progress';
+		}
+		return 'not_started';
+	}
+
+	/**
+	 * One theme (course) of the record, with its steps.
+	 *
+	 * @param int   $course_id Course.
+	 * @param int   $user_id   Student.
+	 * @param array $items     Activity by step.
+	 * @param array $per_course Seconds by course.
+	 * @param bool  $locked    Locked in its path.
+	 * @return array
+	 */
+	private static function theme( $course_id, $user_id, $items, $per_course, $locked = false ) {
+		$row     = Enrollment::get( $user_id, $course_id );
+		$row     = $row && 'cancelled' !== $row->status ? $row : null;
+		$percent = $row ? ( 'completed' === $row->status ? 100 : Progress::percent( $user_id, $course_id ) ) : 0;
+		$seconds = isset( $per_course[ $course_id ] ) ? $per_course[ $course_id ] : 0;
+		$done    = $row ? Progress::completed_items( $user_id, $course_id ) : array();
+		$steps   = array();
+		foreach ( ta3lim_course_items( $course_id ) as $item_id ) {
+			$a       = isset( $items[ $item_id ] ) ? $items[ $item_id ] : null;
+			$steps[] = array(
+				'id'      => $item_id,
+				'title'   => get_the_title( $item_id ),
+				'kind'    => ta3lim_item_kind( $item_id ),
+				'done'    => in_array( (int) $item_id, $done, true ),
+				'seconds' => $a ? $a['seconds'] : 0,
+				'visits'  => $a ? $a['visits'] : 0,
+				'last'    => $a ? $a['last_seen'] : null,
+			);
+		}
+		$grades = Gradebook::course( $user_id, $course_id );
+		return array(
+			'id'        => $course_id,
+			'title'     => get_the_title( $course_id ),
+			'status'    => self::status( $row, $percent, $seconds ),
+			'locked'    => $locked && ! $row,
+			'percent'   => $percent,
+			'seconds'   => $seconds,
+			'started'   => $row ? $row->enrolled_at : null,
+			'validated' => $row && 'completed' === $row->status ? $row->completed_at : null,
+			'average'   => $grades['average'],
+			'steps'     => $steps,
+		);
+	}
+
+	/**
+	 * The right answer of a question, in words.
+	 *
+	 * @param array $q Question.
+	 * @return string[]
+	 */
+	public static function right_answer( $q ) {
+		$lines = array();
+		switch ( $q['type'] ) {
+			case 'single':
+			case 'multiple':
+			case 'true_false':
+				foreach ( $q['answers'] as $i => $a ) {
+					if ( ! empty( $a['correct'] ) ) {
+						$lines[] = '' !== $a['text'] ? $a['text'] : '#' . ( $i + 1 );
+					}
+				}
+				break;
+			case 'short':
+				$lines = array_slice( $q['accepted'], 0, 3 );
+				break;
+			case 'matching':
+				foreach ( $q['pairs'] as $pair ) {
+					$lines[] = $pair['left'] . ' → ' . $pair['right'];
+				}
+				break;
+			case 'ordering':
+				foreach ( $q['items'] as $i => $item ) {
+					$lines[] = ( $i + 1 ) . '. ' . $item;
+				}
+				break;
+		}
+		return $lines;
+	}
+
+	/**
+	 * Was the attempt ended by the timer?
+	 *
+	 * @param object $attempt Attempt.
+	 * @return bool
+	 */
+	public static function timed_out( $attempt ) {
+		$deadline = Quiz::deadline( $attempt );
+		return $deadline && $attempt->finished_at && strtotime( $attempt->finished_at . ' UTC' ) >= $deadline;
+	}
+
+	/**
+	 * The quizzes of a student: every attempt, the detail of the last one, and
+	 * the questions missed again and again.
+	 *
+	 * @param int $user_id Student.
+	 * @return array quizzes, missed.
+	 */
+	private static function quizzes( $user_id ) {
+		$quizzes = array();
+		$wrong   = array();
+		foreach ( self::quiz_ids( $user_id ) as $quiz_id ) {
+			$attempts = array_values(
+				array_filter(
+					Quiz::user_attempts( $user_id, $quiz_id ),
+					static function ( $a ) {
+						return 'in_progress' !== $a->status;
+					}
+				)
+			);
+			if ( ! $attempts ) {
+				continue;
+			}
+			$best = null;
+			$list = array();
+			foreach ( $attempts as $attempt ) {
+				$percent = $attempt->max_score > 0 ? round( $attempt->score * 100 / $attempt->max_score, 1 ) : 100.0;
+				$best    = null === $best || $percent > $best ? $percent : $best;
+				$list[]  = array(
+					'percent'   => 'pending' === $attempt->status ? null : $percent,
+					'status'    => $attempt->status,
+					'date'      => $attempt->finished_at,
+					'duration'  => $attempt->finished_at ? max( 0, strtotime( $attempt->finished_at . ' UTC' ) - strtotime( $attempt->started_at . ' UTC' ) ) : 0,
+					'timed_out' => self::timed_out( $attempt ),
+				);
+				foreach ( $attempt->questions as $q ) {
+					if ( isset( $attempt->results[ $q['id'] ] ) && false === $attempt->results[ $q['id'] ]['correct'] ) {
+						$key = $quiz_id . ':' . $q['id'];
+						if ( ! isset( $wrong[ $key ] ) ) {
+							$wrong[ $key ] = array(
+								'quiz'  => $quiz_id,
+								'qid'   => $q['id'],
+								'text'  => wp_strip_all_tags( $q['text'] ),
+								'count' => 0,
+							);
+						}
+						++$wrong[ $key ]['count'];
+					}
+				}
+			}
+			$last   = $attempts[0];
+			$detail = array();
+			foreach ( $last->questions as $q ) {
+				$given    = isset( $last->answers[ $q['id'] ] ) ? $last->answers[ $q['id'] ] : null;
+				$result   = isset( $last->results[ $q['id'] ] ) ? $last->results[ $q['id'] ]['correct'] : false;
+				$detail[] = array(
+					'qid'    => $q['id'],
+					'text'   => wp_strip_all_tags( $q['text'] ),
+					'given'  => Quiz::describe_answer( $q, $given ),
+					'right'  => self::right_answer( $q ),
+					'result' => $result, // true, false, or null (open question to grade).
+				);
+			}
+			$course_id           = ta3lim_item_course( $quiz_id );
+			$quizzes[ $quiz_id ] = array(
+				'id'       => $quiz_id,
+				'title'    => get_the_title( $quiz_id ),
+				'course'   => $course_id ? get_the_title( $course_id ) : '',
+				'url'      => get_permalink( $quiz_id ),
+				'attempts' => $list,
+				'best'     => $best,
+				'score'    => Gradebook::quiz( $user_id, $quiz_id ),
+				'detail'   => $detail,
+			);
+		}
+		$missed = array_values(
+			array_filter(
+				$wrong,
+				static function ( $w ) {
+					return $w['count'] >= 2;
+				}
+			)
+		);
+		usort(
+			$missed,
+			static function ( $a, $b ) {
+				return $b['count'] - $a['count'];
+			}
+		);
+		foreach ( $missed as &$m ) {
+			$m['title'] = get_the_title( $m['quiz'] );
+			$m['url']   = get_permalink( $m['quiz'] );
+		}
+		unset( $m );
+		return array(
+			'quizzes' => $quizzes,
+			'missed'  => array_slice( $missed, 0, 8 ),
+		);
+	}
+
+	/**
+	 * Handed-in assignments.
+	 *
+	 * @param int $user_id Student.
+	 * @return array[]
+	 */
+	private static function assignments( $user_id ) {
+		$out = array();
+		foreach ( Assignments::query( array( 'user_id' => $user_id, 'limit' => 100 ) ) as $sub ) {
+			$id    = (int) $sub->assignment_id;
+			$out[] = array(
+				'title'    => get_the_title( $id ),
+				'url'      => get_permalink( $id ),
+				'date'     => $sub->submitted_at,
+				'status'   => $sub->status,
+				'grade'    => null === $sub->grade ? null : (float) $sub->grade,
+				'points'   => Assignments::settings( $id )['points'],
+				'feedback' => (string) $sub->feedback,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Questions the student asked in the lessons.
+	 *
+	 * @param int $user_id Student.
+	 * @return array[]
+	 */
+	private static function questions( $user_id ) {
+		if ( ! ta3lim_option( 'discussions' ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( get_comments(
+			array(
+				'type'    => Discussions::TYPE,
+				'user_id' => $user_id,
+				'parent'  => 0,
+				'status'  => 'approve',
+				'number'  => 50,
+			)
+		) as $c ) {
+			$out[] = array(
+				'text'     => $c->comment_content,
+				'date'     => $c->comment_date_gmt,
+				'where'    => get_the_title( (int) $c->comment_post_ID ),
+				'url'      => get_permalink( (int) $c->comment_post_ID ) . '#ta3lim-q-' . (int) $c->comment_ID,
+				'answered' => (bool) get_comment_meta( (int) $c->comment_ID, 'ta3lim_answered', true ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Everything the record shows.
+	 *
+	 * @param int $user_id Student.
+	 * @param int $viewer  Instructor.
+	 * @return array
+	 */
+	public static function record( $user_id, $viewer ) {
+		$user       = get_userdata( $user_id );
+		$items      = Activity::by_item( $user_id );
+		$per_course = Activity::by_course( $items );
+		$calendar   = Activity::calendar( $user_id );
+		$seconds    = array_sum( $calendar['days'] );
+		$login      = get_user_meta( $user_id, 'ta3lim_last_login', true );
+		$last       = self::latest( Activity::last_seen( $user_id ), $login ? $login : null );
+
+		// The path: each module the student sees, with all its themes.
+		$modules = array();
+		$placed  = array();
+		foreach ( Programs::modules_of_user( $user_id ) as $term_id ) {
+			$term = get_term( $term_id, 'ta3lim_course_cat' );
+			if ( ! $term || is_wp_error( $term ) ) {
+				continue;
+			}
+			$themes = array();
+			foreach ( Path::steps( $term_id, $user_id ) as $step ) {
+				$themes[] = self::theme( $step['course']->ID, $user_id, $items, $per_course, 'locked' === $step['state'] );
+				$placed[] = (int) $step['course']->ID;
+			}
+			if ( $themes ) {
+				$modules[] = array(
+					'title'  => $term->name,
+					'themes' => $themes,
+				);
+			}
+		}
+		$others = array();
+		foreach ( Enrollment::user_courses( $user_id ) as $row ) {
+			if ( ! in_array( (int) $row->course_id, $placed, true ) ) {
+				$others[] = self::theme( (int) $row->course_id, $user_id, $items, $per_course );
+			}
+		}
+		if ( $others ) {
+			$modules[] = array(
+				'title'  => __( 'Other themes', 'ta3lim' ),
+				'themes' => $others,
+			);
+		}
+
+		$validated = 0;
+		$lessons   = 0;
+		$averages  = array();
+		foreach ( $modules as $module ) {
+			foreach ( $module['themes'] as $theme ) {
+				$validated += 'validated' === $theme['status'] ? 1 : 0;
+				foreach ( $theme['steps'] as $step ) {
+					$lessons += 'lesson' === $step['kind'] && $step['done'] ? 1 : 0;
+				}
+				if ( null !== $theme['average'] ) {
+					$averages[ $theme['title'] ] = $theme['average'];
+				}
+			}
+		}
+		$quiz    = self::quizzes( $user_id );
+		$average = self::quiz_average( $user_id );
+		asort( $averages );
+		$strong = array();
+		$weak   = array();
+		foreach ( $averages as $title => $value ) {
+			if ( $value < self::LOW ) {
+				$weak[ $title ] = $value;
+			} elseif ( $value >= 75 ) {
+				$strong[ $title ] = $value;
+			}
+		}
+
+		// Neighbours in the instructor's list.
+		$ids  = self::visible_ids( $viewer );
+		$at   = array_search( (int) $user_id, $ids, true );
+		$prev = false !== $at && $at > 0 ? $ids[ $at - 1 ] : 0;
+		$next = false !== $at && $at < count( $ids ) - 1 ? $ids[ $at + 1 ] : 0;
+
+		$tabs = array(
+			'summary'  => __( 'Summary', 'ta3lim' ),
+			'path'     => __( 'Path', 'ta3lim' ),
+			'quizzes'  => __( 'Quizzes', 'ta3lim' ),
+			'activity' => __( 'Activity', 'ta3lim' ),
+		);
+		/**
+		 * Tabs of a student record.
+		 *
+		 * @param string[] $tabs    slug => label.
+		 * @param int      $user_id Student.
+		 */
+		$tabs = (array) apply_filters( 'ta3lim_student_tabs', $tabs, $user_id );
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'summary'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $tabs[ $tab ] ) ) {
+			$tab = 'summary';
+		}
+
+		return array(
+			'user'      => $user,
+			'url'       => self::url( $user_id ),
+			'list_url'  => self::url(),
+			'prev'      => $prev ? array( 'url' => self::url( $prev, array( 'tab' => $tab ) ), 'name' => get_the_author_meta( 'display_name', $prev ) ) : null,
+			'next'      => $next ? array( 'url' => self::url( $next, array( 'tab' => $tab ) ), 'name' => get_the_author_meta( 'display_name', $next ) ) : null,
+			'tabs'      => $tabs,
+			'tab'       => $tab,
+			'groups'    => Groups::of_student( $user_id ),
+			'last'      => $last,
+			'login'     => $login ? $login : null,
+			'streak'    => Activity::streak( $calendar['days'] ),
+			'seconds'   => $seconds,
+			'validated' => $validated,
+			'lessons'   => $lessons,
+			'average'   => $average,
+			'sentence'  => self::sentence( $last, $seconds, $averages, $average ),
+			'modules'   => $modules,
+			'strong'    => array_reverse( $strong, true ),
+			'weak'      => $weak,
+			'quizzes'   => $quiz['quizzes'],
+			'missed'    => $quiz['missed'],
+			'tasks'     => self::assignments( $user_id ),
+			'questions' => self::questions( $user_id ),
+			'calendar'  => $calendar,
+		);
+	}
+
+	/**
+	 * The record in one sentence: "Active yesterday, 4 h 20 in all, struggling with Taharah."
+	 *
+	 * @param string|null $last     Last activity.
+	 * @param int         $seconds  Total time.
+	 * @param array       $averages Theme => quiz average, lowest first.
+	 * @param float|null  $average  Quiz average.
+	 * @return string
+	 */
+	private static function sentence( $last, $seconds, $averages, $average ) {
+		if ( ! $last ) {
+			$start = __( 'Never active', 'ta3lim' );
+		} else {
+			/* translators: %s: today, yesterday, 5 days ago */
+			$start = sprintf( __( 'Active %s', 'ta3lim' ), self::ago( $last ) );
+		}
+		/* translators: %s: a duration */
+		$parts = array( $start, sprintf( __( '%s in all', 'ta3lim' ), Activity::words( $seconds ) ) );
+		$low   = $averages ? array_key_first( $averages ) : null;
+		if ( null !== $low && $averages[ $low ] < self::LOW ) {
+			/* translators: %s: theme */
+			$parts[] = sprintf( __( 'struggling with %s', 'ta3lim' ), $low );
+		} elseif ( null !== $average ) {
+			/* translators: %s: average in percent */
+			$parts[] = sprintf( __( 'quiz average %s', 'ta3lim' ), Gradebook::format( $average ) );
+		} else {
+			$parts[] = __( 'no quiz yet', 'ta3lim' );
+		}
+		return implode( ', ', $parts ) . '.';
+	}
+}

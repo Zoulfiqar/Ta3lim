@@ -1,0 +1,137 @@
+<?php
+/**
+ * An instructor's students: search, filters, one line per student.
+ *
+ * Override: yourtheme/ta3lim/students.php
+ *
+ * @package Ta3lim
+ * @var array $args rows, filters, groups, modules, total, url.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+use Ta3lim\Activity;
+use Ta3lim\Gradebook;
+use Ta3lim\Students;
+
+$ta3lim_f = $args['filters'];
+?>
+<div class="ta3lim ta3lim-roster">
+	<div class="ta3lim-roster__head">
+		<p class="ta3lim-roster__kicker"><?php esc_html_e( 'Instructor', 'ta3lim' ); ?></p>
+		<h1 class="ta3lim-roster__title"><?php esc_html_e( 'My students', 'ta3lim' ); ?></h1>
+		<p class="ta3lim-roster__count">
+			<?php
+			/* translators: 1: students shown, 2: all students */
+			echo esc_html( sprintf( __( '%1$d of %2$d students', 'ta3lim' ), count( $args['rows'] ), $args['total'] ) );
+			?>
+		</p>
+	</div>
+
+	<form class="ta3lim-roster__filters" method="get" action="<?php echo esc_url( $args['url'] ); ?>" role="search">
+		<label class="ta3lim-roster__search">
+			<span class="screen-reader-text"><?php esc_html_e( 'Search a student', 'ta3lim' ); ?></span>
+			<input type="search" name="q" value="<?php echo esc_attr( $ta3lim_f['q'] ); ?>" placeholder="<?php esc_attr_e( 'Search a student', 'ta3lim' ); ?>" autocomplete="off">
+		</label>
+		<div class="ta3lim-roster__selects">
+			<?php if ( $args['groups'] ) : ?>
+				<label>
+					<span class="screen-reader-text"><?php esc_html_e( 'Group', 'ta3lim' ); ?></span>
+					<select name="group" data-ta3lim-auto>
+						<option value="0"><?php esc_html_e( 'All groups', 'ta3lim' ); ?></option>
+						<?php foreach ( $args['groups'] as $ta3lim_group ) : ?>
+							<option value="<?php echo (int) $ta3lim_group->ID; ?>" <?php selected( $ta3lim_f['group'], (int) $ta3lim_group->ID ); ?>><?php echo esc_html( get_the_title( $ta3lim_group ) ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			<?php endif; ?>
+			<?php if ( $args['modules'] ) : ?>
+				<label>
+					<span class="screen-reader-text"><?php esc_html_e( 'Module', 'ta3lim' ); ?></span>
+					<select name="module" data-ta3lim-auto>
+						<option value="0"><?php esc_html_e( 'All modules', 'ta3lim' ); ?></option>
+						<?php foreach ( $args['modules'] as $ta3lim_term ) : ?>
+							<option value="<?php echo (int) $ta3lim_term->term_id; ?>" <?php selected( $ta3lim_f['module'], (int) $ta3lim_term->term_id ); ?>><?php echo esc_html( $ta3lim_term->name ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+			<?php endif; ?>
+		</div>
+		<div class="ta3lim-roster__chips">
+			<label class="ta3lim-chip"><input type="checkbox" name="inactive" value="1" data-ta3lim-auto <?php checked( $ta3lim_f['inactive'] ); ?>> <span>
+				<?php
+				/* translators: %d: number of days */
+				echo esc_html( sprintf( __( 'Inactive for %d days', 'ta3lim' ), Students::INACTIVE ) );
+				?>
+			</span></label>
+			<label class="ta3lim-chip"><input type="checkbox" name="struggling" value="1" data-ta3lim-auto <?php checked( $ta3lim_f['struggling'] ); ?>> <span>
+				<?php
+				/* translators: %d: percent */
+				echo esc_html( sprintf( __( 'Struggling (under %d %%)', 'ta3lim' ), Students::LOW ) );
+				?>
+			</span></label>
+		</div>
+		<noscript><button type="submit" class="ta3lim-button"><?php esc_html_e( 'Filter', 'ta3lim' ); ?></button></noscript>
+	</form>
+
+	<?php if ( ! $args['total'] ) : ?>
+		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No students yet. An administrator adds you to a group in Ta3lim > Groups, with its students.', 'ta3lim' ); ?></p>
+	<?php elseif ( ! $args['rows'] ) : ?>
+		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No student matches these filters.', 'ta3lim' ); ?> <a href="<?php echo esc_url( $args['url'] ); ?>"><?php esc_html_e( 'Show all', 'ta3lim' ); ?></a></p>
+	<?php else : ?>
+		<ul class="ta3lim-roster__list">
+			<?php foreach ( $args['rows'] as $ta3lim_row ) : ?>
+				<li>
+					<a class="ta3lim-roster__row" href="<?php echo esc_url( $ta3lim_row['url'] ); ?>">
+						<span class="ta3lim-roster__who">
+							<?php echo get_avatar( $ta3lim_row['user']->ID, 40, '', '', array( 'class' => 'ta3lim-roster__avatar' ) ); ?>
+							<span>
+								<strong class="ta3lim-roster__name"><?php echo esc_html( $ta3lim_row['user']->display_name ); ?></strong>
+								<span class="ta3lim-roster__seen">
+									<?php
+									/* translators: %s: today, yesterday, 5 days ago */
+									echo esc_html( sprintf( __( 'Seen %s', 'ta3lim' ), Students::ago( $ta3lim_row['last'] ) ) );
+									?>
+									<?php if ( $ta3lim_row['inactive'] ) : ?>
+										<span class="ta3lim-flag ta3lim-flag--idle"><?php esc_html_e( 'inactive', 'ta3lim' ); ?></span>
+									<?php endif; ?>
+									<?php if ( $ta3lim_row['struggling'] ) : ?>
+										<span class="ta3lim-flag ta3lim-flag--low"><?php esc_html_e( 'struggling', 'ta3lim' ); ?></span>
+									<?php endif; ?>
+								</span>
+							</span>
+						</span>
+						<span class="ta3lim-roster__figures">
+							<span class="ta3lim-roster__figure">
+								<strong><?php echo (int) $ta3lim_row['progress']; ?> %</strong>
+								<span><?php esc_html_e( 'progress', 'ta3lim' ); ?></span>
+								<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_row['progress']; ?>%"></span></span>
+							</span>
+							<span class="ta3lim-roster__figure">
+								<strong><?php echo esc_html( Activity::words( $ta3lim_row['seconds'] ) ); ?></strong>
+								<span><?php esc_html_e( 'time', 'ta3lim' ); ?></span>
+							</span>
+							<span class="ta3lim-roster__figure">
+								<strong><?php echo esc_html( Gradebook::format( $ta3lim_row['average'] ) ); ?></strong>
+								<span><?php esc_html_e( 'quizzes', 'ta3lim' ); ?></span>
+							</span>
+						</span>
+						<?php if ( $ta3lim_row['login'] ) : ?>
+							<span class="screen-reader-text">
+								<?php
+								/* translators: %s: date */
+								echo esc_html( sprintf( __( 'Last login: %s', 'ta3lim' ), ta3lim_date( $ta3lim_row['login'] ) ) );
+								?>
+							</span>
+						<?php endif; ?>
+					</a>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	<?php endif; ?>
+</div>
+<script>
+document.querySelectorAll( '[data-ta3lim-auto]' ).forEach( function ( field ) {
+	field.addEventListener( 'change', function () { field.form.submit(); } );
+} );
+</script>

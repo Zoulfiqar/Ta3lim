@@ -17,7 +17,7 @@ global $wpdb;
 
 $ta3lim_posts = get_posts(
 	array(
-		'post_type'      => array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz', 'ta3lim_assignment', 'ta3lim_announcement' ),
+		'post_type'      => array( 'ta3lim_course', 'ta3lim_lesson', 'ta3lim_quiz', 'ta3lim_assignment', 'ta3lim_announcement', 'ta3lim_program', 'ta3lim_group' ),
 		'post_status'    => 'any',
 		'posts_per_page' => -1,
 		'fields'         => 'ids',
@@ -27,7 +27,7 @@ foreach ( $ta3lim_posts as $ta3lim_id ) {
 	wp_delete_post( $ta3lim_id, true );
 }
 
-foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications' ) as $ta3lim_table ) {
+foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications', 'activity' ) as $ta3lim_table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}ta3lim_{$ta3lim_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 }
 
@@ -51,7 +51,7 @@ foreach ( array( 'courses_page', 'dashboard_page' ) as $ta3lim_key ) {
 	}
 }
 
-$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '\_ta3lim\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '\_ta3lim\_%' OR meta_key = 'ta3lim_last_login'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 remove_role( 'ta3lim_instructor' );
 $ta3lim_admin = get_role( 'administrator' );
@@ -63,5 +63,6 @@ if ( $ta3lim_admin ) {
 
 delete_option( 'ta3lim_settings' );
 delete_option( 'ta3lim_db_version' );
+delete_option( 'ta3lim_students_rules' );
 delete_option( 'ta3lim_certificate' );
 wp_clear_scheduled_hook( 'ta3lim_live_reminder' );

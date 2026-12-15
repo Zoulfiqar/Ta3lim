@@ -63,6 +63,9 @@ final class Plugin {
 		Modules::hooks();
 		App_Page::hooks();
 		Programs::hooks();
+		Groups::hooks();
+		Activity::hooks();
+		Students::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();
