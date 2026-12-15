@@ -39,7 +39,7 @@ function ta3lim_default_settings() {
 		// Assignments.
 		'assignment_max_mb'    => 10,
 		// Emails (event => on/off).
-		'emails'               => array_fill_keys( array( 'enrolled', 'course_completed', 'quiz_to_review', 'quiz_graded', 'assignment_submitted', 'assignment_graded', 'question', 'answer', 'announcement', 'review', 'live' ), 1 ),
+		'emails'               => array_fill_keys( array( 'enrolled', 'course_completed', 'quiz_to_review', 'quiz_graded', 'assignment_submitted', 'assignment_graded', 'question', 'answer', 'announcement', 'review', 'live', 'coach' ), 1 ),
 	);
 }
 
@@ -61,6 +61,7 @@ function ta3lim_email_events() {
 		'announcement'        => __( 'A new announcement (to the students of the course)', 'ta3lim' ),
 		'review'              => __( 'A new review (to the instructors)', 'ta3lim' ),
 		'live'                => __( 'A live session is scheduled, and one hour before it starts (to the students)', 'ta3lim' ),
+		'coach'               => __( 'An instructor writes to a student, gives a challenge, a badge or one more attempt (to the student)', 'ta3lim' ),
 	);
 }
 
@@ -358,7 +359,8 @@ function ta3lim_date( $gmt ) {
 	if ( ! $gmt ) {
 		return '';
 	}
-	return get_date_from_gmt( $gmt, get_option( 'date_format' ) );
+	// wp_date() turns the time zone and translates the month names; get_date_from_gmt() does not translate.
+	return wp_date( get_option( 'date_format' ), strtotime( $gmt . ' UTC' ) );
 }
 
 /**
@@ -397,6 +399,16 @@ function ta3lim_flash() {
 		'not_open'      => array( 'error', __( 'This step is not open yet.', 'ta3lim' ) ),
 		'published'     => array( 'success', __( 'The results are published. The students can see them now.', 'ta3lim' ) ),
 		'extra_time'    => array( 'success', __( 'The extra time is saved.', 'ta3lim' ) ),
+		'note_saved'    => array( 'success', __( 'The note is saved. Only the instructors can read it.', 'ta3lim' ) ),
+		'note_deleted'  => array( 'success', __( 'The note is deleted.', 'ta3lim' ) ),
+		'message_sent'  => array( 'success', __( 'The message is sent.', 'ta3lim' ) ),
+		'challenge_sent'=> array( 'success', __( 'The challenge is sent.', 'ta3lim' ) ),
+		'badge_given'   => array( 'success', __( 'The badge is given.', 'ta3lim' ) ),
+		'no_badge'      => array( 'error', __( 'Choose a badge first.', 'ta3lim' ) ),
+		'unlocked'      => array( 'success', __( 'The theme is open to the student.', 'ta3lim' ) ),
+		'theme_reset'   => array( 'success', __( 'The theme starts over for the student.', 'ta3lim' ) ),
+		'retry'         => array( 'success', __( 'The student can take the quiz once more.', 'ta3lim' ) ),
+		'challenge_done'=> array( 'success', __( 'Well done! Your instructor will see it.', 'ta3lim' ) ),
 		'error'         => array( 'error', __( 'Something went wrong. Please try again.', 'ta3lim' ) ),
 	);
 	if ( ! isset( $messages[ $code ] ) ) {

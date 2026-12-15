@@ -510,13 +510,15 @@ class Quiz {
 		if ( ! $max ) {
 			return null;
 		}
-		$used = 0;
+		// An instructor may add attempts, or start the theme over: older attempts then no longer count.
+		$since = Coaching::reset_time( $user_id, ta3lim_item_course( $quiz_id ) );
+		$used  = 0;
 		foreach ( self::user_attempts( $user_id, $quiz_id ) as $attempt ) {
-			if ( 'in_progress' !== $attempt->status ) {
+			if ( 'in_progress' !== $attempt->status && strtotime( $attempt->started_at . ' UTC' ) >= $since ) {
 				++$used;
 			}
 		}
-		return max( 0, $max - $used );
+		return max( 0, $max + Coaching::bonus_attempts( $user_id, $quiz_id ) - $used );
 	}
 
 	/**

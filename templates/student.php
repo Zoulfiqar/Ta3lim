@@ -11,6 +11,7 @@
 defined( 'ABSPATH' ) || exit;
 
 use Ta3lim\Activity;
+use Ta3lim\Coaching;
 use Ta3lim\Gradebook;
 use Ta3lim\Students;
 
@@ -59,7 +60,7 @@ $ta3lim_kinds  = array(
 		<p class="ta3lim-record__sentence"><?php echo esc_html( $args['sentence'] ); ?></p>
 		<dl class="ta3lim-record__facts">
 			<div><dt><?php esc_html_e( 'Signed up', 'ta3lim' ); ?></dt><dd><?php echo esc_html( ta3lim_date( $ta3lim_user->user_registered ) ); ?></dd></div>
-			<div><dt><?php esc_html_e( 'Last activity', 'ta3lim' ); ?></dt><dd><?php echo esc_html( $args['last'] ? get_date_from_gmt( $args['last'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) : Students::ago( null ) ); ?></dd></div>
+			<div><dt><?php esc_html_e( 'Last activity', 'ta3lim' ); ?></dt><dd><?php echo esc_html( $args['last'] ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $args['last'] . ' UTC' ) ) : Students::ago( null ) ); ?></dd></div>
 			<div><dt><?php esc_html_e( 'Days in a row', 'ta3lim' ); ?></dt><dd><?php echo (int) $args['streak']; ?></dd></div>
 		</dl>
 	</div>
@@ -107,7 +108,10 @@ $ta3lim_kinds  = array(
 			<?php if ( $args['missed'] ) : ?>
 				<h2><?php esc_html_e( 'Questions missed several times', 'ta3lim' ); ?></h2>
 				<ul class="ta3lim-record__missed">
-					<?php foreach ( $args['missed'] as $ta3lim_m ) : ?>
+					<?php
+					foreach ( $args['missed'] as $ta3lim_i => $ta3lim_m ) :
+						$ta3lim_lessons = isset( $args['quizzes'][ $ta3lim_m['quiz'] ] ) ? $args['quizzes'][ $ta3lim_m['quiz'] ]['lessons'] : array();
+						?>
 						<li>
 							<p><?php echo esc_html( $ta3lim_m['text'] ); ?></p>
 							<span>
@@ -116,6 +120,25 @@ $ta3lim_kinds  = array(
 								echo esc_html( sprintf( _n( 'Missed %1$d time · %2$s', 'Missed %1$d times · %2$s', $ta3lim_m['count'], 'ta3lim' ), $ta3lim_m['count'], $ta3lim_m['title'] ) );
 								?>
 							</span>
+							<?php if ( $ta3lim_lessons ) : ?>
+								<details class="ta3lim-revise">
+									<summary><?php esc_html_e( 'Suggest a review of this lesson', 'ta3lim' ); ?></summary>
+									<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+										<?php echo ta3lim_form_fields( 'ta3lim_coach_send' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+										<input type="hidden" name="kind" value="challenge">
+										<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_m['quiz']; ?>">
+										<input type="hidden" name="tab" value="summary">
+										<label for="ta3lim-revise-<?php echo (int) $ta3lim_i; ?>"><?php esc_html_e( 'Lesson to review', 'ta3lim' ); ?></label>
+										<select id="ta3lim-revise-<?php echo (int) $ta3lim_i; ?>" name="item_id">
+											<?php foreach ( $ta3lim_lessons as $ta3lim_lesson ) : ?>
+												<option value="<?php echo (int) $ta3lim_lesson['id']; ?>"><?php echo esc_html( $ta3lim_lesson['title'] ); ?></option>
+											<?php endforeach; ?>
+										</select>
+										<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Send to the student', 'ta3lim' ); ?></button>
+									</form>
+								</details>
+							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -175,6 +198,27 @@ $ta3lim_kinds  = array(
 											</li>
 										<?php endforeach; ?>
 									</ol>
+								<?php endif; ?>
+								<?php if ( $ta3lim_theme['locked'] || 'not_started' !== $ta3lim_theme['status'] ) : ?>
+									<div class="ta3lim-theme__actions">
+										<?php if ( $ta3lim_theme['locked'] ) : ?>
+											<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+												<?php echo ta3lim_form_fields( 'ta3lim_theme_unlock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+												<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+												<input type="hidden" name="course_id" value="<?php echo (int) $ta3lim_theme['id']; ?>">
+												<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Unlock this theme', 'ta3lim' ); ?></button>
+												<span><?php esc_html_e( 'The student can open it now, without finishing the themes before it.', 'ta3lim' ); ?></span>
+											</form>
+										<?php endif; ?>
+										<?php if ( 'not_started' !== $ta3lim_theme['status'] ) : ?>
+											<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-ta3lim-ask="<?php esc_attr_e( 'Start this theme over for this student? Their progress in it is cleared. Their quiz attempts stay in the record.', 'ta3lim' ); ?>">
+												<?php echo ta3lim_form_fields( 'ta3lim_theme_reset' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+												<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+												<input type="hidden" name="course_id" value="<?php echo (int) $ta3lim_theme['id']; ?>">
+												<button type="submit" class="ta3lim-button ta3lim-button--small ta3lim-button--ghost"><?php esc_html_e( 'Start the theme over', 'ta3lim' ); ?></button>
+											</form>
+										<?php endif; ?>
+									</div>
 								<?php endif; ?>
 							</details>
 						</li>
@@ -276,6 +320,16 @@ $ta3lim_kinds  = array(
 							<?php endforeach; ?>
 						</ol>
 					</details>
+					<?php if ( $ta3lim_quiz['max'] ) : ?>
+						<form class="ta3lim-quizcard__retry" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+							<?php echo ta3lim_form_fields( 'ta3lim_quiz_retry' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+							<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_quiz['id']; ?>">
+							<?php /* translators: %d: attempts left */ ?>
+							<span class="<?php echo $ta3lim_quiz['left'] ? '' : 'is-low'; ?>"><?php echo esc_html( sprintf( _n( '%d attempt left', '%d attempts left', (int) $ta3lim_quiz['left'], 'ta3lim' ), (int) $ta3lim_quiz['left'] ) ); ?></span>
+							<button type="submit" class="ta3lim-button ta3lim-button--small ta3lim-button--ghost"><?php esc_html_e( 'Allow one more attempt', 'ta3lim' ); ?></button>
+						</form>
+					<?php endif; ?>
 				</article>
 				<?php
 			endforeach;
@@ -357,6 +411,131 @@ $ta3lim_kinds  = array(
 			<?php
 			break;
 
+		case 'notes':
+			?>
+			<form class="ta3lim-coach" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+				<?php echo ta3lim_form_fields( 'ta3lim_note_add' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+				<label class="ta3lim-coach__title" for="ta3lim-note"><?php esc_html_e( 'A note for the instructors', 'ta3lim' ); ?></label>
+				<textarea id="ta3lim-note" name="body" rows="3" maxlength="<?php echo (int) Coaching::MAX_TEXT; ?>" required></textarea>
+				<p class="ta3lim-record__note"><?php esc_html_e( 'Only the instructors of this student can read it, never the student.', 'ta3lim' ); ?></p>
+				<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Add the note', 'ta3lim' ); ?></button>
+			</form>
+			<h2><?php esc_html_e( 'Notes', 'ta3lim' ); ?></h2>
+			<?php if ( ! $args['notes'] ) : ?>
+				<p class="ta3lim-record__none"><?php esc_html_e( 'No note yet.', 'ta3lim' ); ?></p>
+			<?php else : ?>
+				<ul class="ta3lim-sent">
+					<?php foreach ( $args['notes'] as $ta3lim_row ) : ?>
+						<li>
+							<p class="ta3lim-sent__body"><?php echo nl2br( esc_html( $ta3lim_row->body ) ); ?></p>
+							<span class="ta3lim-sent__meta">
+								<span><?php echo esc_html( get_the_author_meta( 'display_name', (int) $ta3lim_row->author_id ) ); ?></span>
+								<span><?php echo esc_html( ta3lim_date( $ta3lim_row->created_at ) ); ?></span>
+								<?php if ( (int) $ta3lim_row->author_id === $args['viewer'] || current_user_can( 'manage_ta3lim' ) ) : ?>
+									<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-ta3lim-ask="<?php esc_attr_e( 'Delete this note?', 'ta3lim' ); ?>">
+										<?php echo ta3lim_form_fields( 'ta3lim_note_delete' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+										<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+										<input type="hidden" name="id" value="<?php echo (int) $ta3lim_row->id; ?>">
+										<button type="submit" class="ta3lim-linkbutton"><?php esc_html_e( 'Delete', 'ta3lim' ); ?></button>
+									</form>
+								<?php endif; ?>
+							</span>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<h2><?php esc_html_e( 'Record log', 'ta3lim' ); ?></h2>
+			<?php if ( ! $args['log'] ) : ?>
+				<p class="ta3lim-record__none"><?php esc_html_e( 'Nothing yet.', 'ta3lim' ); ?></p>
+			<?php else : ?>
+				<ol class="ta3lim-log">
+					<?php foreach ( $args['log'] as $ta3lim_row ) : ?>
+						<li>
+							<span><?php echo esc_html( Coaching::log_text( $ta3lim_row ) ); ?></span>
+							<time datetime="<?php echo esc_attr( gmdate( 'c', strtotime( $ta3lim_row->created_at . ' UTC' ) ) ); ?>"><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $ta3lim_row->created_at . ' UTC' ) ) ); ?></time>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+			<?php endif; ?>
+			<p class="ta3lim-record__note"><?php esc_html_e( 'The instructors of this student see who opened the record and what was done from it.', 'ta3lim' ); ?></p>
+			<?php
+			break;
+
+		case 'messages':
+			$ta3lim_badges = Coaching::badges();
+			$ta3lim_steps  = array();
+			foreach ( $args['modules'] as $ta3lim_module ) {
+				foreach ( $ta3lim_module['themes'] as $ta3lim_theme ) {
+					if ( $ta3lim_theme['steps'] && ! $ta3lim_theme['locked'] ) {
+						$ta3lim_steps[ $ta3lim_theme['title'] ] = $ta3lim_theme['steps'];
+					}
+				}
+			}
+			?>
+			<form class="ta3lim-coach" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+				<?php echo ta3lim_form_fields( 'ta3lim_coach_send' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+				<?php /* translators: %s: student name */ ?>
+				<h2 class="ta3lim-coach__title"><?php echo esc_html( sprintf( __( 'Write to %s', 'ta3lim' ), $ta3lim_user->display_name ) ); ?></h2>
+				<fieldset class="ta3lim-coach__kind">
+					<legend class="screen-reader-text"><?php esc_html_e( 'What you send', 'ta3lim' ); ?></legend>
+					<label class="ta3lim-chip"><input type="radio" name="kind" value="message" checked><span><?php esc_html_e( 'A message', 'ta3lim' ); ?></span></label>
+					<label class="ta3lim-chip"><input type="radio" name="kind" value="challenge"><span><?php esc_html_e( 'A challenge', 'ta3lim' ); ?></span></label>
+				</fieldset>
+				<p class="ta3lim-coach__fills">
+					<?php foreach ( Coaching::encouragements() as $ta3lim_words ) : ?>
+						<button type="button" class="ta3lim-fill" data-ta3lim-fill="<?php echo esc_attr( $ta3lim_words ); ?>"><?php echo esc_html( $ta3lim_words ); ?></button>
+					<?php endforeach; ?>
+				</p>
+				<label class="screen-reader-text" for="ta3lim-body"><?php esc_html_e( 'Your message', 'ta3lim' ); ?></label>
+				<textarea id="ta3lim-body" name="body" rows="4" maxlength="<?php echo (int) Coaching::MAX_TEXT; ?>" placeholder="<?php esc_attr_e( 'Your message', 'ta3lim' ); ?>"></textarea>
+				<div class="ta3lim-coach__challenge">
+					<label for="ta3lim-step"><?php esc_html_e( 'Step to do (optional)', 'ta3lim' ); ?></label>
+					<select id="ta3lim-step" name="item_id">
+						<option value="0"><?php esc_html_e( 'None', 'ta3lim' ); ?></option>
+						<?php foreach ( $ta3lim_steps as $ta3lim_title => $ta3lim_list ) : ?>
+							<optgroup label="<?php echo esc_attr( $ta3lim_title ); ?>">
+								<?php foreach ( $ta3lim_list as $ta3lim_step ) : ?>
+									<option value="<?php echo (int) $ta3lim_step['id']; ?>"><?php echo esc_html( $ta3lim_step['title'] ); ?></option>
+								<?php endforeach; ?>
+							</optgroup>
+						<?php endforeach; ?>
+					</select>
+					<label for="ta3lim-due"><?php esc_html_e( 'By (optional)', 'ta3lim' ); ?></label>
+					<input type="date" id="ta3lim-due" name="due" min="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>">
+				</div>
+				<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Send', 'ta3lim' ); ?></button>
+			</form>
+
+			<form class="ta3lim-coach" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+				<?php echo ta3lim_form_fields( 'ta3lim_badge_give' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+				<h2 class="ta3lim-coach__title"><?php esc_html_e( 'Give a badge', 'ta3lim' ); ?></h2>
+				<fieldset class="ta3lim-badges">
+					<legend class="screen-reader-text"><?php esc_html_e( 'Badge', 'ta3lim' ); ?></legend>
+					<?php foreach ( $ta3lim_badges as $ta3lim_key => $ta3lim_badge ) : ?>
+						<label class="ta3lim-badges__pick">
+							<input type="radio" name="badge" value="<?php echo esc_attr( $ta3lim_key ); ?>" required>
+							<span class="ta3lim-badge"><?php echo Coaching::badge_svg( $ta3lim_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
+							<span><?php echo esc_html( $ta3lim_badge['label'] ); ?></span>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<label for="ta3lim-word"><?php esc_html_e( 'A word with it (optional)', 'ta3lim' ); ?></label>
+				<input type="text" id="ta3lim-word" name="body" maxlength="300">
+				<button type="submit" class="ta3lim-button ta3lim-button--small"><?php esc_html_e( 'Give the badge', 'ta3lim' ); ?></button>
+			</form>
+
+			<h2><?php esc_html_e( 'Already sent', 'ta3lim' ); ?></h2>
+			<?php if ( ! $args['sent'] ) : ?>
+				<p class="ta3lim-record__none"><?php esc_html_e( 'Nothing sent to this student yet.', 'ta3lim' ); ?></p>
+			<?php else : ?>
+				<?php echo ta3lim_template( 'coach-list', array( 'rows' => $args['sent'], 'for' => 'instructor' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php endif; ?>
+			<?php
+			break;
+
 		default:
 			/**
 			 * A tab added with the ta3lim_student_tabs filter.
@@ -367,4 +546,13 @@ $ta3lim_kinds  = array(
 	endswitch;
 	?>
 	</section>
+
+	<form class="ta3lim-record__export" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+		<?php echo ta3lim_form_fields( 'ta3lim_record_csv' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+		<button type="submit" class="ta3lim-button ta3lim-button--small ta3lim-button--ghost"><?php esc_html_e( 'Export the record (CSV)', 'ta3lim' ); ?></button>
+		<label><input type="checkbox" name="names" value="1"> <?php esc_html_e( 'With the full name', 'ta3lim' ); ?></label>
+		<?php /* translators: 1: student number, 2: initials */ ?>
+		<p class="ta3lim-record__note"><?php echo esc_html( sprintf( __( 'Without it, the file says “Student %1$d (%2$s)”.', 'ta3lim' ), (int) $ta3lim_user->ID, Coaching::initials( $ta3lim_user->display_name ) ) ); ?></p>
+	</form>
 </div>

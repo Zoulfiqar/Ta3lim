@@ -49,6 +49,10 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Quiz results can stay hidden from students: shown right away, once an instructor publishes them (one student, or all their students at once), or never. Hidden results never leave the server: no score, no status, no correction, and no grade on the dashboard. Set it per quiz, or once for all the quizzes of a course.
 * Timed quizzes: the timer turns gold when a quarter of the time is left and red in the last minute, then hands the answers in by itself. The server keeps the time (5 seconds of grace) and the answers given so far, so a reload resumes with the real time left and a closed tab is still graded. A warning comes before the start. Instructors can give a student extra time, and a course can set the time limit of all its quizzes.
 * New action `ta3lim_quiz_published`.
+* Actions from the student record: private notes only instructors read, messages and encouragements, personal challenges (a step to do, a date), badges, unlocking a locked theme, starting a theme over, one more quiz attempt, and "review this lesson" on a question missed several times. Students find them in a new dashboard tab, "From my instructors", with a notification and an email ("coach" event).
+* A log on each record says who opened it and what was done. The record can be exported as CSV, with initials instead of the full name unless asked.
+* New table `ta3lim_coaching` (database version 4), with export and erasure through the WordPress privacy tools. New filters `ta3lim_badges` and `ta3lim_encouragements`.
+* Dates follow the site language (month names were left in English).
 
 = 0.4.3 =
 * New filter `ta3lim_course_args`: what the course page shows (who manages it, the progress, the next step).

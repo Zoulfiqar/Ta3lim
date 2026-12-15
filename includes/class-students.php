@@ -42,7 +42,7 @@ class Students {
 	 * @param string $action Action name.
 	 * @return int The instructor.
 	 */
-	private static function check_form( $action ) {
+	public static function check_form( $action ) {
 		$nonce  = isset( $_POST['_ta3lim_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_ta3lim_nonce'] ) ) : '';
 		$viewer = get_current_user_id();
 		if ( ! wp_verify_nonce( $nonce, $action ) || ! self::can_use( $viewer ) ) {
@@ -57,7 +57,7 @@ class Students {
 	 * @param string $fallback Address when the form gave none.
 	 * @param string $code     Message code.
 	 */
-	private static function back( $fallback, $code ) {
+	public static function back( $fallback, $code ) {
 		$back = isset( $_POST['back'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['back'] ) ), $fallback ) : $fallback; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in check_form().
 		wp_safe_redirect( add_query_arg( 'ta3lim_msg', $code, remove_query_arg( 'ta3lim_msg', $back ) ) );
 		exit;
@@ -73,7 +73,17 @@ class Students {
 		if ( 'ta3lim_quiz' !== get_post_type( $quiz_id ) || ( $student && ! self::can_view( $viewer, $student ) ) ) {
 			self::refuse();
 		}
-		Quiz::publish( $quiz_id, $student ? array( $student ) : self::visible_ids( $viewer ) );
+		$told = $student ? array( $student ) : self::visible_ids( $viewer );
+		$waiting = array_filter(
+			$told,
+			static function ( $one ) use ( $quiz_id ) {
+				return Quiz::waiting( $one, $quiz_id );
+			}
+		);
+		Quiz::publish( $quiz_id, $told );
+		foreach ( $waiting as $one ) {
+			Coaching::log( $one, $viewer, 'published', get_the_title( $quiz_id ) );
+		}
 		self::back( self::url( $student ), 'published' );
 	}
 
@@ -92,6 +102,7 @@ class Students {
 		} else {
 			delete_user_meta( $student, '_ta3lim_extra_time' );
 		}
+		Coaching::log( $student, $viewer, 'extra_time', Activity::words( $minutes * MINUTE_IN_SECONDS ) );
 		self::back( self::url( $student, array( 'tab' => 'quizzes' ) ), 'extra_time' );
 	}
 
@@ -282,7 +293,9 @@ class Students {
 			if ( ! self::can_view( $viewer, $student_id ) || ! get_userdata( $student_id ) ) {
 				self::refuse();
 			}
+			Coaching::log_view( $student_id, $viewer );
 			$html = ta3lim_template( 'student', self::record( $student_id, $viewer ) );
+			wp_enqueue_script( 'ta3lim-record', TA3LIM_URL . 'assets/js/record.js', array(), TA3LIM_VERSION, true );
 		} else {
 			$html = ta3lim_template( 'students', self::listing( $viewer ) );
 		}
@@ -298,7 +311,7 @@ class Students {
 	/**
 	 * Not allowed: a plain 403, without saying whether the student exists.
 	 */
-	private static function refuse() {
+	public static function refuse() {
 		wp_die( esc_html__( 'You cannot see this page.', 'ta3lim' ), esc_html__( 'You cannot see this page.', 'ta3lim' ), array( 'response' => 403 ) );
 	}
 
@@ -704,6 +717,9 @@ class Students {
 				'detail'   => $detail,
 				'results'  => Quiz::settings( $quiz_id )['results'],
 				'waiting'  => Quiz::waiting( $user_id, $quiz_id ),
+				'max'      => Quiz::settings( $quiz_id )['max_attempts'],
+				'left'     => Quiz::attempts_left( $user_id, $quiz_id ),
+				'lessons'  => self::lessons( $course_id, $quiz_id ),
 			);
 		}
 		$missed = array_values(
@@ -729,6 +745,38 @@ class Students {
 			'quizzes' => $quizzes,
 			'missed'  => array_slice( $missed, 0, 8 ),
 		);
+	}
+
+	/**
+	 * The lessons of a theme, for "review this lesson": the one just before the quiz first.
+	 *
+	 * @param int $course_id Theme.
+	 * @param int $quiz_id   Quiz.
+	 * @return array[] id, title.
+	 */
+	private static function lessons( $course_id, $quiz_id ) {
+		$before = array();
+		$after  = array();
+		$passed = false;
+		foreach ( $course_id ? ta3lim_course_items( $course_id ) : array() as $item_id ) {
+			if ( (int) $item_id === (int) $quiz_id ) {
+				$passed = true;
+				continue;
+			}
+			if ( 'lesson' !== ta3lim_item_kind( $item_id ) ) {
+				continue;
+			}
+			$one = array(
+				'id'    => (int) $item_id,
+				'title' => get_the_title( $item_id ),
+			);
+			if ( $passed ) {
+				$after[] = $one;
+			} else {
+				array_unshift( $before, $one );
+			}
+		}
+		return array_merge( $before, $after );
 	}
 
 	/**
@@ -872,6 +920,8 @@ class Students {
 			'path'     => __( 'Path', 'ta3lim' ),
 			'quizzes'  => __( 'Quizzes', 'ta3lim' ),
 			'activity' => __( 'Activity', 'ta3lim' ),
+			'notes'    => __( 'Notes', 'ta3lim' ),
+			'messages' => __( 'Messages', 'ta3lim' ),
 		);
 		/**
 		 * Tabs of a student record.
@@ -911,6 +961,10 @@ class Students {
 			'questions' => self::questions( $user_id ),
 			'calendar'  => $calendar,
 			'extra'     => Quiz::extra_time( $user_id ),
+			'viewer'    => (int) $viewer,
+			'notes'     => 'notes' === $tab ? Coaching::rows( $user_id, array( 'note' ), 100 ) : array(),
+			'log'       => 'notes' === $tab ? Coaching::rows( $user_id, array( 'log' ), 40 ) : array(),
+			'sent'      => 'messages' === $tab ? Coaching::rows( $user_id, array( 'message', 'challenge', 'badge' ), 100 ) : array(),
 		);
 	}
 

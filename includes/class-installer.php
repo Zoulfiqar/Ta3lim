@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -151,6 +151,20 @@ CREATE TABLE {$p}activity (
   UNIQUE KEY user_item_slot (user_id,item_id,day,hour),
   KEY user_day (user_id,day),
   KEY course_user (course_id,user_id)
+) $collate;
+CREATE TABLE {$p}coaching (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  student_id bigint(20) unsigned NOT NULL,
+  author_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  kind varchar(20) NOT NULL DEFAULT '',
+  body text NULL,
+  item_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  extra varchar(100) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  read_at datetime DEFAULT NULL,
+  done_at datetime DEFAULT NULL,
+  PRIMARY KEY  (id),
+  KEY student_kind (student_id,kind)
 ) $collate;"
 		);
 	}

@@ -254,6 +254,41 @@ $ta3lim_course_row = static function ( $row ) {
 			<?php
 			break;
 
+		case 'coach':
+			$ta3lim_badges_won = wp_list_filter( $args['coach'], array( 'kind' => 'badge' ) );
+			$ta3lim_open       = array_filter(
+				$args['coach'],
+				static function ( $row ) {
+					return 'challenge' === $row->kind && ! $row->done_at;
+				}
+			);
+			?>
+			<?php if ( $ta3lim_badges_won ) : ?>
+				<h2><?php esc_html_e( 'My badges', 'ta3lim' ); ?></h2>
+				<ul class="ta3lim-badges ta3lim-badges--won">
+					<?php
+					$ta3lim_all = Ta3lim\Coaching::badges();
+					foreach ( $ta3lim_badges_won as $ta3lim_row ) :
+						?>
+						<li class="ta3lim-badges__pick">
+							<span class="ta3lim-badge"><?php echo Ta3lim\Coaching::badge_svg( $ta3lim_row->extra ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
+							<span><?php echo esc_html( isset( $ta3lim_all[ $ta3lim_row->extra ] ) ? $ta3lim_all[ $ta3lim_row->extra ]['label'] : $ta3lim_row->extra ); ?></span>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<?php if ( $ta3lim_open ) : ?>
+				<h2><?php esc_html_e( 'My challenges', 'ta3lim' ); ?></h2>
+				<?php echo ta3lim_template( 'coach-list', array( 'rows' => $ta3lim_open, 'for' => 'student' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php endif; ?>
+			<?php $ta3lim_rest = array_diff_key( $args['coach'], $ta3lim_open ); ?>
+			<?php if ( $ta3lim_rest ) : ?>
+				<h2><?php esc_html_e( 'Messages', 'ta3lim' ); ?></h2>
+				<?php echo ta3lim_template( 'coach-list', array( 'rows' => $ta3lim_rest, 'for' => 'student' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php endif; ?>
+			<?php
+			break;
+
 		case 'questions':
 			if ( empty( $args['questions'] ) ) {
 				echo '<p class="ta3lim-muted">' . esc_html__( 'Every question has an answer. Well done.', 'ta3lim' ) . '</p>';

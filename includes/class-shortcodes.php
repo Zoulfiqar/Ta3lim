@@ -108,6 +108,13 @@ class Shortcodes {
 		}
 		/* translators: %d: number of unread notifications */
 		$tabs['notifications'] = $unread ? sprintf( __( 'Notifications (%d)', 'ta3lim' ), $unread ) : __( 'Notifications', 'ta3lim' );
+		if ( Coaching::count_for_student( $user_id ) ) {
+			$coach_new     = Coaching::unread( $user_id );
+			$tabs['coach'] = $coach_new
+				/* translators: %d: number of new messages */
+				? sprintf( __( 'From my instructors (%d)', 'ta3lim' ), $coach_new )
+				: __( 'From my instructors', 'ta3lim' );
+		}
 		$teacher               = Roles::is_instructor( $user_id );
 		if ( $teacher ) {
 			$tabs['teaching'] = __( 'Teaching', 'ta3lim' );
@@ -156,6 +163,10 @@ class Shortcodes {
 		if ( 'notifications' === $tab ) {
 			$data['notifications'] = Notifications::for_user( $user_id, 50 );
 			Notifications::mark_read( $user_id );
+		}
+		if ( 'coach' === $tab ) {
+			$data['coach'] = Coaching::rows( $user_id, array( 'message', 'challenge', 'badge' ), 100 );
+			Coaching::mark_read( $user_id );
 		}
 		if ( 'questions' === $tab ) {
 			$data['questions'] = Discussions::for_instructor( $user_id, true, 50 );

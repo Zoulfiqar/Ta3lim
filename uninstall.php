@@ -27,7 +27,7 @@ foreach ( $ta3lim_posts as $ta3lim_id ) {
 	wp_delete_post( $ta3lim_id, true );
 }
 
-foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications', 'activity' ) as $ta3lim_table ) {
+foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications', 'activity', 'coaching' ) as $ta3lim_table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}ta3lim_{$ta3lim_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 }
 
