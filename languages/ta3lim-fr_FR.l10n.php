@@ -746,6 +746,8 @@ return array(
 		"lessons done" => 'leçons terminées',
 		"quiz average" => 'moyenne des quiz',
 		"Record" => 'Fiche',
+		"Student records" => 'Fiches des élèves',
+		"Open the student records" => 'Ouvrir les fiches des élèves',
 		"Strong points" => 'Points forts',
 		"None yet: no theme with a quiz average of 75 % or more." => 'Pas encore : aucun thème avec une moyenne de 75 % ou plus aux quiz.',
 		"To work on" => 'À travailler',

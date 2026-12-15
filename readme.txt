@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.5.1 =
+* Student records reachable from the admin: "My students" in the toolbar (an icon on phones), "Student records" in the Ta3lim menu, a link on each name in Ta3lim > Students, a "Record" link under each student in Users, and an "Open the student records" button on the Students page.
 
 = 0.5.0 =
 * Student records for instructors: a list of their students (search, filters by group, module, inactive, struggling) and one record per student (summary, path theme by theme, quizzes question by question, activity).

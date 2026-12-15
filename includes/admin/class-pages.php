@@ -133,7 +133,14 @@ class Pages {
 				<?php foreach ( $rows as $row ) : ?>
 					<?php $user = get_userdata( $row->user_id ); ?>
 					<tr>
-						<td><?php echo $user ? esc_html( $user->display_name . ' (' . $user->user_email . ')' ) : '—'; ?></td>
+						<td>
+							<?php if ( $user && \Ta3lim\Students::can_view( get_current_user_id(), $user->ID ) ) : ?>
+								<a href="<?php echo esc_url( \Ta3lim\Students::url( $user->ID ) ); ?>"><strong><?php echo esc_html( $user->display_name ); ?></strong></a>
+								<?php echo esc_html( '(' . $user->user_email . ')' ); ?>
+							<?php else : ?>
+								<?php echo $user ? esc_html( $user->display_name . ' (' . $user->user_email . ')' ) : '—'; ?>
+							<?php endif; ?>
+						</td>
 						<td><a href="<?php echo esc_url( (string) get_edit_post_link( $row->course_id ) ); ?>"><?php echo esc_html( get_the_title( $row->course_id ) ); ?></a></td>
 						<td>
 							<?php
@@ -182,7 +189,11 @@ class Pages {
 		$rows     = $total ? Enrollment::query( $scope, $per_page, ( $paged - 1 ) * $per_page ) : array();
 		?>
 		<div class="wrap ta3lim-admin">
-			<h1><?php esc_html_e( 'Students', 'ta3lim' ); ?></h1>
+			<h1 class="wp-heading-inline"><?php esc_html_e( 'Students', 'ta3lim' ); ?></h1>
+			<?php if ( \Ta3lim\Students::can_use( get_current_user_id() ) ) : ?>
+				<a class="page-title-action" href="<?php echo esc_url( \Ta3lim\Students::url() ); ?>"><?php esc_html_e( 'Open the student records', 'ta3lim' ); ?></a>
+			<?php endif; ?>
+			<hr class="wp-header-end">
 
 			<form method="get" class="ta3lim-admin__filter">
 				<input type="hidden" name="page" value="ta3lim-students">

@@ -3,7 +3,7 @@
  * Plugin Name:       Ta3lim
  * Plugin URI:        https://github.com/Zoulfiqar/Ta3lim
  * Description:       Free and open-source learning management system: courses, lessons, quizzes, progress tracking, dashboards and certificates.
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Ta3lim contributors
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TA3LIM_VERSION', '0.5.0' );
+define( 'TA3LIM_VERSION', '0.5.1' );
 define( 'TA3LIM_FILE', __FILE__ );
 define( 'TA3LIM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TA3LIM_URL', plugin_dir_url( __FILE__ ) );
