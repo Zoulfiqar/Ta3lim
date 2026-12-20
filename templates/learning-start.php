@@ -20,8 +20,16 @@ if ( isset( $args['lesson'] ) ) {
 $ta3lim_opens     = $args['user_id'] ? Ta3lim\Drip::opens_at( $args['user_id'], $ta3lim_item->ID ) : 0;
 $ta3lim_course_id = (int) $args['course_id'];
 $ta3lim_percent   = $args['user_id'] ? Ta3lim\Progress::percent( $args['user_id'], $ta3lim_course_id ) : 0;
+
+/**
+ * The list of all the steps, beside each lesson, quiz and assignment.
+ *
+ * @param bool $show      True by default.
+ * @param int  $course_id Course.
+ */
+$ta3lim_outline = apply_filters( 'ta3lim_learning_outline', true, $ta3lim_course_id );
 ?>
-<div class="ta3lim ta3lim-learning-wrap"><div class="ta3lim-learning">
+<div class="ta3lim ta3lim-learning-wrap<?php echo $ta3lim_outline ? '' : ' ta3lim-learning-wrap--plain'; ?>"><div class="ta3lim-learning">
 	<aside class="ta3lim-learning__side">
 		<a class="ta3lim-learning__course" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>">
 			<span aria-hidden="true">&larr;</span> <?php echo esc_html( get_the_title( $ta3lim_course_id ) ); ?>
@@ -32,14 +40,16 @@ $ta3lim_percent   = $args['user_id'] ? Ta3lim\Progress::percent( $args['user_id'
 			</div>
 		<?php endif; ?>
 		<?php
-		echo ta3lim_template( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			'curriculum',
-			array(
-				'course_id' => $ta3lim_course_id,
-				'done'      => $args['done'],
-				'current'   => (int) $ta3lim_item->ID,
-			)
-		);
+		if ( $ta3lim_outline ) {
+			echo ta3lim_template( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				'curriculum',
+				array(
+					'course_id' => $ta3lim_course_id,
+					'done'      => $args['done'],
+					'current'   => (int) $ta3lim_item->ID,
+				)
+			);
+		}
 		?>
 	</aside>
 	<div class="ta3lim-learning__main">

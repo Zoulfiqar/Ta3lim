@@ -44,6 +44,13 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 		}
 		$ta3lim_has_current = in_array( $ta3lim_current, $ta3lim_items, true );
 		?>
+		<?php
+		// One step only: its own line, without a heading to unfold that says the same thing.
+		$ta3lim_single = 1 === count( $ta3lim_items );
+		if ( $ta3lim_single ) :
+			?>
+		<div class="ta3lim-topic ta3lim-topic--single">
+		<?php else : ?>
 		<details class="ta3lim-topic" <?php echo ( ! empty( $args['open'] ) || $ta3lim_has_current ) ? 'open' : ''; ?>>
 			<summary>
 				<span class="ta3lim-topic__title"><?php echo esc_html( isset( $ta3lim_topic['title'] ) ? $ta3lim_topic['title'] : '' ); ?></span>
@@ -54,6 +61,7 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					?>
 				</span>
 			</summary>
+		<?php endif; ?>
 			<?php if ( ! empty( $ta3lim_topic['summary'] ) ) : ?>
 				<p class="ta3lim-topic__summary"><?php echo esc_html( $ta3lim_topic['summary'] ); ?></p>
 			<?php endif; ?>
@@ -138,6 +146,6 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 				endforeach;
 				?>
 			</ol>
-		</details>
+		<?php echo $ta3lim_single ? '</div>' : '</details>'; ?>
 	<?php endforeach; ?>
 </div>

@@ -18,6 +18,9 @@
 	var soundButton = root.querySelector( '[data-ta3lim-reel-sound]' );
 	var toast = root.querySelector( '[data-ta3lim-reel-toast]' );
 	var hint = root.querySelector( '[data-ta3lim-reel-hint]' );
+	var timeBox = root.querySelector( '[data-ta3lim-reel-time]' );
+	var clock = root.querySelector( '[data-ta3lim-reel-clock]' );
+	var scrub = root.querySelector( '[data-ta3lim-reel-scrub]' );
 	var end = root.querySelector( '[data-ta3lim-reel-end]' );
 	var dialog = root.querySelector( '[data-ta3lim-reel-dialog]' );
 	var completeForm = root.querySelector( '[data-ta3lim-reel-complete]' );
@@ -35,6 +38,8 @@
 	var finished = false;
 	var lastSaved = 0;
 	var duration = 0;
+	var now = 0;
+	var scrubbing = false;
 	var leaving = false;
 
 	// Out of the theme's content box, straight under <body>: nothing of the theme can frame it.
@@ -81,6 +86,7 @@
 		if ( 'file' === kind ) {
 			media.addEventListener( 'loadedmetadata', function () {
 				duration = media.duration || 0;
+				showTime( 0 );
 				if ( media.videoHeight > media.videoWidth ) {
 					root.classList.add( 'is-vertical' );
 				}
@@ -99,20 +105,10 @@
 			media.muted = ! wantSound;
 			var tryPlay = media.play && media.play();
 			if ( tryPlay && tryPlay.catch ) {
-				// The browser may refuse sound before a tap: play muted for now, and the
-				// first tap brings the sound back (the student's choice stays "on").
+				// Some phones refuse to start with sound before a tap. Never play silently
+				// instead: wait on the big play button, and the tap starts it with its sound.
 				tryPlay.catch( function () {
-					media.muted = true;
-					if ( wantSound ) {
-						autoMuted = true;
-						showSound( false );
-					}
-					var again = media.play();
-					if ( again && again.catch ) {
-						again.catch( function () {
-							setPlaying( false );
-						} );
-					}
+					setPlaying( ! media.paused );
 				} );
 			}
 			return {
@@ -174,7 +170,9 @@
 				} else if ( 2 === state ) {
 					// Paused right after the start, with sound asked: the browser refused the sound.
 					if ( wantSound && ! userPaused && Date.now() - readyAt < 2500 ) {
-						setSound( false );
+						player.mute( true );
+						autoMuted = true;
+						showSound( false );
 						player.play();
 						return;
 					}
@@ -263,13 +261,94 @@
 		if ( fill ) {
 			fill.style.transform = 'scaleX(' + Math.min( 1, time / total ) + ')';
 		}
+		duration = total;
+		if ( ! scrubbing ) {
+			showTime( time );
+		}
 		if ( Math.abs( time - lastSaved ) >= 5 ) {
 			lastSaved = time;
 			write( localStorage, timeKey, String( Math.floor( time ) ) );
 		}
 	}
 
+	/* ---------- The time bar: drag or tap to go anywhere in the video ---------- */
+
+	function minutes( seconds ) {
+		var s = Math.max( 0, Math.floor( seconds ) );
+		return Math.floor( s / 60 ) + ':' + ( '0' + ( s % 60 ) ).slice( -2 );
+	}
+
+	function showTime( time ) {
+		now = time;
+		if ( ! timeBox || ! duration || ! isFinite( duration ) ) {
+			return;
+		}
+		timeBox.hidden = false;
+		clock.textContent = minutes( time ) + ' / ' + minutes( duration );
+		scrub.style.setProperty( '--at', Math.min( 1, time / duration ) );
+		scrub.setAttribute( 'aria-valuemax', String( Math.floor( duration ) ) );
+		scrub.setAttribute( 'aria-valuenow', String( Math.floor( time ) ) );
+		scrub.setAttribute( 'aria-valuetext', minutes( time ) + ' / ' + minutes( duration ) );
+	}
+
+	// Stops just short of the end: reaching the end completes the lesson and leaves the page.
+	function goTo( time ) {
+		if ( ! duration || ! isFinite( duration ) ) {
+			return;
+		}
+		time = Math.max( 0, Math.min( duration - 1, time ) );
+		showTime( time );
+		player.seek( time );
+	}
+
+	if ( scrub ) {
+		var lastSeek = 0;
+		var wasPlaying = false;
+		var pointed = function ( event ) {
+			var box = scrub.getBoundingClientRect();
+			return Math.max( 0, Math.min( 1, ( event.clientX - box.left ) / box.width ) ) * duration;
+		};
+		scrub.addEventListener( 'pointerdown', function ( event ) {
+			scrubbing = true;
+			// Held still while the finger chooses, so that the video cannot end meanwhile.
+			wasPlaying = playing;
+			userPaused = true;
+			player.pause();
+			scrub.classList.add( 'is-held' );
+			if ( scrub.setPointerCapture ) {
+				scrub.setPointerCapture( event.pointerId );
+			}
+			showTime( pointed( event ) );
+		} );
+		scrub.addEventListener( 'pointermove', function ( event ) {
+			if ( ! scrubbing ) {
+				return;
+			}
+			showTime( pointed( event ) );
+			// The picture follows the finger, without flooding the player.
+			if ( Date.now() - lastSeek > 200 ) {
+				lastSeek = Date.now();
+				goTo( now );
+			}
+		} );
+		var drop = function () {
+			if ( scrubbing ) {
+				scrubbing = false;
+				scrub.classList.remove( 'is-held' );
+				goTo( now );
+				if ( wasPlaying ) {
+					player.play();
+				}
+			}
+		};
+		scrub.addEventListener( 'pointerup', drop );
+		scrub.addEventListener( 'pointercancel', drop );
+	}
+
 	function setPlaying( on ) {
+		if ( scrubbing ) {
+			return;
+		}
 		playing = on;
 		root.classList.toggle( 'is-paused', ! on );
 	}
@@ -500,7 +579,10 @@
 		if ( dialog && dialog.open ) {
 			return;
 		}
-		if ( 'ArrowDown' === event.key || 'PageDown' === event.key ) {
+		if ( 'ArrowLeft' === event.key || 'ArrowRight' === event.key ) {
+			event.preventDefault();
+			goTo( now + ( 'ArrowLeft' === event.key ? -5 : 5 ) );
+		} else if ( 'ArrowDown' === event.key || 'PageDown' === event.key ) {
 			event.preventDefault();
 			goNext( false );
 		} else if ( 'ArrowUp' === event.key || 'PageUp' === event.key ) {
@@ -516,7 +598,9 @@
 		if ( ! button ) {
 			return;
 		}
-		if ( button.hasAttribute( 'data-ta3lim-reel-sound' ) ) {
+		if ( button.hasAttribute( 'data-ta3lim-reel-skip' ) ) {
+			goTo( now + parseInt( button.getAttribute( 'data-ta3lim-reel-skip' ), 10 ) );
+		} else if ( button.hasAttribute( 'data-ta3lim-reel-sound' ) ) {
 			setSound( autoMuted ? true : ! wantSound );
 			if ( ! playing ) {
 				player.play();

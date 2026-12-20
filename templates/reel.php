@@ -32,7 +32,7 @@ $ta3lim_text   = has_excerpt( $ta3lim_lesson ) ? get_the_excerpt( $ta3lim_lesson
 		<div class="ta3lim-reel__backdrop" aria-hidden="true"></div>
 		<div class="ta3lim-reel__player">
 			<?php if ( 'file' === $ta3lim_source['kind'] ) : ?>
-				<video class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>" playsinline muted autoplay preload="metadata"></video>
+				<video class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>" playsinline preload="auto"></video>
 			<?php else : ?>
 				<iframe class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>" title="<?php echo esc_attr( get_the_title( $ta3lim_lesson ) ); ?>" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 			<?php endif; ?>
@@ -83,6 +83,17 @@ $ta3lim_text   = has_excerpt( $ta3lim_lesson ) ? get_the_excerpt( $ta3lim_lesson
 		<button type="button" class="ta3lim-reel__tool ta3lim-reel__step" data-ta3lim-reel-go="next" aria-label="<?php esc_attr_e( 'Next lesson', 'ta3lim' ); ?>">
 			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 		</button>
+	</div>
+
+	<div class="ta3lim-reel__time" data-ta3lim-reel-time hidden>
+		<span class="ta3lim-reel__clock" data-ta3lim-reel-clock aria-hidden="true">0:00</span>
+		<button type="button" class="ta3lim-reel__skip" data-ta3lim-reel-skip="-10" aria-label="<?php esc_attr_e( 'Back 10 seconds', 'ta3lim' ); ?>">
+			<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> 10 s
+		</button>
+		<button type="button" class="ta3lim-reel__skip" data-ta3lim-reel-skip="10" aria-label="<?php esc_attr_e( 'Forward 10 seconds', 'ta3lim' ); ?>">
+			10 s <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 1 0 1 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+		</button>
+		<div class="ta3lim-reel__scrub" data-ta3lim-reel-scrub role="slider" tabindex="0" aria-label="<?php esc_attr_e( 'Position in the video', 'ta3lim' ); ?>" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="ta3lim-reel__track"><i></i></span><b></b></div>
 	</div>
 
 	<p class="ta3lim-reel__hint" data-ta3lim-reel-hint hidden>

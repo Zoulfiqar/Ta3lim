@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.5.1
+Stable tag: 0.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,8 +41,16 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 
 == Changelog ==
 
+= 0.5.2 =
+* Full screen video: a time bar to drag or tap, buttons to go back or forward 10 seconds, the time, and the left and right arrow keys.
+* Full screen video: the video no longer starts silently. Where the phone refuses sound before a tap, it waits on the play button and starts with its sound.
+* Curriculum: a section with a single step shows as one line, without a heading to unfold.
+* New filter `ta3lim_learning_outline`: hides the list of steps beside lessons and quizzes.
+* Fix: "Course completed" was drawn inside a small round badge.
+
 = 0.5.1 =
 * Student records reachable from the admin: "My students" in the toolbar (an icon on phones), "Student records" in the Ta3lim menu, a link on each name in Ta3lim > Students, a "Record" link under each student in Users, and an "Open the student records" button on the Students page.
+* Fix: the student records answered "page not found" when another plugin rebuilt the addresses before Ta3lim added its own. They are now put back on their own.
 
 = 0.5.0 =
 * Student records for instructors: a list of their students (search, filters by group, module, inactive, struggling) and one record per student (summary, path theme by theme, quizzes question by question, activity).

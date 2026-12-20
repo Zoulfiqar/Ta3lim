@@ -234,17 +234,22 @@ class Students {
 	}
 
 	/**
-	 * The rewrite rules, flushed once when the words change.
+	 * The rewrite rules. They are written again whenever the saved rules lack them:
+	 * another plugin may rebuild the rules before these are added (on an update, an activation),
+	 * and the records would then answer "page not found".
 	 */
 	public static function rules() {
-		$s = self::slugs();
-		add_rewrite_rule( '^' . $s['base'] . '/?$', 'index.php?' . self::VAR_VIEW . '=list', 'top' );
+		$s    = self::slugs();
+		$list = '^' . $s['base'] . '/?$';
+		add_rewrite_rule( $list, 'index.php?' . self::VAR_VIEW . '=list', 'top' );
 		add_rewrite_rule( '^' . $s['base'] . '/' . $s['student'] . '/([0-9]+)/?$', 'index.php?' . self::VAR_VIEW . '=one&' . self::VAR_ID . '=$matches[1]', 'top' );
 		add_rewrite_rule( '^' . $s['base'] . '/' . $s['group'] . '/([0-9]+)/?$', 'index.php?' . self::VAR_VIEW . '=group&' . self::VAR_ID . '=$matches[1]', 'top' );
 		add_rewrite_rule( '^' . $s['base'] . '/' . $s['compare'] . '/?$', 'index.php?' . self::VAR_VIEW . '=compare', 'top' );
-		$key = implode( '|', $s );
-		if ( get_option( 'ta3lim_students_rules' ) !== $key ) {
-			update_option( 'ta3lim_students_rules', $key );
+		if ( ! get_option( 'permalink_structure' ) ) {
+			return;
+		}
+		$saved = get_option( 'rewrite_rules' );
+		if ( is_array( $saved ) && ! isset( $saved[ $list ] ) ) {
 			flush_rewrite_rules( false );
 		}
 	}

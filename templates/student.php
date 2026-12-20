@@ -520,7 +520,7 @@ $ta3lim_kinds  = array(
 					<?php foreach ( $ta3lim_badges as $ta3lim_key => $ta3lim_badge ) : ?>
 						<label class="ta3lim-badges__pick">
 							<input type="radio" name="badge" value="<?php echo esc_attr( $ta3lim_key ); ?>" required>
-							<span class="ta3lim-badge"><?php echo Coaching::badge_svg( $ta3lim_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
+							<span class="ta3lim-medal"><?php echo Coaching::badge_svg( $ta3lim_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
 							<span><?php echo esc_html( $ta3lim_badge['label'] ); ?></span>
 						</label>
 					<?php endforeach; ?>

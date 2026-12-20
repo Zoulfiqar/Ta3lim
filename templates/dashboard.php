@@ -271,7 +271,7 @@ $ta3lim_course_row = static function ( $row ) {
 					foreach ( $ta3lim_badges_won as $ta3lim_row ) :
 						?>
 						<li class="ta3lim-badges__pick">
-							<span class="ta3lim-badge"><?php echo Ta3lim\Coaching::badge_svg( $ta3lim_row->extra ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
+							<span class="ta3lim-medal"><?php echo Ta3lim\Coaching::badge_svg( $ta3lim_row->extra ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
 							<span><?php echo esc_html( isset( $ta3lim_all[ $ta3lim_row->extra ] ) ? $ta3lim_all[ $ta3lim_row->extra ]['label'] : $ta3lim_row->extra ); ?></span>
 						</li>
 					<?php endforeach; ?>

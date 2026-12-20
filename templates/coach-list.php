@@ -24,7 +24,7 @@ $ta3lim_student = 'student' === $args['for'];
 		<li class="ta3lim-sent__item is-<?php echo esc_attr( $ta3lim_kind ); ?><?php echo 'challenge' === $ta3lim_kind && $ta3lim_row->done_at ? ' is-done' : ''; ?>">
 			<?php if ( 'badge' === $ta3lim_kind ) : ?>
 				<p class="ta3lim-sent__badge">
-					<span class="ta3lim-badge"><?php echo Coaching::badge_svg( $ta3lim_row->extra ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
+					<span class="ta3lim-medal"><?php echo Coaching::badge_svg( $ta3lim_row->extra ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered by wp_kses. ?></span>
 					<strong><?php echo esc_html( isset( $ta3lim_badges[ $ta3lim_row->extra ] ) ? $ta3lim_badges[ $ta3lim_row->extra ]['label'] : $ta3lim_row->extra ); ?></strong>
 				</p>
 			<?php elseif ( 'challenge' === $ta3lim_kind ) : ?>

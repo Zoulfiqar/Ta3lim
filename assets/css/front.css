@@ -91,11 +91,12 @@
 /* Curriculum */
 .ta3lim-curriculum { display: grid; gap: .6em; }
 .ta3lim-topic { border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius); overflow: hidden; }
+.ta3lim-topic--single .ta3lim-items { padding: 0; }
 .ta3lim-topic summary { display: flex; justify-content: space-between; gap: 1em; padding: .8em 1em; cursor: pointer; font-weight: 600; background: var(--ta3lim-soft); list-style: none; }
 .ta3lim-topic summary::-webkit-details-marker { display: none; }
 .ta3lim-topic summary::after { content: "+"; font-weight: 400; }
 .ta3lim-topic[open] summary::after { content: "–"; }
-.ta3lim-topic__count { margin-left: auto; font-weight: 400; opacity: .7; font-size: .9em; }
+.ta3lim-topic__count { margin-left: auto; white-space: nowrap; font-weight: 400; opacity: .7; font-size: .9em; }
 .ta3lim-topic__summary { padding: .6em 1em 0; margin: 0; opacity: .8; font-size: .95em; }
 .ta3lim-items { list-style: none; margin: 0; padding: .3em 0; }
 .ta3lim-item { display: flex; flex-wrap: wrap; align-items: center; gap: .7em; padding: .5em 1em; margin: 0; }
@@ -118,6 +119,9 @@
 	.ta3lim-learning { grid-template-columns: 260px minmax(0, 1fr); }
 	.ta3lim-learning__side { order: 0; position: sticky; top: 2em; align-self: start; max-height: calc(100vh - 4em); overflow: auto; }
 }
+/* Without the list of steps: one column, the way back on top. */
+.ta3lim-learning-wrap--plain .ta3lim-learning { grid-template-columns: minmax(0, 1fr); gap: 1em; }
+.ta3lim-learning-wrap--plain .ta3lim-learning__side { order: 0; position: static; max-height: none; }
 .ta3lim-learning__course { display: block; font-weight: 600; text-decoration: none; margin-bottom: .5em; }
 .ta3lim-learning__side .ta3lim-item { padding: .45em .8em; font-size: .93em; }
 .ta3lim-gate { text-align: center; padding: 3em 1em; border: 1px dashed var(--ta3lim-line); border-radius: var(--ta3lim-radius); }
@@ -390,14 +394,14 @@ html.ta3lim-reel-open, html.ta3lim-reel-open body, body.ta3lim-reel-page { overf
 }
 .ta3lim-reel__count::before { content: " · "; }
 .ta3lim-reel__caption {
-	position: absolute; z-index: 2; left: 20px; right: 90px; bottom: calc(var(--ta3lim-bottom) + 112px); pointer-events: none;
+	position: absolute; z-index: 2; left: 20px; right: 90px; bottom: calc(var(--ta3lim-bottom) + 164px); pointer-events: none;
 	text-shadow: 0 1px 10px rgba(0, 0, 0, .35); transition: opacity 400ms var(--ta3lim-ease), transform 400ms var(--ta3lim-ease);
 }
 .ta3lim-reel.is-quiet:not(.is-paused) .ta3lim-reel__caption { opacity: 0; transform: translateY(8px); }
 .ta3lim .ta3lim-reel__title { margin: 0; font-size: 20px; line-height: 1.2; color: inherit; }
 .ta3lim-reel__text { margin: 8px 0 0; font-size: 13px; opacity: .9; }
 .ta3lim-reel__tools {
-	position: absolute; z-index: 2; right: 16px; bottom: calc(var(--ta3lim-bottom) + 112px);
+	position: absolute; z-index: 2; right: 16px; bottom: calc(var(--ta3lim-bottom) + 164px);
 	display: flex; flex-direction: column; gap: 18px;
 }
 .ta3lim-reel__tool {
@@ -413,8 +417,30 @@ html.ta3lim-reel-open, html.ta3lim-reel-open body, body.ta3lim-reel-page { overf
 .ta3lim-reel__step:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) and (pointer: fine) { .ta3lim-reel__step:not(:focus) { position: static; width: 48px; height: 48px; clip-path: none; } }
 .ta3lim-reel.is-reduced .ta3lim-reel__step:not(:focus) { position: static; width: 48px; height: 48px; clip-path: none; }
+/* The time bar: 44 px high for the finger, whatever the thickness of the line. */
+.ta3lim-reel__time {
+	position: absolute; z-index: 2; left: 20px; right: 20px; bottom: calc(var(--ta3lim-bottom) + 10px);
+	display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; max-width: 900px; margin: 0 auto;
+}
+.ta3lim-reel__time[hidden], .ta3lim-reel.is-ended .ta3lim-reel__time { display: none; }
+.ta3lim-reel__clock { flex: 1; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.ta3lim-reel__skip {
+	display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px;
+	background: var(--ta3lim-reel-button, rgba(255, 255, 255, .18)); color: inherit; font: inherit; font-size: 14px; font-weight: 600;
+	text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.ta3lim-reel__skip:active { transform: scale(.95); }
+.ta3lim-reel__scrub { --at: 0; position: relative; flex: 0 0 100%; height: 44px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ta3lim-reel__track { position: absolute; left: 0; right: 0; top: 19px; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .35); }
+.ta3lim-reel__track i { display: block; height: 100%; background: var(--ta3lim-reel-mark, #fff); transform: scaleX(var(--at)); transform-origin: left; }
+.ta3lim-reel__scrub b {
+	position: absolute; top: 12px; left: calc(var(--at) * (100% - 20px)); width: 20px; height: 20px; border-radius: 50%;
+	background: var(--ta3lim-reel-mark, #fff); box-shadow: 0 1px 6px rgba(0, 0, 0, .4); transition: transform 120ms ease;
+}
+.ta3lim-reel__scrub.is-held b { transform: scale(1.35); }
+.ta3lim-reel__scrub:focus-visible, .ta3lim-reel__skip:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 12px; }
 .ta3lim-reel__hint {
-	position: absolute; z-index: 2; left: 20px; right: 20px; bottom: calc(var(--ta3lim-bottom) + 34px); margin: 0;
+	position: absolute; z-index: 2; left: 20px; right: 20px; bottom: calc(var(--ta3lim-bottom) + 110px); margin: 0;
 	display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
 	font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .85;
 }
@@ -447,6 +473,13 @@ html.ta3lim-reel-open, html.ta3lim-reel-open body, body.ta3lim-reel-page { overf
 .ta3lim-reel__notes::backdrop { background: rgba(0, 0, 0, .5); }
 .ta3lim-reel__sheet { display: grid; gap: 12px; padding: 24px 20px calc(var(--ta3lim-bottom) + 24px); }
 .ta3lim .ta3lim-reel__sheet h2 { margin: 0; }
+
+/* Phone held sideways: little height, everything closer. */
+@media (max-height: 480px) {
+	.ta3lim-reel__tools { gap: 8px; bottom: calc(var(--ta3lim-bottom) + 104px); }
+	.ta3lim-reel__caption { bottom: calc(var(--ta3lim-bottom) + 104px); }
+	.ta3lim-reel__hint { display: none; }
+}
 
 /* Moving between lessons */
 .ta3lim-reel.is-leaving-up .ta3lim-reel__stage { transform: translateY(-100%); opacity: .3; }
@@ -720,14 +753,14 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 .ta3lim-badges__pick:has(input:checked) { border-color: var(--ta3lim-accent); box-shadow: inset 0 0 0 2px var(--ta3lim-accent); }
 .ta3lim-badges__pick:has(input:focus-visible) { outline: 3px solid var(--ta3lim-accent); outline-offset: 2px; }
 .ta3lim-badges--won .ta3lim-badges__pick { cursor: default; }
-.ta3lim-badge { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ta3lim-soft); color: var(--ta3lim-accent); }
+.ta3lim-medal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ta3lim-soft); color: var(--ta3lim-accent); }
 .ta3lim-sent, .ta3lim-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ta3lim-sent > li { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--ta3lim-radius); background: var(--ta3lim-soft); border-left: 4px solid var(--ta3lim-line); }
 .ta3lim-sent > li.is-challenge { border-left-color: #c9a227; }
 .ta3lim-sent > li.is-challenge.is-done, .ta3lim-sent > li.is-badge { border-left-color: var(--ta3lim-success); }
 .ta3lim-sent p { margin: 0; }
 .ta3lim-sent__badge { display: flex; align-items: center; gap: 10px; }
-.ta3lim-sent__badge .ta3lim-badge { width: 40px; height: 40px; }
+.ta3lim-sent__badge .ta3lim-medal { width: 40px; height: 40px; }
 .ta3lim-sent__badge svg { width: 22px; height: 22px; }
 .ta3lim-sent__todo { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; font-weight: 600; }
 .ta3lim-sent__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; opacity: .8; }
