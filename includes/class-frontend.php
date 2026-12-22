@@ -325,10 +325,10 @@ class Frontend {
 		);
 		if ( $user_id && $args['access'] ) {
 			$shown = isset( $_GET['attempt'] ) ? absint( $_GET['attempt'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$current = Quiz::in_progress( $user_id, $post->ID );
-			if ( $current ) {
+			$open  = Exam::showing();
+			if ( $open && (int) $open->quiz_id === (int) $post->ID ) {
 				$args['view']    = 'form';
-				$args['attempt'] = $current;
+				$args['attempt'] = $open;
 			} elseif ( $shown ) {
 				$attempt = Quiz::get_attempt( $shown );
 				if ( $attempt && (int) $attempt->user_id === $user_id && (int) $attempt->quiz_id === (int) $post->ID ) {
@@ -336,7 +336,12 @@ class Frontend {
 					$args['attempt'] = $attempt;
 				}
 			}
-			$args['attempts'] = Quiz::user_attempts( $user_id, $post->ID );
+			$args['attempts'] = array_filter(
+				Quiz::user_attempts( $user_id, $post->ID ),
+				static function ( $attempt ) {
+					return 'in_progress' !== $attempt->status;
+				}
+			);
 			$args['left']     = Quiz::attempts_left( $user_id, $post->ID );
 		}
 		return ta3lim_template( 'quiz', $args );

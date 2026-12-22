@@ -1,10 +1,24 @@
-/* Ta3lim front end: quiz timer, confirmation, and one question per screen.
- * Everything works without it: the whole form is then shown and sent at once. */
+/* Ta3lim front end: quiz timer, confirmation, one question per screen, and the
+ * end of the quiz when the student leaves it. Everything works without it: the
+ * whole form is then shown and sent at once, and the server ends a quiz left. */
 ( function () {
 	'use strict';
 
 	var i18n = window.ta3lim || {};
 	var form = document.querySelector( '.ta3lim-quiz' );
+
+	// One press starts the quiz, even on a slow network.
+	var once = document.querySelector( '[data-ta3lim-once]' );
+	if ( once ) {
+		once.addEventListener( 'submit', function () {
+			window.setTimeout( function () {
+				once.querySelector( 'button' ).disabled = true;
+			}, 0 );
+		} );
+		window.addEventListener( 'pageshow', function () {
+			once.querySelector( 'button' ).disabled = false;
+		} );
+	}
 	if ( ! form ) {
 		return;
 	}
@@ -27,16 +41,15 @@
 			return;
 		}
 		sent = true;
-		if ( stepped ) {
-			stepped.forget();
-		}
 	} );
 
+	forgetOld();
+	startSaving();
+	watchLeaving();
 	startTimer();
 
 	/**
-	 * One question per screen, with a progress bar. The answers and the step are
-	 * kept in the browser, so a reload brings the student back where they were.
+	 * One question per screen, with a progress bar.
 	 */
 	function setUpSteps() {
 		var questions = Array.prototype.slice.call( form.querySelectorAll( '[data-ta3lim-question]' ) );
@@ -47,7 +60,6 @@
 		var nextButton = form.querySelector( '[data-ta3lim-next]' );
 		var done = form.querySelector( '[data-ta3lim-done]' );
 		var plain = form.querySelector( '[data-ta3lim-plain]' );
-		var key = 'ta3lim-quiz-' + form.getAttribute( 'data-attempt' );
 		var total = questions.length;
 		var current = 0;
 
@@ -62,19 +74,6 @@
 			plain.hidden = true;
 		}
 
-		cleanOld();
-		var saved = read();
-		if ( saved ) {
-			restore( saved.values || [] );
-			current = Math.max( 0, Math.min( total, parseInt( saved.step, 10 ) || 0 ) );
-			// Never past a question left without an answer.
-			for ( var q = 0; q < current; q++ ) {
-				if ( ! answered( questions[ q ] ) ) {
-					current = q;
-					break;
-				}
-			}
-		}
 		show( current, false );
 
 		form.addEventListener( 'input', onChange );
@@ -85,13 +84,11 @@
 			if ( current < total ) {
 				nextButton.disabled = ! answered( questions[ current ] );
 			}
-			save();
 		}
 
 		function next() {
 			if ( current < total && answered( questions[ current ] ) ) {
 				show( current + 1, true );
-				save();
 			}
 		}
 
@@ -137,80 +134,11 @@
 			} );
 		}
 
-		function fields() {
-			return Array.prototype.filter.call( form.elements, function ( field ) {
-				return field.name && 0 === field.name.indexOf( 'answers[' );
-			} );
-		}
-
-		function save() {
-			var values = [];
-			fields().forEach( function ( field ) {
-				if ( ( 'radio' === field.type || 'checkbox' === field.type ) && ! field.checked ) {
-					return;
-				}
-				values.push( [ field.name, field.value ] );
-			} );
-			try {
-				window.localStorage.setItem( key, JSON.stringify( { step: current, values: values, at: Date.now() } ) );
-			} catch ( e ) {
-				// Private browsing or a full storage: the quiz still works, without the resume.
-			}
-		}
-
-		function restore( values ) {
-			fields().forEach( function ( field ) {
-				var mine = values.filter( function ( pair ) {
-					return pair[ 0 ] === field.name;
-				} );
-				if ( 'radio' === field.type || 'checkbox' === field.type ) {
-					field.checked = mine.some( function ( pair ) {
-						return pair[ 1 ] === field.value;
-					} );
-				} else if ( mine.length ) {
-					field.value = mine[ 0 ][ 1 ];
-				}
-			} );
-		}
-
-		function read() {
-			try {
-				return JSON.parse( window.localStorage.getItem( key ) || 'null' );
-			} catch ( e ) {
-				return null;
-			}
-		}
-
-		// Answers of quizzes left unfinished more than two weeks ago are dropped.
-		function cleanOld() {
-			try {
-				var limit = Date.now() - 14 * 24 * 3600 * 1000;
-				for ( var i = window.localStorage.length - 1; i >= 0; i-- ) {
-					var name = window.localStorage.key( i );
-					if ( name && 0 === name.indexOf( 'ta3lim-quiz-' ) && name !== key ) {
-						var item = JSON.parse( window.localStorage.getItem( name ) || '{}' );
-						if ( ! item.at || item.at < limit ) {
-							window.localStorage.removeItem( name );
-						}
-					}
-				}
-			} catch ( e ) {
-				// Nothing to clean.
-			}
-		}
-
 		return {
 			atEnd: function () {
 				return current >= total;
 			},
 			next: next,
-			forget: function () {
-				try {
-					window.localStorage.removeItem( key );
-				} catch ( e ) {
-					// Nothing stored.
-				}
-			},
 		};
 	}
 
@@ -218,9 +146,34 @@
 		return window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 	}
 
+	// Earlier versions kept the answers in the browser, to resume a quiz.
+	function forgetOld() {
+		try {
+			Object.keys( window.localStorage ).forEach( function ( name ) {
+				if ( 0 === name.indexOf( 'ta3lim-quiz-' ) ) {
+					window.localStorage.removeItem( name );
+				}
+			} );
+		} catch ( e ) {
+			// Private browsing: nothing stored.
+		}
+	}
+
+	function dataFor( action ) {
+		var data = new FormData( form );
+		data.set( 'action', action );
+		return data;
+	}
+
+	function goToResult() {
+		sent = true;
+		window.location.replace( form.getAttribute( 'data-result' ) );
+	}
+
 	/**
 	 * Sends the answers given so far to the server, so that a quiz ended by
-	 * the server (closed tab, lost connection) is graded with them.
+	 * the server (closed tab, lost connection) is graded with them. One request
+	 * at a time, so that an old one never lands after a newer one.
 	 */
 	function startSaving() {
 		var url = form.getAttribute( 'data-save' );
@@ -228,15 +181,20 @@
 			return;
 		}
 		var timer = null;
+		var busy = false;
+		var again = false;
 		var last = '';
 
-		function send() {
-			timer = null;
+		function send( always ) {
+			window.clearTimeout( timer );
 			if ( sent ) {
 				return;
 			}
-			var data = new FormData( form );
-			data.set( 'action', 'ta3lim_quiz_save' );
+			if ( busy ) {
+				again = true;
+				return;
+			}
+			var data = dataFor( 'ta3lim_quiz_save' );
 			var parts = [];
 			data.forEach( function ( value, name ) {
 				if ( 0 === name.indexOf( 'answers[' ) ) {
@@ -244,28 +202,157 @@
 				}
 			} );
 			var now = parts.join( '&' );
-			if ( now === last ) {
+			if ( now === last && true !== always ) {
 				return;
 			}
 			last = now;
-			window.fetch( url, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true } ).catch( function () {
+			busy = true;
+			window.fetch( url, { method: 'POST', body: data, credentials: 'same-origin' } ).then( function ( response ) {
+				return response.json();
+			} ).then( function ( answer ) {
+				if ( answer && answer.closed && ! sent ) {
+					goToResult();
+				}
+			} ).catch( function () {
 				last = '';
+			} ).then( function () {
+				busy = false;
+				if ( again ) {
+					again = false;
+					send();
+				}
 			} );
 		}
 
-		function later() {
-			if ( ! timer ) {
-				timer = window.setTimeout( send, 1500 );
+		form.addEventListener( 'change', send );
+		form.addEventListener( 'input', function ( event ) {
+			if ( 'radio' !== event.target.type && 'checkbox' !== event.target.type ) {
+				window.clearTimeout( timer );
+				timer = window.setTimeout( send, 800 );
+			}
+		} );
+		// Was the attempt already ended while this page was loading?
+		window.setTimeout( function () {
+			send( true );
+		}, 1500 );
+	}
+
+	/**
+	 * Leaving ends the quiz. What the browser lets us stop (back button, links,
+	 * reload) asks first; another tab or app cannot be stopped, so the answers
+	 * are handed in at once.
+	 */
+	function watchLeaving() {
+		var box = document.querySelector( '[data-ta3lim-quit-box]' );
+		var gone = document.querySelector( '[data-ta3lim-gone]' );
+		var quit = document.querySelector( '[data-ta3lim-quit]' );
+		var left = false;
+
+		function ask() {
+			if ( sent || ! box || box.open ) {
+				return;
+			}
+			if ( box.showModal ) {
+				box.showModal();
+			} else if ( window.confirm( box.querySelector( 'h2' ).textContent + ' ' + box.querySelector( 'p' ).textContent ) ) {
+				handIn();
 			}
 		}
 
-		form.addEventListener( 'change', later );
-		form.addEventListener( 'input', later );
-		document.addEventListener( 'visibilitychange', function () {
-			if ( 'hidden' === document.visibilityState ) {
-				send();
+		function handIn() {
+			if ( sent ) {
+				return;
+			}
+			sent = true;
+			var mark = document.createElement( 'input' );
+			mark.type = 'hidden';
+			mark.name = 'left';
+			mark.value = '1';
+			form.appendChild( mark );
+			HTMLFormElement.prototype.submit.call( form );
+		}
+
+		function leave() {
+			if ( sent ) {
+				return;
+			}
+			sent = true;
+			left = true;
+			var url = form.getAttribute( 'data-save' );
+			var data = dataFor( 'ta3lim_quiz_leave' );
+			if ( ! navigator.sendBeacon || ! navigator.sendBeacon( url, data ) ) {
+				window.fetch( url, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true } ).catch( function () {} );
+			}
+			// The questions are no longer there when the student comes back.
+			form.hidden = true;
+			if ( quit ) {
+				quit.hidden = true;
+			}
+			if ( box && box.open ) {
+				box.close();
+			}
+			if ( gone ) {
+				gone.hidden = false;
+			}
+		}
+
+		if ( quit ) {
+			quit.hidden = false;
+			quit.addEventListener( 'click', ask );
+		}
+		if ( box ) {
+			box.querySelector( '[data-ta3lim-stay]' ).addEventListener( 'click', function () {
+				box.close();
+			} );
+			box.querySelector( '[data-ta3lim-go]' ).addEventListener( 'click', handIn );
+		}
+
+		// Back button (and back gesture): one entry of ours is on the way.
+		window.history.pushState( { ta3limQuiz: 1 }, '' );
+		window.addEventListener( 'popstate', function () {
+			if ( ! sent ) {
+				window.history.pushState( { ta3limQuiz: 1 }, '' );
+				ask();
 			}
 		} );
+
+		document.addEventListener( 'click', function ( event ) {
+			if ( ! sent && event.target.closest && event.target.closest( 'a[href]' ) ) {
+				event.preventDefault();
+				ask();
+			}
+		}, true );
+
+		window.addEventListener( 'beforeunload', function ( event ) {
+			if ( ! sent ) {
+				event.preventDefault();
+				event.returnValue = '';
+			}
+		} );
+		window.addEventListener( 'pagehide', leave );
+		document.addEventListener( 'visibilitychange', function () {
+			if ( 'hidden' === document.visibilityState ) {
+				leave();
+			} else if ( left ) {
+				// A moment for the answers to arrive before the result is asked for.
+				window.setTimeout( goToResult, 500 );
+			} else {
+				stayAwake();
+			}
+		} );
+		window.addEventListener( 'pageshow', function ( event ) {
+			if ( event.persisted && sent ) {
+				goToResult();
+			}
+		} );
+
+		// The screen must not lock by itself while the student thinks.
+		function stayAwake() {
+			if ( navigator.wakeLock && ! sent ) {
+				navigator.wakeLock.request( 'screen' ).catch( function () {} );
+			}
+		}
+		stayAwake();
 	}
 
 	function startTimer() {
@@ -274,7 +361,6 @@
 		if ( ! deadline || ! output ) {
 			return;
 		}
-		startSaving();
 
 		// The server and the browser clocks may differ: count from the server time.
 		var skew = ( parseInt( form.getAttribute( 'data-now' ), 10 ) || 0 ) * 1000 - Date.now();
@@ -318,9 +404,6 @@
 				sent = true;
 				if ( i18n.timeUp ) {
 					output.textContent = i18n.timeUp;
-				}
-				if ( stepped ) {
-					stepped.forget();
 				}
 				HTMLFormElement.prototype.submit.call( form );
 				return;

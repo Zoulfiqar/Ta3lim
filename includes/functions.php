@@ -258,7 +258,8 @@ function ta3lim_can_access_item( $item_id, $user_id = null ) {
 
 /**
  * Can this user read a step now? Like its page: open to the user, and not
- * locked (steps in order, content drip, quizzes after the lessons).
+ * locked (steps in order, content drip, quizzes after the lessons). Nothing is
+ * readable while the user takes a quiz.
  *
  * @param int      $item_id Step.
  * @param int|null $user_id User, current one by default.
@@ -266,7 +267,7 @@ function ta3lim_can_access_item( $item_id, $user_id = null ) {
  */
 function ta3lim_can_read_item( $item_id, $user_id = null ) {
 	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
-	return ta3lim_can_access_item( $item_id, $user_id ) && ! \Ta3lim\Progress::is_locked( $user_id, $item_id );
+	return ta3lim_can_access_item( $item_id, $user_id ) && ! \Ta3lim\Progress::is_locked( $user_id, $item_id ) && ! \Ta3lim\Exam::running( $user_id );
 }
 
 /**
@@ -398,6 +399,7 @@ function ta3lim_flash() {
 		'prerequisites' => array( 'error', __( 'Complete the required courses first.', 'ta3lim' ) ),
 		'program'       => array( 'error', __( 'This course is part of a programme. Your teachers enroll you in it.', 'ta3lim' ) ),
 		'no_module'     => array( 'error', __( 'This module is not open to you. Here are your modules.', 'ta3lim' ) ),
+		'quiz_left'     => array( 'error', __( 'You left the quiz: the answers you had given are handed in.', 'ta3lim' ) ),
 		'no_attempts'   => array( 'error', __( 'You have no attempts left for this quiz.', 'ta3lim' ) ),
 		'reviewed'      => array( 'success', __( 'Thank you for your review.', 'ta3lim' ) ),
 		'review_held'   => array( 'success', __( 'Thank you. Your review will appear once it is approved.', 'ta3lim' ) ),

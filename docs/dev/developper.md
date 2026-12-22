@@ -38,6 +38,7 @@ Le modèle de page plein écran de Ta3lim affiche une page sans l'en-tête ni le
 | `ta3lim_certificate_issued` | Un certificat est délivré |
 | `ta3lim_instructor_approved` | Un formateur est accepté |
 | `ta3lim_quiz_result_ring` | Affichage du résultat d'un quiz, au-dessus du score |
+| `ta3lim_quiz_copy_head` | Fin de l'en-tête de la copie à imprimer, pour ses couleurs et ses polices |
 | `ta3lim_students_screen` | Affichage du bas de l'écran Élèves |
 | `ta3lim_student_tab_{onglet}` | Affichage d'un onglet ajouté à la fiche d'un élève |
 

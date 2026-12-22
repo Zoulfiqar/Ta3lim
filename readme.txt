@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 * Courses with topics, lessons and quizzes, built with drag and drop.
 * Lessons with video (YouTube, Vimeo or file), free previews, durations.
 * Live lessons on Zoom, Google Meet, Jitsi or Teams, in the student calendar, with a reminder one hour before.
-* Quizzes: single and multiple choice (with images), true or false, short answer, matching, ordering, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions. One question per screen, with answers kept if the page reloads and the result shown when the student opens it.
+* Quizzes: single and multiple choice (with images), true or false, short answer, matching, ordering, open answer graded by hand. Time limit, attempts, pass mark, shuffled questions. One question per screen, and the result shown when the student opens it. Leaving a quiz hands it in.
 * Assignments: text and file hand-ins with a deadline, graded by the instructor.
 * Progress tracking, steps in order if you want, content drip (some days after enrolling or on a date), prerequisites between courses.
 * Downloadable files under each lesson.
@@ -40,6 +40,12 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.7.0 =
+* Quiz: while a student takes a quiz, the page shows nothing that leads elsewhere, and lessons cannot be opened, even by their address.
+* Quiz: leaving ends it. The student is warned before starting and when going back. Another page, tab or app hands in the answers already given, and the attempt cannot be opened again. The server checks it.
+* Quiz: the pass mark is no longer shown to students.
+* Copies: every attempt has a page with all the questions and the answers of the student, to save as a PDF. Open it from the student record or from "To grade".
 
 = 0.6.0 =
 * Admin: a menu of 7 lines (Home, Courses, Students, To grade, Announcements, Results, Settings). The other screens are tabs of these, and keep their address.

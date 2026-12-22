@@ -854,3 +854,20 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 /* Under the app bar of the full screen frame, not behind it. */
 .ta3lim-app .ta3lim-duel__people { top: calc(56px + env(safe-area-inset-top, 0px)); }
 .ta3lim-record__panel .ta3lim-duel__marks h2:first-child { margin-top: 22px; }
+
+/* A quiz being taken: the bar and the questions, nothing else of the site. */
+body.ta3lim-in-quiz > *:not(.ta3lim-appbar):not(.ta3lim-app__main) { display: none !important; }
+.ta3lim-in-quiz .ta3lim-app__main { max-width: 640px; }
+.ta3lim-appbar__quit { flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ta3lim-appbar__quit[hidden] { display: none; }
+.ta3lim-appbar__quit:hover { background: rgba(255, 255, 255, .14); }
+.ta3lim-appbar__quit:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.ta3lim-quit { box-sizing: border-box; width: min(420px, calc(100vw - 32px)); padding: 24px 20px; border: 0; border-radius: var(--ta3lim-radius, 12px); background: #fff; color: inherit; }
+.ta3lim-quit::backdrop { background: rgba(0, 0, 0, .55); }
+.ta3lim-quit h2 { margin: 0 0 8px; font-size: 1.25em; line-height: 1.25; }
+.ta3lim-quit p { margin: 0 0 18px; line-height: 1.5; }
+.ta3lim-quit .ta3lim-button + .ta3lim-button { margin-top: 10px; }
+.ta3lim-timer-warning p { margin: 0; }
+.ta3lim-timer-warning p + p { margin-top: 4px; }
+.ta3lim-quizcard__attempts .ta3lim-quizcard__copy { grid-column: 1 / -1; display: inline-flex; align-items: center; min-height: 36px; font-weight: 600; color: var(--ta3lim-accent); }
+.ta3lim-quizcard__last { display: inline-flex; align-items: center; min-height: 44px; margin-left: 16px; font-size: 14px; font-weight: 600; color: var(--ta3lim-accent); }

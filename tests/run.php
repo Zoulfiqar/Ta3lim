@@ -14,6 +14,7 @@ use Ta3lim\Admin;
 use Ta3lim\Assignments;
 use Ta3lim\Discussions;
 use Ta3lim\Enrollment;
+use Ta3lim\Exam;
 use Ta3lim\Groups;
 use Ta3lim\Notifications;
 use Ta3lim\Privacy;
@@ -21,6 +22,7 @@ use Ta3lim\Private_Files;
 use Ta3lim\Programs;
 use Ta3lim\Progress;
 use Ta3lim\Quiz;
+use Ta3lim\Quiz_Copy;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -272,6 +274,8 @@ $settings = get_option( 'ta3lim_settings', array() );
 $late     = static function ( $mode, $user ) use ( $wpdb, $settings, $steps ) {
 	update_option( 'ta3lim_settings', array_merge( $settings, array( 'quiz_time_up' => $mode ) ) );
 	$attempt = Quiz::get_attempt( Quiz::start( $user, $steps['quiz'] ) );
+	Exam::open( $attempt );
+	$attempt = Quiz::get_attempt( $attempt->id );
 	Quiz::save_draft( $attempt, array( 'q1' => 0 ) );
 	$wpdb->update( Quiz::table(), array( 'started_at' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'id' => $attempt->id ) );
 	Quiz::in_progress( $user, $steps['quiz'] );
@@ -280,6 +284,30 @@ $late     = static function ( $mode, $user ) use ( $wpdb, $settings, $steps ) {
 $check( 'failed' === $late( 'abandon', $student ), 'time over, attempt dropped: coming back later does not save it' );
 $check( 'passed' === $late( 'submit', $student ), 'time over, answers graded: those already saved count' );
 update_option( 'ta3lim_settings', $settings );
+
+/* Quiz: leaving it ends it. */
+
+$begin = static function () use ( $student, $steps ) {
+	return Quiz::get_attempt( Quiz::start( $student, $steps['quiz'] ) );
+};
+$new   = $begin();
+$check( ! Exam::running( $student ) && $begin()->id === $new->id, 'an attempt never opened is not lost' );
+$check( Exam::open( $new ) && ! Exam::open( $new ), 'the questions open only once' );
+$check( $begin()->id === $new->id, 'pressing the start button twice does not lose the attempt' );
+$check( false === strpos( $rest( $first, $student )[1], 'FIRST TEXT' ), 'no lesson can be read during a quiz' );
+$check( false !== strpos( $rest( $first, $other )[1], 'FIRST TEXT' ), 'the others still read it' );
+Quiz::save_draft( Quiz::get_attempt( $new->id ), array( 'q1' => 0 ) );
+$check( ! Quiz_Copy::can_see( $teacher, Quiz::get_attempt( $new->id ) ), 'no copy to read before the end' );
+$next = $begin();
+$old  = Quiz::get_attempt( $new->id );
+$check( $next->id !== $new->id && 'passed' === $old->status && 'left' === $old->end_reason, 'a quiz left is handed in with the answers saved, never resumed' );
+$check( false !== strpos( $rest( $first, $student )[1], 'FIRST TEXT' ), 'the lessons are back after the quiz' );
+Quiz::submit( $old, array( 'q1' => 1 ) );
+$check( 'passed' === Quiz::get_attempt( $new->id )->status && ! Quiz::save_draft( $old, array( 'q1' => 1 ) ), 'a quiz handed in does not change any more' );
+$check( Quiz_Copy::can_see( $teacher, $old ) && Quiz_Copy::can_see( $admin, $old ), 'the instructor reads the copy' );
+$check( ! Quiz_Copy::can_see( $student, $old ) && ! Quiz_Copy::can_see( $other, $old ) && ! Quiz_Copy::can_see( 0, $old ), 'students do not' );
+$copy = ta3lim_template( 'quiz-copy', Quiz_Copy::data( $old ) );
+$check( false !== strpos( $copy, 'Name of student' ) && false !== strpos( $copy, 'True?' ) && false !== strpos( $copy, 'is-picked' ), 'the copy shows the student, the question and the answer' );
 
 /* Personal data. */
 

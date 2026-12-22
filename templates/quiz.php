@@ -50,7 +50,9 @@ $ta3lim_image = static function ( $id, $alt ) {
 	return $id ? wp_get_attachment_image( (int) $id, 'medium', false, $attrs ) : '';
 };
 
-if ( $args['course_id'] ) {
+// While the questions are shown, nothing leads elsewhere: no steps, no link to the course.
+$ta3lim_bare = 'form' === $args['view'] || ! $args['course_id'];
+if ( ! $ta3lim_bare ) {
 	echo ta3lim_template( 'learning-start', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 } else {
 	echo '<div class="ta3lim"><div class="ta3lim-learning__main">';
@@ -65,7 +67,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 		// One question per screen: the script shows them one by one; without it, the whole form stays.
 		$ta3lim_steps = $ta3lim_settings['one_by_one'] && $ta3lim_total > 1;
 		?>
-		<form class="ta3lim-quiz<?php echo $ta3lim_steps ? ' ta3lim-quiz--steps' : ''; ?>" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-limit="<?php echo (int) Ta3lim\Quiz::duration( $ta3lim_attempt ); ?>" data-now="<?php echo (int) time(); ?>" data-attempt="<?php echo (int) $ta3lim_attempt->id; ?>" data-save="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" <?php echo $ta3lim_steps ? 'data-ta3lim-steps autocomplete="off"' : ''; ?>>
+		<form class="ta3lim-quiz<?php echo $ta3lim_steps ? ' ta3lim-quiz--steps' : ''; ?>" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-deadline="<?php echo (int) $ta3lim_deadline; ?>" data-limit="<?php echo (int) Ta3lim\Quiz::duration( $ta3lim_attempt ); ?>" data-now="<?php echo (int) time(); ?>" data-attempt="<?php echo (int) $ta3lim_attempt->id; ?>" data-save="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-result="<?php echo esc_url( Ta3lim\Exam::result_url( $ta3lim_attempt, true ) ); ?>" <?php echo $ta3lim_steps ? 'data-ta3lim-steps autocomplete="off"' : ''; ?>>
 			<?php echo ta3lim_form_fields( 'ta3lim_quiz_submit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<input type="hidden" name="attempt_id" value="<?php echo (int) $ta3lim_attempt->id; ?>">
 			<?php if ( $ta3lim_deadline ) : ?>
@@ -188,6 +190,16 @@ if ( $args['access'] && ! $args['locked'] ) :
 				</div>
 			<?php endif; ?>
 		</form>
+		<dialog class="ta3lim-quit" data-ta3lim-quit-box aria-labelledby="ta3lim-quit-title">
+			<h2 id="ta3lim-quit-title"><?php esc_html_e( 'Leave the quiz?', 'ta3lim' ); ?></h2>
+			<p><?php esc_html_e( 'The answers you have given will be handed in. You will not be able to come back to them.', 'ta3lim' ); ?></p>
+			<button type="button" class="ta3lim-button ta3lim-button--wide" data-ta3lim-stay><?php esc_html_e( 'Continue the quiz', 'ta3lim' ); ?></button>
+			<button type="button" class="ta3lim-button ta3lim-button--ghost ta3lim-button--wide" data-ta3lim-go><?php esc_html_e( 'Leave and hand in', 'ta3lim' ); ?></button>
+		</dialog>
+		<div class="ta3lim-gate" data-ta3lim-gone hidden>
+			<p><?php esc_html_e( 'You left the quiz: the answers you had given are handed in.', 'ta3lim' ); ?></p>
+			<a class="ta3lim-button" href="<?php echo esc_url( Ta3lim\Exam::result_url( $ta3lim_attempt, true ) ); ?>"><?php esc_html_e( 'Continue', 'ta3lim' ); ?></a>
+		</div>
 		<?php
 
 	elseif ( 'result' === $args['view'] && ! Ta3lim\Quiz::results_visible( $ta3lim_attempt ) ) :
@@ -260,12 +272,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 					?>
 				</p>
 			<?php elseif ( 'failed' === $ta3lim_attempt->status ) : ?>
-				<p>
-					<?php
-					/* translators: %d: pass mark in percent */
-					echo esc_html( sprintf( __( 'You need %d%% to pass. Go over the questions below, then try again.', 'ta3lim' ), $ta3lim_settings['pass_mark'] ) );
-					?>
-				</p>
+				<p><?php $ta3lim_settings['show_answers'] ? esc_html_e( 'Go over the questions below, then try again.', 'ta3lim' ) : esc_html_e( 'Go over the lessons, then try again.', 'ta3lim' ); ?></p>
 			<?php endif; ?>
 		</div>
 
@@ -379,12 +386,6 @@ if ( $args['access'] && ! $args['locked'] ) :
 					: esc_html__( 'No time limit', 'ta3lim' );
 				?>
 			</li>
-			<li>
-				<?php
-				/* translators: %d: percent */
-				echo esc_html( sprintf( __( 'Pass mark: %d%%', 'ta3lim' ), $ta3lim_settings['pass_mark'] ) );
-				?>
-			</li>
 			<?php if ( null !== $args['left'] ) : ?>
 				<li>
 					<?php
@@ -404,7 +405,14 @@ if ( $args['access'] && ! $args['locked'] ) :
 					echo esc_html( sprintf( __( 'You will have %s.', 'ta3lim' ), ta3lim_duration( $ta3lim_minutes ) ) );
 					?>
 				</strong></p>
-				<p><?php esc_html_e( 'The time starts when you press the button and keeps running if you leave the page. At the end, your answers are handed in by themselves.', 'ta3lim' ); ?></p>
+				<p><?php esc_html_e( 'The time starts when you press the button. At the end, your answers are handed in by themselves.', 'ta3lim' ); ?></p>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( $args['user_id'] && $args['count'] && 0 !== $args['left'] ) : ?>
+			<div class="ta3lim-notice ta3lim-timer-warning">
+				<p><strong><?php esc_html_e( 'Once started, stay on the quiz until the end.', 'ta3lim' ); ?></strong></p>
+				<p><?php esc_html_e( 'If you open another page, another tab or another app, or if you lock your phone, the quiz ends: the answers already given are handed in and you cannot come back to them.', 'ta3lim' ); ?></p>
 			</div>
 		<?php endif; ?>
 
@@ -425,7 +433,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 		<?php elseif ( 0 === $args['left'] ) : ?>
 			<p class="ta3lim-notice ta3lim-notice--error"><?php esc_html_e( 'You have no attempts left for this quiz.', 'ta3lim' ); ?></p>
 		<?php else : ?>
-			<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
+			<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-ta3lim-once>
 				<?php echo ta3lim_form_fields( 'ta3lim_quiz_start' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_quiz->ID; ?>">
 				<button type="submit" class="ta3lim-button"><?php echo $args['attempts'] ? esc_html__( 'Try again', 'ta3lim' ) : esc_html__( 'Start the quiz', 'ta3lim' ); ?></button>
@@ -463,7 +471,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 	endif;
 endif;
 
-if ( $args['course_id'] ) {
+if ( ! $ta3lim_bare ) {
 	echo ta3lim_template( 'learning-end', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 } else {
 	echo '</div></div>';

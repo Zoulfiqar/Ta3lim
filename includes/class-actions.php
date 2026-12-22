@@ -40,7 +40,8 @@ class Actions {
 		}
 		$raw = isset( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Quiz::sanitize_answers().
 		$ok  = Quiz::save_draft( $attempt, Quiz::sanitize_answers( $attempt->questions, $raw ) );
-		wp_send_json( array( 'saved' => $ok ) );
+		// Ended elsewhere (another tab, another device): the page goes to the result.
+		wp_send_json( array( 'saved' => $ok, 'closed' => 'in_progress' !== $attempt->status ) );
 	}
 
 	/**
@@ -132,7 +133,7 @@ class Actions {
 	}
 
 	/**
-	 * Start (or resume) a quiz.
+	 * Start a quiz.
 	 */
 	public static function quiz_start() {
 		self::verify( 'ta3lim_quiz_start' );
@@ -146,7 +147,10 @@ class Actions {
 			self::back( $url, 'locked' );
 		}
 		$result = Quiz::start( $user_id, $quiz_id );
-		self::back( $url, is_int( $result ) ? '' : $result );
+		if ( ! is_int( $result ) ) {
+			self::back( $url, $result );
+		}
+		self::back( Exam::url( Quiz::get_attempt( $result ) ) );
 	}
 
 	/**
@@ -158,7 +162,6 @@ class Actions {
 		if ( ! $attempt || (int) $attempt->user_id !== get_current_user_id() ) {
 			self::back( wp_get_referer(), 'error' );
 		}
-		$url = get_permalink( $attempt->quiz_id );
 		if ( 'in_progress' === $attempt->status ) {
 			$raw     = isset( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by Quiz::sanitize_answers().
 			$answers = Quiz::sanitize_answers( $attempt->questions, $raw );
@@ -171,9 +174,10 @@ class Actions {
 			if ( 'abandon' === ta3lim_option( 'quiz_time_up' ) && $ta3lim_end && time() >= $ta3lim_end ) {
 				$answers = array();
 			}
-			Quiz::submit( $attempt, $answers );
+			Quiz::submit( $attempt, $answers, self::int( 'left' ) ? 'left' : '' );
 		}
-		self::back( add_query_arg( 'attempt', (int) $attempt->id, $url ) );
+		$ended = Quiz::get_attempt( (int) $attempt->id );
+		self::back( Exam::result_url( $ended, 'left' === $ended->end_reason ) );
 	}
 
 	/**

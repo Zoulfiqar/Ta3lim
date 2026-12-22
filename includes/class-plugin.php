@@ -44,9 +44,11 @@ final class Plugin {
 		Roles::hooks();
 		Post_Types::hooks();
 		Actions::hooks();
+		Exam::hooks();
 		Frontend::hooks();
 		Shortcodes::hooks();
 		Certificate::hooks();
+		Quiz_Copy::hooks();
 		Rest::hooks();
 		Notifications::hooks();
 		Reviews::hooks();

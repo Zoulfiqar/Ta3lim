@@ -233,8 +233,8 @@ class Quiz {
 	}
 
 	/**
-	 * Keeps the answers given so far, so that a timed quiz ended by the
-	 * server (closed tab, lost connection) is graded with them.
+	 * Keeps the answers given so far, so that a quiz ended by the server
+	 * (closed tab, lost connection) is graded with them.
 	 *
 	 * @param object $attempt Attempt (decoded).
 	 * @param array  $answers Clean answers.
@@ -548,11 +548,15 @@ class Quiz {
 
 	/**
 	 * Is the time over (with a few seconds of grace for the answers to arrive)?
+	 * The time of an attempt whose questions were never shown does not run.
 	 *
 	 * @param object $attempt Attempt.
 	 * @return bool
 	 */
 	public static function is_expired( $attempt ) {
+		if ( 'in_progress' === $attempt->status && ! $attempt->opened_at ) {
+			return false;
+		}
 		$deadline = self::deadline( $attempt );
 		return $deadline && time() > $deadline + self::GRACE;
 	}
@@ -570,7 +574,8 @@ class Quiz {
 	}
 
 	/**
-	 * Starts an attempt (or returns the one in progress).
+	 * Prepares an attempt; Exam::open() then shows its questions, once. An
+	 * attempt already opened is never resumed: it is handed in.
 	 *
 	 * @param int $user_id User.
 	 * @param int $quiz_id Quiz.
@@ -578,8 +583,16 @@ class Quiz {
 	 */
 	public static function start( $user_id, $quiz_id ) {
 		global $wpdb;
+		foreach ( Exam::running( $user_id ) as $open ) {
+			if ( (int) $open->quiz_id === (int) $quiz_id && Exam::just_opened( $open ) ) {
+				// The button was pressed twice.
+				return (int) $open->id;
+			}
+			Exam::close( $open );
+		}
 		$current = self::in_progress( $user_id, $quiz_id );
 		if ( $current ) {
+			// Its questions were never shown (lost connection).
 			return (int) $current->id;
 		}
 		$left = self::attempts_left( $user_id, $quiz_id );
@@ -769,28 +782,38 @@ class Quiz {
 	}
 
 	/**
-	 * Ends an attempt with the student's answers.
+	 * Ends an attempt with the student's answers. Only the first call counts:
+	 * the browser and the server may both end it at the same moment.
 	 *
 	 * @param object $attempt Attempt (decoded).
 	 * @param array  $answers Clean answers.
-	 * @return string New status.
+	 * @param string $reason  'left' when the student left the quiz, else empty.
+	 * @return string Status.
 	 */
-	public static function submit( $attempt, $answers ) {
+	public static function submit( $attempt, $answers, $reason = '' ) {
 		global $wpdb;
 		$grade  = self::grade( $attempt->questions, $answers );
 		$status = self::status_for( $attempt->quiz_id, $grade );
-		$wpdb->update(
+		$done   = $wpdb->update(
 			self::table(),
 			array(
 				'status'      => $status,
+				'end_reason'  => $reason,
 				'answers'     => wp_json_encode( $answers ),
 				'results'     => wp_json_encode( $grade['results'] ),
 				'score'       => $grade['score'],
 				'max_score'   => $grade['max'],
 				'finished_at' => current_time( 'mysql', true ),
 			),
-			array( 'id' => $attempt->id )
+			array(
+				'id'     => $attempt->id,
+				'status' => 'in_progress',
+			)
 		);
+		if ( ! $done ) {
+			$now = self::get_attempt( $attempt->id );
+			return $now ? $now->status : $status;
+		}
 		self::after_status( $attempt, $status );
 		return $status;
 	}

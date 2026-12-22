@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '5';
+	const DB_VERSION = '6';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -95,7 +95,9 @@ CREATE TABLE {$p}quiz_attempts (
   score decimal(10,2) NOT NULL DEFAULT 0,
   max_score decimal(10,2) NOT NULL DEFAULT 0,
   started_at datetime NOT NULL,
+  opened_at datetime DEFAULT NULL,
   finished_at datetime DEFAULT NULL,
+  end_reason varchar(20) NOT NULL DEFAULT '',
   reviewed_by bigint(20) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY user_quiz (user_id,quiz_id),

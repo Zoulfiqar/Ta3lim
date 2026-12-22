@@ -271,6 +271,8 @@ $ta3lim_kinds  = array(
 								<span><?php echo esc_html( sprintf( __( 'took %s', 'ta3lim' ), Activity::words( $ta3lim_last['duration'] ) ) ); ?></span>
 								<?php if ( $ta3lim_last['timed_out'] ) : ?>
 									<span class="ta3lim-flag ta3lim-flag--low"><?php esc_html_e( 'ended by the timer', 'ta3lim' ); ?></span>
+								<?php elseif ( $ta3lim_last['left'] ) : ?>
+									<span class="ta3lim-flag ta3lim-flag--low"><?php esc_html_e( 'left the quiz', 'ta3lim' ); ?></span>
 								<?php endif; ?>
 								<?php if ( $ta3lim_quiz['waiting'] ) : ?>
 									<span class="ta3lim-flag ta3lim-flag--idle"><?php esc_html_e( 'result not published', 'ta3lim' ); ?></span>
@@ -289,13 +291,14 @@ $ta3lim_kinds  = array(
 								<span><?php esc_html_e( 'The student sees the score and the correction of the attempts finished so far.', 'ta3lim' ); ?></span>
 							</form>
 						<?php endif; ?>
-						<?php if ( count( $ta3lim_quiz['attempts'] ) > 1 ) : ?>
+						<?php if ( $ta3lim_quiz['attempts'] ) : ?>
 							<ol class="ta3lim-quizcard__attempts">
 								<?php foreach ( $ta3lim_quiz['attempts'] as $ta3lim_attempt ) : ?>
 									<li>
 										<span><?php echo esc_html( ta3lim_date( $ta3lim_attempt['date'] ) ); ?></span>
 										<strong><?php echo esc_html( null === $ta3lim_attempt['percent'] ? __( 'to grade', 'ta3lim' ) : Gradebook::format( $ta3lim_attempt['percent'] ) ); ?></strong>
-										<span><?php echo esc_html( Activity::words( $ta3lim_attempt['duration'] ) ); ?><?php echo $ta3lim_attempt['timed_out'] ? ' · ' . esc_html__( 'timer', 'ta3lim' ) : ''; ?></span>
+										<span><?php echo esc_html( Activity::words( $ta3lim_attempt['duration'] ) ); ?><?php echo $ta3lim_attempt['timed_out'] ? ' · ' . esc_html__( 'timer', 'ta3lim' ) : ''; ?><?php echo $ta3lim_attempt['left'] ? ' · ' . esc_html__( 'left the quiz', 'ta3lim' ) : ''; ?></span>
+										<a class="ta3lim-quizcard__copy" href="<?php echo esc_url( Ta3lim\Quiz_Copy::url( $ta3lim_attempt['id'] ) ); ?>" target="_blank"><?php esc_html_e( 'See the copy (PDF)', 'ta3lim' ); ?></a>
 									</li>
 								<?php endforeach; ?>
 							</ol>
@@ -323,6 +326,7 @@ $ta3lim_kinds  = array(
 							<?php endforeach; ?>
 						</ol>
 					</details>
+					<a class="ta3lim-quizcard__last" href="<?php echo esc_url( Ta3lim\Quiz_Copy::url( $ta3lim_last['id'] ) ); ?>" target="_blank"><?php esc_html_e( 'See the last copy (PDF)', 'ta3lim' ); ?></a>
 					<?php if ( $ta3lim_quiz['max'] ) : ?>
 						<form class="ta3lim-quizcard__retry" method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>">
 							<?php echo ta3lim_form_fields( 'ta3lim_quiz_retry' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

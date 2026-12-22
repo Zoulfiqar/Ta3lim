@@ -782,11 +782,13 @@ class Students {
 				$percent = $attempt->max_score > 0 ? round( $attempt->score * 100 / $attempt->max_score, 1 ) : 100.0;
 				$best    = null === $best || $percent > $best ? $percent : $best;
 				$list[]  = array(
+					'id'        => (int) $attempt->id,
 					'percent'   => 'pending' === $attempt->status ? null : $percent,
 					'status'    => $attempt->status,
 					'date'      => $attempt->finished_at,
 					'duration'  => $attempt->finished_at ? max( 0, strtotime( $attempt->finished_at . ' UTC' ) - strtotime( $attempt->started_at . ' UTC' ) ) : 0,
-					'timed_out' => self::timed_out( $attempt ),
+					'left'      => 'left' === $attempt->end_reason,
+					'timed_out' => 'left' !== $attempt->end_reason && self::timed_out( $attempt ),
 				);
 				foreach ( $attempt->questions as $q ) {
 					if ( isset( $attempt->results[ $q['id'] ] ) && false === $attempt->results[ $q['id'] ]['correct'] ) {

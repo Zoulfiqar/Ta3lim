@@ -9,6 +9,7 @@ namespace Ta3lim\Admin;
 
 use Ta3lim\Enrollment;
 use Ta3lim\Quiz;
+use Ta3lim\Quiz_Copy;
 use Ta3lim\Roles;
 use Ta3lim\Progress;
 use Ta3lim\Students;
@@ -523,6 +524,10 @@ class Pages {
 								<?php else : ?>
 									<?php echo esc_html( $labels[ $row->status ] ); ?>
 								<?php endif; ?>
+								<?php if ( 'left' === $row->end_reason ) : ?>
+									<br><em><?php esc_html_e( 'left the quiz', 'ta3lim' ); ?></em>
+								<?php endif; ?>
+								<br><a href="<?php echo esc_url( Quiz_Copy::url( $row->id ) ); ?>" target="_blank"><?php esc_html_e( 'See the copy (PDF)', 'ta3lim' ); ?></a>
 							</td>
 						</tr>
 					<?php endforeach; ?>
@@ -559,6 +564,10 @@ class Pages {
 				echo esc_html( sprintf( __( 'Current score: %1$s / %2$s', 'ta3lim' ), number_format_i18n( $attempt->score, 1 ), number_format_i18n( $attempt->max_score, 1 ) ) );
 				?>
 			</p>
+			<?php if ( 'left' === $attempt->end_reason ) : ?>
+				<p><strong><?php esc_html_e( 'The student left the quiz before the end: the answers given until then were handed in.', 'ta3lim' ); ?></strong></p>
+			<?php endif; ?>
+			<p><a class="button" href="<?php echo esc_url( Quiz_Copy::url( $attempt->id ) ); ?>" target="_blank"><?php esc_html_e( 'See the copy (PDF)', 'ta3lim' ); ?></a></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( 'ta3lim_review', '_ta3lim_nonce' ); ?>
 				<input type="hidden" name="action" value="ta3lim_review">
