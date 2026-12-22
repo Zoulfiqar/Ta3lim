@@ -82,7 +82,7 @@ class Learning {
 			$s    = Assignments::settings( (int) $sub->assignment_id );
 			$user = get_userdata( (int) $sub->user_id );
 			?>
-			<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-assignments' ) ); ?>">&larr; <?php esc_html_e( 'Back to the list', 'ta3lim' ); ?></a></p>
+			<?php Grading::around( admin_url( 'admin.php?page=ta3lim-assignments&submission=' . (int) $sub->id ) ); ?>
 			<div class="ta3lim-panel">
 				<h2><?php echo esc_html( get_the_title( (int) $sub->assignment_id ) ); ?></h2>
 				<p>
@@ -242,11 +242,31 @@ class Learning {
 	}
 
 	/**
+	 * The course the gradebook opens on: the first with something graded and students,
+	 * so that the screen is not empty for no reason.
+	 *
+	 * @param \WP_Post[] $courses Courses.
+	 * @return int
+	 */
+	public static function first_graded( $courses ) {
+		$fallback = 0;
+		foreach ( $courses as $course ) {
+			if ( Gradebook::graded_items( $course->ID ) ) {
+				if ( Enrollment::count_students( $course->ID ) ) {
+					return (int) $course->ID;
+				}
+				$fallback = $fallback ? $fallback : (int) $course->ID;
+			}
+		}
+		return $fallback ? $fallback : ( $courses ? (int) $courses[0]->ID : 0 );
+	}
+
+	/**
 	 * Gradebook of one course.
 	 */
 	public static function gradebook() {
 		$all    = Admin::editable_courses();
-		$course = isset( $_GET['course'] ) ? absint( $_GET['course'] ) : ( $all ? (int) $all[0]->ID : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$course = isset( $_GET['course'] ) ? absint( $_GET['course'] ) : self::first_graded( $all ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		?>
 		<div class="wrap ta3lim-admin">
 			<h1><?php esc_html_e( 'Gradebook', 'ta3lim' ); ?></h1>

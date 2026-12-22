@@ -188,6 +188,73 @@ class Enrollment {
 	}
 
 	/**
+	 * The people enrolled in some courses.
+	 *
+	 * @param int[] $course_ids Courses.
+	 * @return int[]
+	 */
+	public static function student_ids( $course_ids ) {
+		global $wpdb;
+		$ids = array_filter( array_map( 'absint', $course_ids ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$table = self::table();
+		return array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT user_id FROM {$table} WHERE status IN ('active','completed') AND course_id IN (" . implode( ',', $ids ) . ')' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- integers only.
+	}
+
+	/**
+	 * Conditions of the list of people.
+	 *
+	 * @param int[]  $course_ids Limit to these courses (empty: all).
+	 * @param string $search     Part of the name, the username or the e-mail.
+	 * @return string SQL, already prepared.
+	 */
+	private static function people_where( $course_ids, $search ) {
+		global $wpdb;
+		$where = "e.status IN ('active','completed')";
+		if ( $course_ids ) {
+			$where .= ' AND e.course_id IN (' . implode( ',', array_map( 'absint', $course_ids ) ) . ')';
+		}
+		if ( '' !== $search ) {
+			$like   = '%' . $wpdb->esc_like( $search ) . '%';
+			$where .= $wpdb->prepare( ' AND ( u.display_name LIKE %s OR u.user_login LIKE %s OR u.user_email LIKE %s )', $like, $like, $like );
+		}
+		return $where;
+	}
+
+	/**
+	 * The students, one row each, by name.
+	 *
+	 * @param int[]  $course_ids Limit to these courses (empty: all).
+	 * @param string $search     Part of the name, the username or the e-mail.
+	 * @param int    $limit      Rows.
+	 * @param int    $offset     Offset.
+	 * @return int[] User IDs.
+	 */
+	public static function people( $course_ids, $search = '', $limit = 50, $offset = 0 ) {
+		global $wpdb;
+		$table = self::table();
+		$where = self::people_where( $course_ids, $search );
+		$limit = 'LIMIT ' . absint( $limit ) . ' OFFSET ' . absint( $offset );
+		return array_map( 'intval', $wpdb->get_col( "SELECT u.ID FROM {$table} e INNER JOIN {$wpdb->users} u ON u.ID = e.user_id WHERE {$where} GROUP BY u.ID, u.display_name ORDER BY u.display_name ASC, u.ID ASC {$limit}" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- prepared in people_where().
+	}
+
+	/**
+	 * Number of students, each counted once.
+	 *
+	 * @param int[]  $course_ids Limit to these courses (empty: all).
+	 * @param string $search     Part of the name, the username or the e-mail.
+	 * @return int
+	 */
+	public static function count_people( $course_ids, $search = '' ) {
+		global $wpdb;
+		$table = self::table();
+		$where = self::people_where( $course_ids, $search );
+		return (int) $wpdb->get_var( "SELECT COUNT(DISTINCT u.ID) FROM {$table} e INNER JOIN {$wpdb->users} u ON u.ID = e.user_id WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- prepared in people_where().
+	}
+
+	/**
 	 * Counts enrollments, for the admin list.
 	 *
 	 * @param int[] $course_ids Limit to these courses (empty: all).

@@ -72,6 +72,8 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();
+			Admin\Menu::hooks();
+			Admin\People::hooks();
 			Admin\Course_Builder::hooks();
 			Admin\Quiz_Editor::hooks();
 			Admin\Pages::hooks();

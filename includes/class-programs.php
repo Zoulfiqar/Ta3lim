@@ -492,7 +492,7 @@ class Programs {
 		<p><?php esc_html_e( 'Its students are enrolled in these courses as they open: all at once in a module, one after the other in a module set to “Open the courses one after the other”.', 'ta3lim' ); ?></p>
 		<h4><?php esc_html_e( 'Whole modules', 'ta3lim' ); ?></h4>
 		<?php if ( ! $terms || is_wp_error( $terms ) ) : ?>
-			<p class="description"><?php esc_html_e( 'No course categories yet. Each category is a module.', 'ta3lim' ); ?></p>
+			<p class="description"><?php esc_html_e( 'No modules yet. Create them in Ta3lim > Courses > Modules.', 'ta3lim' ); ?></p>
 		<?php else : ?>
 			<fieldset class="ta3lim-program__choices">
 				<?php foreach ( $terms as $term ) : ?>
@@ -570,9 +570,9 @@ class Programs {
 			<p><?php esc_html_e( 'No students yet.', 'ta3lim' ); ?></p>
 		<?php endif; ?>
 		<p>
-			<label for="ta3lim-program-add"><strong><?php esc_html_e( 'Add students', 'ta3lim' ); ?></strong></label><br>
-			<textarea id="ta3lim-program-add" name="ta3lim_program_add" rows="4" class="large-text" placeholder="<?php esc_attr_e( 'One e-mail or username per line', 'ta3lim' ); ?>"></textarea>
+			<label for="ta3lim-program-add"><strong><?php esc_html_e( 'Add students', 'ta3lim' ); ?></strong></label>
 		</p>
+		<?php Admin\People::field( 'ta3lim_program_add', 'ta3lim-program-add' ); ?>
 		<p class="description"><?php esc_html_e( 'They need an account on the site. They are enrolled when you save the programme.', 'ta3lim' ); ?></p>
 		<?php
 	}
@@ -614,16 +614,9 @@ class Programs {
 
 		$students = self::students( $post_id );
 		$removed  = isset( $_POST['ta3lim_program_remove'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_program_remove'] ) ) : array();
-		$unknown  = array();
-		$lines    = isset( $_POST['ta3lim_program_add'] ) ? preg_split( '/[\r\n,;]+/', sanitize_textarea_field( wp_unslash( $_POST['ta3lim_program_add'] ) ) ) : array();
-		foreach ( array_filter( array_map( 'trim', $lines ), 'strlen' ) as $login ) {
-			$user = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
-			if ( $user ) {
-				$students[] = (int) $user->ID;
-			} else {
-				$unknown[] = $login;
-			}
-		}
+		$added    = Admin\People::read( isset( $_POST['ta3lim_program_add'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ta3lim_program_add'] ) ) : '' );
+		$students = array_merge( $students, $added['ids'] );
+		$unknown  = $added['unknown'];
 		$students = array_values( array_diff( array_unique( $students ), $removed ) );
 		update_post_meta( $post_id, self::STUDENTS, $students );
 
@@ -718,9 +711,9 @@ class Programs {
 				</select>
 			</p>
 			<p>
-				<label for="ta3lim-module-users"><?php esc_html_e( 'Students', 'ta3lim' ); ?></label><br>
-				<textarea id="ta3lim-module-users" name="users" rows="4" class="large-text" required placeholder="<?php esc_attr_e( 'One e-mail or username per line', 'ta3lim' ); ?>"></textarea>
+				<label for="ta3lim-module-users"><?php esc_html_e( 'Students', 'ta3lim' ); ?></label>
 			</p>
+			<?php Admin\People::field( 'users', 'ta3lim-module-users', true ); ?>
 			<p>
 				<button class="button button-primary" name="do" value="add"><?php esc_html_e( 'Enroll in the module', 'ta3lim' ); ?></button>
 				<button class="button" name="do" value="remove"><?php esc_html_e( 'Take out of the module', 'ta3lim' ); ?></button>
@@ -746,23 +739,18 @@ class Programs {
 			wp_safe_redirect( add_query_arg( 'ta3lim_done', 'denied', $back ) );
 			exit;
 		}
-		$lines   = isset( $_POST['users'] ) ? preg_split( '/[\r\n,;]+/', sanitize_textarea_field( wp_unslash( $_POST['users'] ) ) ) : array();
-		$unknown = array();
+		$people  = Admin\People::read( isset( $_POST['users'] ) ? sanitize_textarea_field( wp_unslash( $_POST['users'] ) ) : '' );
+		$unknown = $people['unknown'];
 		$changed = 0;
-		foreach ( array_filter( array_map( 'trim', $lines ), 'strlen' ) as $login ) {
-			$user = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
-			if ( ! $user ) {
-				$unknown[] = $login;
-				continue;
-			}
-			$mine = array_map( 'absint', (array) get_user_meta( $user->ID, self::DIRECT, true ) );
+		foreach ( $people['ids'] as $user_id ) {
+			$mine = array_map( 'absint', (array) get_user_meta( $user_id, self::DIRECT, true ) );
 			if ( $remove ) {
-				update_user_meta( $user->ID, self::DIRECT, array_values( array_diff( array_filter( $mine ), array( $term_id ) ) ) );
-				self::release( $user->ID, self::module_courses( array( $term_id ) ) );
+				update_user_meta( $user_id, self::DIRECT, array_values( array_diff( array_filter( $mine ), array( $term_id ) ) ) );
+				self::release( $user_id, self::module_courses( array( $term_id ) ) );
 			} else {
 				$mine[] = $term_id;
-				update_user_meta( $user->ID, self::DIRECT, array_values( array_unique( array_filter( $mine ) ) ) );
-				self::sync( $user->ID );
+				update_user_meta( $user_id, self::DIRECT, array_values( array_unique( array_filter( $mine ) ) ) );
+				self::sync( $user_id );
 			}
 			++$changed;
 		}

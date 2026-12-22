@@ -29,7 +29,7 @@ class Course_Builder {
 	 * Registers the boxes.
 	 */
 	public static function boxes() {
-		add_meta_box( 'ta3lim-curriculum', __( 'Curriculum', 'ta3lim' ), array( __CLASS__, 'curriculum_box' ), 'ta3lim_course', 'normal', 'high' );
+		add_meta_box( 'ta3lim-curriculum', __( 'Lessons and quizzes of the course', 'ta3lim' ), array( __CLASS__, 'curriculum_box' ), 'ta3lim_course', 'normal', 'high' );
 		add_meta_box( 'ta3lim-details', __( 'Course details', 'ta3lim' ), array( __CLASS__, 'details_box' ), 'ta3lim_course', 'normal', 'default' );
 		add_meta_box( 'ta3lim-lesson', __( 'Lesson settings', 'ta3lim' ), array( __CLASS__, 'lesson_box' ), 'ta3lim_lesson', 'side', 'high' );
 		add_meta_box( 'ta3lim-assignment', __( 'Assignment settings', 'ta3lim' ), array( __CLASS__, 'assignment_box' ), 'ta3lim_assignment', 'side', 'high' );
@@ -282,7 +282,9 @@ class Course_Builder {
 			)
 		);
 		?>
-		<div class="ta3lim-fields">
+		<details class="ta3lim-group">
+			<summary><strong><?php esc_html_e( 'Presentation', 'ta3lim' ); ?></strong> <span class="description"><?php esc_html_e( 'Level, duration, video, what students will learn', 'ta3lim' ); ?></span></summary>
+			<div class="ta3lim-fields">
 			<p>
 				<label for="ta3lim_level"><?php esc_html_e( 'Level', 'ta3lim' ); ?></label>
 				<select name="ta3lim_level" id="ta3lim_level">
@@ -294,17 +296,6 @@ class Course_Builder {
 			<p>
 				<label for="ta3lim_duration"><?php esc_html_e( 'Total duration (minutes)', 'ta3lim' ); ?></label>
 				<input type="number" min="0" step="1" name="ta3lim_duration" id="ta3lim_duration" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_duration', true ) ); ?>">
-			</p>
-			<p>
-				<label for="ta3lim_access"><?php esc_html_e( 'Enrollment', 'ta3lim' ); ?></label>
-				<select name="ta3lim_access" id="ta3lim_access">
-					<option value="open"><?php esc_html_e( 'Open: anyone with an account can enroll', 'ta3lim' ); ?></option>
-					<option value="closed" <?php selected( get_post_meta( $id, '_ta3lim_access', true ), 'closed' ); ?>><?php esc_html_e( 'Closed: only you enroll students', 'ta3lim' ); ?></option>
-				</select>
-			</p>
-			<p>
-				<label for="ta3lim_max_students"><?php esc_html_e( 'Maximum students (0 = no limit)', 'ta3lim' ); ?></label>
-				<input type="number" min="0" step="1" name="ta3lim_max_students" id="ta3lim_max_students" value="<?php echo esc_attr( (int) get_post_meta( $id, '_ta3lim_max_students', true ) ); ?>">
 			</p>
 			<p class="ta3lim-fields__wide">
 				<label for="ta3lim_video"><?php esc_html_e( 'Intro video (YouTube, Vimeo or file URL)', 'ta3lim' ); ?></label>
@@ -318,6 +309,22 @@ class Course_Builder {
 				<label for="ta3lim_requirements"><?php esc_html_e( 'Requirements (one per line)', 'ta3lim' ); ?></label>
 				<textarea class="widefat" rows="3" name="ta3lim_requirements" id="ta3lim_requirements"><?php echo esc_textarea( get_post_meta( $id, '_ta3lim_requirements', true ) ); ?></textarea>
 			</p>
+			</div>
+		</details>
+		<details class="ta3lim-group">
+			<summary><strong><?php esc_html_e( 'Enrollment', 'ta3lim' ); ?></strong> <span class="description"><?php esc_html_e( 'Who can enroll, how many, after which courses', 'ta3lim' ); ?></span></summary>
+			<div class="ta3lim-fields">
+			<p>
+				<label for="ta3lim_access"><?php esc_html_e( 'Enrollment', 'ta3lim' ); ?></label>
+				<select name="ta3lim_access" id="ta3lim_access">
+					<option value="open"><?php esc_html_e( 'Open: anyone with an account can enroll', 'ta3lim' ); ?></option>
+					<option value="closed" <?php selected( get_post_meta( $id, '_ta3lim_access', true ), 'closed' ); ?>><?php esc_html_e( 'Closed: only you enroll students', 'ta3lim' ); ?></option>
+				</select>
+			</p>
+			<p>
+				<label for="ta3lim_max_students"><?php esc_html_e( 'Maximum students (0 = no limit)', 'ta3lim' ); ?></label>
+				<input type="number" min="0" step="1" name="ta3lim_max_students" id="ta3lim_max_students" value="<?php echo esc_attr( (int) get_post_meta( $id, '_ta3lim_max_students', true ) ); ?>">
+			</p>
 			<?php if ( $courses ) : ?>
 				<p class="ta3lim-fields__wide">
 					<label for="ta3lim_prerequisites"><?php esc_html_e( 'Courses to complete first', 'ta3lim' ); ?></label>
@@ -328,6 +335,11 @@ class Course_Builder {
 					</select>
 				</p>
 			<?php endif; ?>
+			</div>
+		</details>
+		<details class="ta3lim-group">
+			<summary><strong><?php esc_html_e( 'Progress of the course', 'ta3lim' ); ?></strong> <span class="description"><?php esc_html_e( 'In what order and when the steps open', 'ta3lim' ); ?></span></summary>
+			<div class="ta3lim-fields">
 			<p>
 				<label for="ta3lim_drip"><?php esc_html_e( 'Steps open', 'ta3lim' ); ?></label>
 				<select name="ta3lim_drip" id="ta3lim_drip">
@@ -337,6 +349,35 @@ class Course_Builder {
 				</select>
 				<span class="description"><?php esc_html_e( 'Set the day of each step in its "Opening" box.', 'ta3lim' ); ?></span>
 			</p>
+			<p class="ta3lim-fields__wide">
+				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
+				<label><input type="checkbox" name="ta3lim_quizzes_last" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_quizzes_last', true ) ); ?>> <?php esc_html_e( 'Quizzes open once every lesson is done', 'ta3lim' ); ?></label><br>
+				<label><input type="checkbox" name="ta3lim_reel" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_reel', true ) ); ?>> <?php esc_html_e( 'Video lessons full screen, one after the other with a swipe (like short videos on a phone)', 'ta3lim' ); ?></label>
+			</p>
+			</div>
+		</details>
+		<details class="ta3lim-group">
+			<summary><strong><?php esc_html_e( 'Quizzes', 'ta3lim' ); ?></strong> <span class="description"><?php esc_html_e( 'Time limit, scores and corrections', 'ta3lim' ); ?></span></summary>
+			<div class="ta3lim-fields">
+			<?php $ta3lim_quiz_defaults = \Ta3lim\Quiz::course_defaults( $id ); ?>
+			<p>
+				<label for="ta3lim_quiz_time_limit"><?php esc_html_e( 'Time limit of its quizzes, in minutes (0 = none)', 'ta3lim' ); ?></label>
+				<input type="number" min="0" max="1440" class="small-text" name="ta3lim_quiz_time_limit" id="ta3lim_quiz_time_limit" value="<?php echo (int) $ta3lim_quiz_defaults['time_limit']; ?>">
+				<span class="description"><?php esc_html_e( 'A quiz can set its own.', 'ta3lim' ); ?></span>
+			</p>
+			<p>
+				<label for="ta3lim_quiz_results"><?php esc_html_e( 'Students see the score and the correction of its quizzes', 'ta3lim' ); ?></label>
+				<select name="ta3lim_quiz_results" id="ta3lim_quiz_results">
+					<?php foreach ( \Ta3lim\Quiz::results_labels() as $ta3lim_key => $ta3lim_label ) : ?>
+						<option value="<?php echo esc_attr( $ta3lim_key ); ?>" <?php selected( $ta3lim_quiz_defaults['results'], $ta3lim_key ); ?>><?php echo esc_html( $ta3lim_label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+			</div>
+		</details>
+		<details class="ta3lim-group">
+			<summary><strong><?php esc_html_e( 'Instructors and certificate', 'ta3lim' ); ?></strong> <span class="description"><?php esc_html_e( 'Who teaches with you, who signs', 'ta3lim' ); ?></span></summary>
+			<div class="ta3lim-fields">
 			<?php
 			$author = (int) $post->post_author;
 			if ( ! $author || $author === get_current_user_id() || current_user_can( 'edit_others_ta3lim_courses' ) ) :
@@ -365,31 +406,15 @@ class Course_Builder {
 				endif;
 			endif;
 			?>
-			<?php $ta3lim_quiz_defaults = \Ta3lim\Quiz::course_defaults( $id ); ?>
-			<p>
-				<label for="ta3lim_quiz_time_limit"><?php esc_html_e( 'Time limit of its quizzes, in minutes (0 = none)', 'ta3lim' ); ?></label>
-				<input type="number" min="0" max="1440" class="small-text" name="ta3lim_quiz_time_limit" id="ta3lim_quiz_time_limit" value="<?php echo (int) $ta3lim_quiz_defaults['time_limit']; ?>">
-				<span class="description"><?php esc_html_e( 'A quiz can set its own.', 'ta3lim' ); ?></span>
-			</p>
-			<p>
-				<label for="ta3lim_quiz_results"><?php esc_html_e( 'Students see the score and the correction of its quizzes', 'ta3lim' ); ?></label>
-				<select name="ta3lim_quiz_results" id="ta3lim_quiz_results">
-					<?php foreach ( \Ta3lim\Quiz::results_labels() as $ta3lim_key => $ta3lim_label ) : ?>
-						<option value="<?php echo esc_attr( $ta3lim_key ); ?>" <?php selected( $ta3lim_quiz_defaults['results'], $ta3lim_key ); ?>><?php echo esc_html( $ta3lim_label ); ?></option>
-					<?php endforeach; ?>
-				</select>
-			</p>
 			<p class="ta3lim-fields__wide">
-				<label><input type="checkbox" name="ta3lim_sequential" value="1" <?php checked( (bool) get_post_meta( $id, '_ta3lim_sequential', true ) ); ?>> <?php esc_html_e( 'Students follow the steps in order (each step opens when the previous one is done)', 'ta3lim' ); ?></label><br>
-				<label><input type="checkbox" name="ta3lim_quizzes_last" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_quizzes_last', true ) ); ?>> <?php esc_html_e( 'Quizzes open once every lesson is done', 'ta3lim' ); ?></label><br>
-				<label><input type="checkbox" name="ta3lim_reel" value="1" <?php checked( '1' === get_post_meta( $id, '_ta3lim_reel', true ) ); ?>> <?php esc_html_e( 'Video lessons full screen, one after the other with a swipe (like short videos on a phone)', 'ta3lim' ); ?></label><br>
 				<label><input type="checkbox" name="ta3lim_certificate" value="1" <?php checked( '0' !== get_post_meta( $id, '_ta3lim_certificate', true ) ); ?>> <?php esc_html_e( 'Give a certificate when the course is completed', 'ta3lim' ); ?></label>
 			</p>
 			<p>
 				<label for="ta3lim_cert_signer"><?php esc_html_e( 'Certificate signed by', 'ta3lim' ); ?></label>
-				<input type="text" class="widefat" name="ta3lim_cert_signer" id="ta3lim_cert_signer" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_cert_signer', true ) ); ?>" placeholder="<?php esc_attr_e( 'Empty: as set in Ta3lim > Certificate', 'ta3lim' ); ?>">
+				<input type="text" class="widefat" name="ta3lim_cert_signer" id="ta3lim_cert_signer" value="<?php echo esc_attr( get_post_meta( $id, '_ta3lim_cert_signer', true ) ); ?>" placeholder="<?php esc_attr_e( 'Empty: as set in Ta3lim > Settings > Certificate', 'ta3lim' ); ?>">
 			</p>
-		</div>
+			</div>
+		</details>
 		<?php
 	}
 
@@ -489,7 +514,7 @@ class Course_Builder {
 			<?php Admin::course_select( 'ta3lim_course_id', $course ); ?>
 		</p>
 		<?php if ( $course ) : ?>
-			<p><a href="<?php echo esc_url( (string) get_edit_post_link( $course ) ); ?>"><?php esc_html_e( 'Open the curriculum', 'ta3lim' ); ?></a></p>
+			<p><a href="<?php echo esc_url( (string) get_edit_post_link( $course ) ); ?>"><?php esc_html_e( 'Open the course', 'ta3lim' ); ?></a></p>
 		<?php endif; ?>
 		<p>
 			<label for="ta3lim_video"><strong><?php esc_html_e( 'Video URL', 'ta3lim' ); ?></strong></label>

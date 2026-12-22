@@ -17,8 +17,8 @@ $ta3lim_query = $args['query'];
 		<form class="ta3lim-filters" method="get" role="search">
 			<input class="ta3lim-input" type="search" name="ta3lim_s" value="<?php echo esc_attr( $args['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search a course', 'ta3lim' ); ?>" aria-label="<?php esc_attr_e( 'Search a course', 'ta3lim' ); ?>">
 			<?php if ( $args['categories'] && ! is_wp_error( $args['categories'] ) ) : ?>
-				<select class="ta3lim-input" name="ta3lim_cat" aria-label="<?php esc_attr_e( 'Category', 'ta3lim' ); ?>">
-					<option value=""><?php esc_html_e( 'All categories', 'ta3lim' ); ?></option>
+				<select class="ta3lim-input" name="ta3lim_cat" aria-label="<?php esc_attr_e( 'Module', 'ta3lim' ); ?>">
+					<option value=""><?php esc_html_e( 'All modules', 'ta3lim' ); ?></option>
 					<?php foreach ( $args['categories'] as $ta3lim_term ) : ?>
 						<option value="<?php echo esc_attr( $ta3lim_term->slug ); ?>" <?php selected( $args['category'], $ta3lim_term->slug ); ?>><?php echo esc_html( $ta3lim_term->name ); ?></option>
 					<?php endforeach; ?>

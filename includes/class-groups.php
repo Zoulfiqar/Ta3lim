@@ -214,7 +214,7 @@ class Groups {
 						}
 						?>
 						<tr>
-							<td><?php echo esc_html( $user->display_name ); ?> <span class="description"><?php echo esc_html( $user->user_login ); ?></span></td>
+							<td><?php echo esc_html( $user->display_name ); ?> <span class="description"><?php echo esc_html( $user->user_email ); ?></span></td>
 							<td><label><input type="checkbox" name="ta3lim_group_remove[]" value="<?php echo (int) $user_id; ?>"> <span class="screen-reader-text"><?php echo esc_html( $user->display_name ); ?></span></label></td>
 						</tr>
 					<?php endforeach; ?>
@@ -224,9 +224,9 @@ class Groups {
 			<p><?php esc_html_e( 'No students yet.', 'ta3lim' ); ?></p>
 		<?php endif; ?>
 		<p>
-			<label for="ta3lim-group-add"><strong><?php esc_html_e( 'Add students', 'ta3lim' ); ?></strong></label><br>
-			<textarea id="ta3lim-group-add" name="ta3lim_group_add" rows="4" class="large-text" placeholder="<?php esc_attr_e( 'One e-mail or username per line', 'ta3lim' ); ?>"></textarea>
+			<label for="ta3lim-group-add"><strong><?php esc_html_e( 'Add students', 'ta3lim' ); ?></strong></label>
 		</p>
+		<?php Admin\People::field( 'ta3lim_group_add', 'ta3lim-group-add' ); ?>
 		<p class="description"><?php esc_html_e( 'A group only says who follows whom: it enrolls nobody. Use the programmes to open courses.', 'ta3lim' ); ?></p>
 		<?php
 	}
@@ -258,16 +258,9 @@ class Groups {
 
 		$students = self::students( $post_id );
 		$removed  = isset( $_POST['ta3lim_group_remove'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['ta3lim_group_remove'] ) ) : array();
-		$unknown  = array();
-		$lines    = isset( $_POST['ta3lim_group_add'] ) ? preg_split( '/[\r\n,;]+/', sanitize_textarea_field( wp_unslash( $_POST['ta3lim_group_add'] ) ) ) : array();
-		foreach ( array_filter( array_map( 'trim', $lines ), 'strlen' ) as $login ) {
-			$user = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
-			if ( $user ) {
-				$students[] = (int) $user->ID;
-			} else {
-				$unknown[] = $login;
-			}
-		}
+		$added    = Admin\People::read( isset( $_POST['ta3lim_group_add'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ta3lim_group_add'] ) ) : '' );
+		$students = array_merge( $students, $added['ids'] );
+		$unknown  = $added['unknown'];
 		update_post_meta( $post_id, self::STUDENTS, array_values( array_diff( array_unique( $students ), $removed ) ) );
 		if ( $unknown ) {
 			set_transient( 'ta3lim_group_unknown_' . get_current_user_id(), array_slice( $unknown, 0, 50 ), MINUTE_IN_SECONDS );

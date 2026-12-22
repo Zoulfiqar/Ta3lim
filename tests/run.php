@@ -10,6 +10,7 @@
  * @package Ta3lim
  */
 
+use Ta3lim\Admin;
 use Ta3lim\Assignments;
 use Ta3lim\Discussions;
 use Ta3lim\Enrollment;
@@ -307,6 +308,41 @@ $count  = static function ( $user ) use ( $wpdb, $tables ) {
 	}
 	return $n;
 };
+
+/* The admin. */
+
+wp_set_current_user( $teacher );
+$kinds = wp_list_pluck( Admin\Grading::waiting(), 'kind' );
+$check( in_array( 'assignment', $kinds, true ), 'an assignment handed in waits in "To grade"' );
+wp_set_current_user( $outside );
+$check( array() === Admin\Grading::waiting(), 'nothing to grade for someone who teaches nothing' );
+wp_set_current_user( 0 );
+
+$check( 1 === Enrollment::count_people( array( $course ), 'classmate' ), 'the list of students finds a person by name' );
+Enrollment::enroll( $other, $make( 'ta3lim_course', 'Another course', $admin ) );
+$people = Enrollment::people( array() );
+$check( count( $people ) === count( array_unique( $people ) ) && in_array( $other, $people, true ), 'someone with two courses is listed once' );
+
+$found = static function ( $text, $viewer ) {
+	return wp_list_pluck( Admin\People::find( $text, $viewer ), 'login' );
+};
+$check( in_array( 'outsider', $found( 'outsi', $admin ), true ), 'an administrator finds any account by its name' );
+$check( ! in_array( 'outsider', $found( 'outsi', $teacher ), true ), 'an instructor does not search the accounts they do not follow' );
+$check( in_array( 'classmate', $found( 'classm', $teacher ), true ), 'but finds their own students' );
+$check( '' === Admin\People::find( 'classm', $teacher )[0]['email'], 'without their e-mail' );
+$read = Admin\People::read( "classmate\nclassmate@example.test, nobody-here" );
+$check( array( $other ) === $read['ids'] && array( 'nobody-here' ) === $read['unknown'], 'names and e-mails are read, each person once' );
+
+foreach ( Admin\Menu::lines() as $slug => $line ) {
+	foreach ( array_keys( $line['tabs'] ) as $tab ) {
+		$check( $slug === Admin\Menu::line_of( $tab ), 'the tab belongs to one line of the menu: ' . $tab );
+	}
+}
+$check( 7 === count( Admin\Menu::lines() ), 'the menu has 7 lines' );
+$check( '' === Admin\Menu::line_of( 'edit.php?post_type=page' ), 'the menu leaves the other screens alone' );
+$empty = $make( 'ta3lim_course', 'A course without a quiz', $teacher );
+$check( $course === Admin\Learning::first_graded( array( get_post( $empty ), get_post( $course ) ) ), 'the gradebook opens on a course with grades' );
+
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
 $path   = get_attached_file( $file );

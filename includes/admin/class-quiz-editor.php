@@ -22,6 +22,34 @@ class Quiz_Editor {
 	public static function hooks() {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'boxes' ) );
 		add_action( 'save_post_ta3lim_quiz', array( __CLASS__, 'save' ), 10, 2 );
+		add_filter( 'wp_editor_settings', array( __CLASS__, 'short_text' ), 10, 2 );
+		add_filter( 'wp_editor_expand', array( __CLASS__, 'no_expand' ), 10, 2 );
+	}
+
+	/**
+	 * A short box for the introduction of the quiz: the questions come right after it.
+	 *
+	 * @param array  $settings  Editor settings.
+	 * @param string $editor_id Editor.
+	 * @return array
+	 */
+	public static function short_text( $settings, $editor_id ) {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( 'content' === $editor_id && $screen && 'ta3lim_quiz' === $screen->post_type ) {
+			$settings['editor_height'] = 120;
+		}
+		return $settings;
+	}
+
+	/**
+	 * WordPress stretches the main text box of a screen: not the one of a quiz.
+	 *
+	 * @param bool   $expand    Default.
+	 * @param string $post_type Post type.
+	 * @return bool
+	 */
+	public static function no_expand( $expand, $post_type ) {
+		return 'ta3lim_quiz' === $post_type ? false : $expand;
 	}
 
 	/**

@@ -27,7 +27,7 @@ $ta3lim_resume = $args['resume'];
 		<?php elseif ( ! empty( $args['restricted'] ) ) : ?>
 			<p class="ta3lim-modules__empty"><?php esc_html_e( 'You have no modules yet. Ask the person in charge to enroll you.', 'ta3lim' ); ?></p>
 		<?php else : ?>
-			<p class="ta3lim-muted"><?php esc_html_e( 'No modules yet. Each course category becomes a module here.', 'ta3lim' ); ?></p>
+			<p class="ta3lim-muted"><?php esc_html_e( 'No modules yet. Create them in Ta3lim > Courses > Modules.', 'ta3lim' ); ?></p>
 		<?php endif; ?>
 	<?php endif; ?>
 

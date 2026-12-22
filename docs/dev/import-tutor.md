@@ -78,7 +78,7 @@ Chaque commentaire recopié garde `_ta3lim_tutor_id`, pour ne pas le doubler au 
 ## Où c'est dans Ta3lim
 
 - `includes/class-importer-tutor.php` (`Ta3lim\Importer_Tutor`) lit la base directement, donc l'import marche même si Tutor est désactivé. Chaque contenu copié garde `_ta3lim_tutor_id`, ce qui rend l'import rejouable sans doublons.
-- `includes/admin/class-import.php` et `assets/js/import.js` gèrent la page *Ta3lim > Importer* : une requête par cours, avec une barre de progression.
+- `includes/admin/class-import.php` et `assets/js/import.js` gèrent la page *Ta3lim > Réglages > Importer* : une requête par cours, avec une barre de progression.
 - Le détail des réponses des anciens essais n'est pas repris : seuls le score, le statut et les dates le sont. Un quiz réussi compte comme une étape faite.
 
 Testé le 2026-12-13 dans Playground, avec les 3 cours d'exemple et un élève qui avait tout fini : un échec puis une réussite au même quiz, et le certificat. Le second import n'a créé aucun doublon.

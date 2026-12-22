@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.5.3
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,15 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.6.0 =
+* Admin: a menu of 7 lines (Home, Courses, Students, To grade, Announcements, Results, Settings). The other screens are tabs of these, and keep their address.
+* Course: its lessons and quizzes show as soon as the course is opened, and its settings are sorted in five groups.
+* Home: what there is to do. Copies to grade, results to publish, questions without an answer, requests to teach.
+* To grade: quizzes and assignments in one list, with a button to the next copy.
+* Students: one line per person, with a search. Groups, programmes and enrollments: choose people by their name.
+* Settings sorted by subject. Course categories are called modules everywhere.
+* The gradebook opens on a course that has grades. The list of instructors counts the courses they share.
 
 = 0.5.3 =
 * Privacy: files handed in by students are no longer in the public media library. They sit in a closed folder, and only the student and the instructors of the course can open them. Files already handed in are moved on the first visit after the update.

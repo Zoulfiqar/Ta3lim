@@ -331,7 +331,7 @@ class Path {
 	public static function shortcode( $atts ) {
 		$term = self::term( $atts );
 		if ( ! $term ) {
-			return current_user_can( 'edit_posts' ) ? '<p class="ta3lim-notice ta3lim-notice--error">' . esc_html__( 'This path needs an existing course category, for example [ta3lim_path category="my-category"].', 'ta3lim' ) . '</p>' : '';
+			return current_user_can( 'edit_posts' ) ? '<p class="ta3lim-notice ta3lim-notice--error">' . esc_html__( 'This path needs an existing module, for example [ta3lim_path category="my-module"].', 'ta3lim' ) . '</p>' : '';
 		}
 		// A module the student is not enrolled in stays out of the page.
 		if ( ! Programs::can_see_module( $term->term_id, get_current_user_id() ) ) {
@@ -363,7 +363,7 @@ class Path {
 		?>
 		<div class="form-field">
 			<label><input type="checkbox" name="ta3lim_in_order" value="1"> <?php esc_html_e( 'Open the courses one after the other', 'ta3lim' ); ?></label>
-			<p><?php esc_html_e( 'Each course of this category opens once the one before is completed. Set the order with the “Order” field of each course.', 'ta3lim' ); ?></p>
+			<p><?php esc_html_e( 'Each course of this module opens once the one before is completed. Set the order with the “Order” field of each course.', 'ta3lim' ); ?></p>
 		</div>
 		<?php
 	}
@@ -379,7 +379,7 @@ class Path {
 			<th scope="row"><?php esc_html_e( 'Learning path', 'ta3lim' ); ?></th>
 			<td>
 				<label><input type="checkbox" name="ta3lim_in_order" value="1" <?php checked( self::in_order( $term->term_id ) ); ?>> <?php esc_html_e( 'Open the courses one after the other', 'ta3lim' ); ?></label>
-				<p class="description"><?php esc_html_e( 'Each course of this category opens once the one before is completed. Set the order with the “Order” field of each course.', 'ta3lim' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Each course of this module opens once the one before is completed. Set the order with the “Order” field of each course.', 'ta3lim' ); ?></p>
 				<p class="description">
 					<?php
 					/* translators: %s: shortcode */

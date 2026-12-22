@@ -48,7 +48,7 @@ Les pages *Cours* et *Mon espace de formation* se créent toutes seules. Quand u
 
 ## Vous utilisez déjà Tutor LMS ?
 
-Le menu *Ta3lim > Importer* copie vos cours, vos élèves, leur progression et leurs certificats. Tutor LMS n'est pas modifié. Faites quand même une sauvegarde avant de commencer.
+Le menu *Ta3lim > Réglages > Importer* copie vos cours, vos élèves, leur progression et leurs certificats. Tutor LMS n'est pas modifié. Faites quand même une sauvegarde avant de commencer.
 
 Les leçons en direct et les ventes ne sont pas copiées. Certaines questions de quiz deviennent des questions à corriger à la main. La liste s'affiche à la fin de l'import.
 
@@ -60,8 +60,8 @@ Copiez un de ces codes dans la page de votre choix :
 |---|---|
 | `[ta3lim_courses]` | La liste des cours |
 | `[ta3lim_dashboard]` | L'espace de l'élève ou du formateur |
-| `[ta3lim_modules]` | Les catégories de cours, en cartes |
-| `[ta3lim_path category="fiqh"]` | Les cours d'une catégorie, dans l'ordre (remplacez `fiqh` par l'identifiant de la vôtre) |
+| `[ta3lim_modules]` | Les modules, en cartes |
+| `[ta3lim_path category="fiqh"]` | Les cours d'un module, dans l'ordre (remplacez `fiqh` par l'identifiant du vôtre) |
 
 ## Un problème, une idée ?
 

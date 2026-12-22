@@ -20,9 +20,9 @@ Le modèle de page plein écran de Ta3lim affiche une page sans l'en-tête ni le
 
 ## Options des codes courts
 
-- `[ta3lim_courses]` : `per_page`, `category` (identifiant de la catégorie), `orderby` (`date`, `title` ou `menu_order`), `search="no"` pour cacher la recherche.
+- `[ta3lim_courses]` : `per_page`, `category` (identifiant du module, une catégorie de cours pour WordPress), `orderby` (`date`, `title` ou `menu_order`), `search="no"` pour cacher la recherche.
 - `[ta3lim_path]` : `category`.
-- `[ta3lim_modules]` : `parent` pour les enfants d'une catégorie, `include="a,b,c"` pour choisir les modules et leur ordre, `resume="no"` pour ne pas mettre en avant le module en cours.
+- `[ta3lim_modules]` : `parent` pour les enfants d'un module, `include="a,b,c"` pour choisir les modules et leur ordre, `resume="no"` pour ne pas mettre en avant le module en cours.
 
 ## Actions
 

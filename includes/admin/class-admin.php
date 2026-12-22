@@ -24,7 +24,6 @@ class Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 9 );
 		add_action( 'admin_menu', array( __CLASS__, 'submenus' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
-		add_filter( 'parent_file', array( __CLASS__, 'parent_file' ) );
 		add_filter( 'manage_ta3lim_course_posts_columns', array( __CLASS__, 'course_columns' ) );
 		add_action( 'manage_ta3lim_course_posts_custom_column', array( __CLASS__, 'course_column' ), 10, 2 );
 		add_filter( 'manage_ta3lim_lesson_posts_columns', array( __CLASS__, 'item_columns' ) );
@@ -42,7 +41,7 @@ class Admin {
 	 */
 	public static function menu() {
 		add_menu_page( 'Ta3lim', 'Ta3lim', 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ), self::menu_icon(), 26 );
-		add_submenu_page( 'ta3lim', __( 'Overview', 'ta3lim' ), __( 'Overview', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ) );
+		add_submenu_page( 'ta3lim', __( 'Home', 'ta3lim' ), __( 'Home', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim', array( 'Ta3lim\\Admin\\Pages', 'overview' ) );
 	}
 
 	/**
@@ -57,38 +56,21 @@ class Admin {
 	}
 
 	/**
-	 * Pages after the post types.
+	 * Pages after the post types. The menu itself is drawn by Menu: a page registered
+	 * here shows in it only through one of the lines of Menu::lines().
 	 */
 	public static function submenus() {
-		add_submenu_page( 'ta3lim', __( 'Course categories', 'ta3lim' ), __( 'Categories', 'ta3lim' ), 'manage_ta3lim', 'edit-tags.php?taxonomy=ta3lim_course_cat&post_type=ta3lim_course' );
+		add_submenu_page( 'ta3lim', __( 'Modules', 'ta3lim' ), __( 'Modules', 'ta3lim' ), 'manage_ta3lim', 'edit-tags.php?taxonomy=ta3lim_course_cat&post_type=ta3lim_course' );
 		add_submenu_page( 'ta3lim', __( 'Students', 'ta3lim' ), __( 'Students', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-students', array( 'Ta3lim\\Admin\\Pages', 'students' ) );
-		$pending = Quiz::query( array( 'status' => 'pending', 'quiz_ids' => self::my_ids( 'ta3lim_quiz' ), 'limit' => 100 ) );
-		$bubble  = $pending ? ' <span class="awaiting-mod">' . count( $pending ) . '</span>' : '';
-		add_submenu_page( 'ta3lim', __( 'Quiz attempts', 'ta3lim' ), __( 'Quiz attempts', 'ta3lim' ) . $bubble, 'edit_ta3lim_courses', 'ta3lim-attempts', array( 'Ta3lim\\Admin\\Pages', 'attempts' ) );
-		$mine    = self::my_ids( 'ta3lim_assignment' );
-		$waiting = null === $mine || $mine ? \Ta3lim\Assignments::query( array( 'status' => 'submitted', 'assignment_ids' => null === $mine ? null : $mine, 'limit' => 100 ) ) : array();
-		$bubble  = $waiting ? ' <span class="awaiting-mod">' . count( $waiting ) . '</span>' : '';
-		add_submenu_page( 'ta3lim', __( 'Handed-in assignments', 'ta3lim' ), __( 'Handed-in assignments', 'ta3lim' ) . $bubble, 'edit_ta3lim_courses', 'ta3lim-assignments', array( 'Ta3lim\\Admin\\Learning', 'assignments' ) );
+		add_submenu_page( 'ta3lim', __( 'To grade', 'ta3lim' ), __( 'To grade', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-grading', array( 'Ta3lim\\Admin\\Grading', 'page' ) );
+		add_submenu_page( 'ta3lim', __( 'Handed-in quizzes', 'ta3lim' ), __( 'Handed-in quizzes', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-attempts', array( 'Ta3lim\\Admin\\Pages', 'attempts' ) );
+		add_submenu_page( 'ta3lim', __( 'Handed-in assignments', 'ta3lim' ), __( 'Handed-in assignments', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-assignments', array( 'Ta3lim\\Admin\\Learning', 'assignments' ) );
 		add_submenu_page( 'ta3lim', __( 'Announcements', 'ta3lim' ), __( 'Announcements', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-announcements', array( 'Ta3lim\\Admin\\Learning', 'announcements' ) );
 		add_submenu_page( 'ta3lim', __( 'Gradebook', 'ta3lim' ), __( 'Gradebook', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-gradebook', array( 'Ta3lim\\Admin\\Learning', 'gradebook' ) );
 		add_submenu_page( 'ta3lim', __( 'Reports', 'ta3lim' ), __( 'Reports', 'ta3lim' ), 'edit_ta3lim_courses', 'ta3lim-reports', array( 'Ta3lim\\Admin\\Learning', 'reports' ) );
 		add_submenu_page( 'ta3lim', __( 'Certificate', 'ta3lim' ), __( 'Certificate', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-certificate', array( 'Ta3lim\\Admin\\Certificates', 'page' ) );
 		add_submenu_page( 'ta3lim', __( 'Instructors', 'ta3lim' ), __( 'Instructors', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-instructors', array( 'Ta3lim\\Admin\\Pages', 'instructors' ) );
 		add_submenu_page( 'ta3lim', __( 'Settings', 'ta3lim' ), __( 'Settings', 'ta3lim' ), 'manage_ta3lim', 'ta3lim-settings', array( 'Ta3lim\\Admin\\Settings', 'page' ) );
-	}
-
-	/**
-	 * Keeps the Ta3lim menu open on the category screens.
-	 *
-	 * @param string $file Parent file.
-	 * @return string
-	 */
-	public static function parent_file( $file ) {
-		$screen = get_current_screen();
-		if ( $screen && in_array( $screen->taxonomy, array( 'ta3lim_course_cat', 'ta3lim_course_tag' ), true ) ) {
-			return 'ta3lim';
-		}
-		return $file;
 	}
 
 	/**
@@ -127,7 +109,7 @@ class Admin {
 	 */
 	public static function assets( $hook ) {
 		$screen = get_current_screen();
-		$ours   = $screen && ( in_array( $screen->post_type, array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ), true ) || false !== strpos( $hook, 'ta3lim' ) );
+		$ours   = $screen && ( in_array( $screen->post_type, array_merge( array( 'ta3lim_course', \Ta3lim\Groups::TYPE, \Ta3lim\Programs::TYPE ), ta3lim_item_types() ), true ) || false !== strpos( $hook, 'ta3lim' ) );
 		if ( ! $ours ) {
 			return;
 		}
@@ -150,6 +132,7 @@ class Admin {
 			);
 		}
 		if ( 'ta3lim_course' === $screen->post_type ) {
+			wp_enqueue_script( 'ta3lim-course-screen', TA3LIM_URL . 'assets/js/course-screen.js', array( 'wp-data', 'wp-dom-ready', 'wp-preferences' ), TA3LIM_VERSION, true );
 			wp_enqueue_script( 'ta3lim-builder', TA3LIM_URL . 'assets/js/builder.js', array(), TA3LIM_VERSION, true );
 			wp_localize_script(
 				'ta3lim-builder',
@@ -205,7 +188,7 @@ class Admin {
 						'answer'      => __( 'Answer', 'ta3lim' ),
 						'addAnswer'   => __( 'Add an answer', 'ta3lim' ),
 						'accepted'    => __( 'Accepted answers, one per line (case and accents are ignored)', 'ta3lim' ),
-						'openHelp'    => __( 'The student writes freely. You grade it in Ta3lim > Quiz attempts.', 'ta3lim' ),
+						'openHelp'    => __( 'The student writes freely. You grade it in Ta3lim > To grade.', 'ta3lim' ),
 						'trueRight'   => __( 'The right answer is True', 'ta3lim' ),
 						'falseRight'  => __( 'The right answer is False', 'ta3lim' ),
 						'explanation' => __( 'Explanation shown after the quiz (optional)', 'ta3lim' ),

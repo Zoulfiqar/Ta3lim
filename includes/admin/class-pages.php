@@ -11,6 +11,7 @@ use Ta3lim\Enrollment;
 use Ta3lim\Quiz;
 use Ta3lim\Roles;
 use Ta3lim\Progress;
+use Ta3lim\Students;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,7 +37,7 @@ class Pages {
 	public static function notices() {
 		$code = isset( $_GET['ta3lim_done'] ) ? sanitize_key( wp_unslash( $_GET['ta3lim_done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$list = array(
-			'enrolled'   => array( 'success', __( 'The student is enrolled.', 'ta3lim' ) ),
+			'enrolled'   => array( 'success', __( 'The students are enrolled in the course.', 'ta3lim' ) ),
 			'unenrolled' => array( 'success', __( 'The student was removed from the course. Their progress is kept.', 'ta3lim' ) ),
 			'reviewed'   => array( 'success', __( 'The grade is saved.', 'ta3lim' ) ),
 			'approved'   => array( 'success', __( 'This user is now an instructor.', 'ta3lim' ) ),
@@ -73,45 +74,139 @@ class Pages {
 	}
 
 	/**
-	 * Overview.
+	 * What waits for the current user, the most urgent first.
+	 *
+	 * @return array[] text, url, button.
+	 */
+	public static function to_do() {
+		$viewer = get_current_user_id();
+		$list   = array();
+		$n      = count( Grading::waiting() );
+		if ( $n ) {
+			$list[] = array(
+				/* translators: %d: number of quizzes and assignments */
+				'text'   => sprintf( _n( '%d copy to grade', '%d copies to grade', $n, 'ta3lim' ), $n ),
+				'url'    => admin_url( 'admin.php?page=ta3lim-grading' ),
+				'button' => __( 'Grade', 'ta3lim' ),
+			);
+		}
+		foreach ( Students::to_publish( $viewer ) as $quiz ) {
+			$n      = count( $quiz['students'] );
+			$list[] = array(
+				/* translators: 1: quiz, 2: number of students */
+				'text'   => sprintf( _n( 'Results of “%1$s” to publish: %2$d student waits', 'Results of “%1$s” to publish: %2$d students wait', $n, 'ta3lim' ), $quiz['title'], $n ),
+				'url'    => Students::url(),
+				'button' => __( 'Publish', 'ta3lim' ),
+			);
+		}
+		if ( ta3lim_option( 'discussions' ) ) {
+			$courses = current_user_can( 'edit_others_ta3lim_courses' ) ? wp_list_pluck( Admin::editable_courses(), 'ID' ) : null;
+			foreach ( \Ta3lim\Discussions::for_instructor( $viewer, true, 10, $courses ) as $question ) {
+				$list[] = array(
+					/* translators: 1: student, 2: beginning of the question */
+					'text'   => sprintf( __( '%1$s asks: “%2$s”', 'ta3lim' ), $question->comment_author, wp_trim_words( wp_strip_all_tags( $question->comment_content ), 14 ) ),
+					'url'    => get_permalink( (int) $question->comment_post_ID ) . '#ta3lim-discussion',
+					'button' => __( 'Reply to the question', 'ta3lim' ),
+				);
+			}
+		}
+		if ( current_user_can( 'manage_ta3lim' ) ) {
+			$n = count( get_users( array( 'meta_key' => '_ta3lim_instructor_application', 'number' => 100, 'fields' => 'ID' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			if ( $n ) {
+				$list[] = array(
+					/* translators: %d: number of people */
+					'text'   => sprintf( _n( '%d person would like to teach', '%d people would like to teach', $n, 'ta3lim' ), $n ),
+					'url'    => admin_url( 'admin.php?page=ta3lim-instructors' ),
+					'button' => __( 'See', 'ta3lim' ),
+				);
+			}
+			$n = (int) wp_count_posts( 'ta3lim_course' )->pending;
+			if ( $n ) {
+				$list[] = array(
+					/* translators: %d: number of courses */
+					'text'   => sprintf( _n( '%d course waits for your approval', '%d courses wait for your approval', $n, 'ta3lim' ), $n ),
+					'url'    => admin_url( 'edit.php?post_type=ta3lim_course&post_status=pending' ),
+					'button' => __( 'See', 'ta3lim' ),
+				);
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * Home: what there is to do, then a few figures.
 	 */
 	public static function overview() {
-		$course_ids = Admin::my_ids( 'ta3lim_course' );
-		$quiz_ids   = Admin::my_ids( 'ta3lim_quiz' );
-		$counts     = wp_count_posts( 'ta3lim_course' );
-		$pending    = Quiz::query( array( 'status' => 'pending', 'quiz_ids' => $quiz_ids, 'limit' => 100 ) );
-		$students   = null === $course_ids ? Enrollment::count( array() ) : ( $course_ids ? Enrollment::count( $course_ids ) : 0 );
-		$latest     = null === $course_ids ? Enrollment::query( array(), 8 ) : ( $course_ids ? Enrollment::query( $course_ids, 8 ) : array() );
+		$mine    = Admin::my_ids( 'ta3lim_course' );
+		$courses = null === $mine ? (int) wp_count_posts( 'ta3lim_course' )->publish : count( $mine );
+		$people  = null === $mine ? Enrollment::count_people( array() ) : ( $mine ? Enrollment::count_people( $mine ) : 0 );
+		$latest  = null === $mine ? Enrollment::query( array(), 8 ) : ( $mine ? Enrollment::query( $mine, 8 ) : array() );
+		$to_do   = self::to_do();
+		$catalog = (int) ta3lim_option( 'courses_page' );
 		?>
 		<div class="wrap ta3lim-admin">
-			<h1><?php esc_html_e( 'Ta3lim', 'ta3lim' ); ?></h1>
-			<p class="ta3lim-admin__lead"><?php esc_html_e( 'Free and open-source learning for WordPress.', 'ta3lim' ); ?></p>
+			<h1 class="wp-heading-inline"><?php esc_html_e( 'Home', 'ta3lim' ); ?></h1>
+			<a class="page-title-action" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=ta3lim_course' ) ); ?>"><?php esc_html_e( 'Create a course', 'ta3lim' ); ?></a>
+			<hr class="wp-header-end">
+
+			<h2><?php esc_html_e( 'To do', 'ta3lim' ); ?></h2>
+			<?php if ( ! $courses && ! $to_do ) : ?>
+				<p class="ta3lim-admin__lead"><?php esc_html_e( 'Start with a course: give it a title, add its lessons, then publish it.', 'ta3lim' ); ?></p>
+			<?php elseif ( ! $to_do ) : ?>
+				<p class="ta3lim-admin__lead"><?php esc_html_e( 'Nothing is waiting for you.', 'ta3lim' ); ?></p>
+			<?php else : ?>
+				<ul class="ta3lim-todo">
+					<?php foreach ( $to_do as $item ) : ?>
+						<li><span><?php echo esc_html( $item['text'] ); ?></span> <a class="button" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['button'] ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+
 			<div class="ta3lim-admin__stats">
-				<div><strong><?php echo null === $course_ids ? (int) $counts->publish : count( $course_ids ); ?></strong><span><?php esc_html_e( 'Courses', 'ta3lim' ); ?></span></div>
-				<div><strong><?php echo (int) $students; ?></strong><span><?php esc_html_e( 'Enrollments', 'ta3lim' ); ?></span></div>
-				<div><strong><?php echo count( $pending ); ?></strong><span><?php esc_html_e( 'Answers to grade', 'ta3lim' ); ?></span></div>
+				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=ta3lim_course' ) ); ?>"><strong><?php echo (int) $courses; ?></strong><span><?php esc_html_e( 'Courses', 'ta3lim' ); ?></span></a>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-students' ) ); ?>"><strong><?php echo (int) $people; ?></strong><span><?php esc_html_e( 'Students', 'ta3lim' ); ?></span></a>
 			</div>
-			<p>
-				<a class="button button-primary" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=ta3lim_course' ) ); ?>"><?php esc_html_e( 'Create a course', 'ta3lim' ); ?></a>
-				<?php $catalog = (int) ta3lim_option( 'courses_page' ); ?>
-				<?php if ( $catalog ) : ?>
-					<a class="button" href="<?php echo esc_url( get_permalink( $catalog ) ); ?>"><?php esc_html_e( 'View the catalog', 'ta3lim' ); ?></a>
-				<?php endif; ?>
-				<a class="button" href="<?php echo esc_url( ta3lim_dashboard_url() ); ?>"><?php esc_html_e( 'View the learning dashboard', 'ta3lim' ); ?></a>
-			</p>
+
 			<h2><?php esc_html_e( 'Latest enrollments', 'ta3lim' ); ?></h2>
-			<?php self::enrollment_table( $latest, false ); ?>
+			<?php self::latest_table( $latest ); ?>
+			<p>
+				<?php esc_html_e( 'As students see it:', 'ta3lim' ); ?>
+				<?php if ( $catalog ) : ?>
+					<a href="<?php echo esc_url( get_permalink( $catalog ) ); ?>"><?php esc_html_e( 'View the catalog', 'ta3lim' ); ?></a> ·
+				<?php endif; ?>
+				<a href="<?php echo esc_url( ta3lim_dashboard_url() ); ?>"><?php esc_html_e( 'View the learning dashboard', 'ta3lim' ); ?></a>
+			</p>
 		</div>
 		<?php
 	}
 
 	/**
-	 * Table of enrollments.
+	 * A student's name, linked to their record when the user may read it.
 	 *
-	 * @param object[] $rows    Enrollments.
-	 * @param bool     $actions Show the remove button.
+	 * @param \WP_User|false $user  Student.
+	 * @param bool           $email Show the e-mail too.
 	 */
-	private static function enrollment_table( $rows, $actions ) {
+	private static function person( $user, $email = true ) {
+		if ( ! $user ) {
+			echo '—';
+			return;
+		}
+		if ( Students::can_view( get_current_user_id(), $user->ID ) ) {
+			printf( '<a href="%s"><strong>%s</strong></a>', esc_url( Students::url( $user->ID ) ), esc_html( $user->display_name ) );
+		} else {
+			echo '<strong>' . esc_html( $user->display_name ) . '</strong>';
+		}
+		if ( $email ) {
+			echo '<br><span class="description">' . esc_html( $user->user_email ) . '</span>';
+		}
+	}
+
+	/**
+	 * The latest enrollments.
+	 *
+	 * @param object[] $rows Enrollments.
+	 */
+	private static function latest_table( $rows ) {
 		if ( ! $rows ) {
 			echo '<p>' . esc_html__( 'No enrollments yet.', 'ta3lim' ) . '</p>';
 			return;
@@ -122,49 +217,15 @@ class Pages {
 				<tr>
 					<th><?php esc_html_e( 'Student', 'ta3lim' ); ?></th>
 					<th><?php esc_html_e( 'Course', 'ta3lim' ); ?></th>
-					<th><?php esc_html_e( 'Progress', 'ta3lim' ); ?></th>
 					<th><?php esc_html_e( 'Enrolled on', 'ta3lim' ); ?></th>
-					<?php if ( $actions ) : ?>
-						<th></th>
-					<?php endif; ?>
 				</tr>
 			</thead>
 			<tbody>
 				<?php foreach ( $rows as $row ) : ?>
-					<?php $user = get_userdata( $row->user_id ); ?>
 					<tr>
-						<td>
-							<?php if ( $user && \Ta3lim\Students::can_view( get_current_user_id(), $user->ID ) ) : ?>
-								<a href="<?php echo esc_url( \Ta3lim\Students::url( $user->ID ) ); ?>"><strong><?php echo esc_html( $user->display_name ); ?></strong></a>
-								<?php echo esc_html( '(' . $user->user_email . ')' ); ?>
-							<?php else : ?>
-								<?php echo $user ? esc_html( $user->display_name . ' (' . $user->user_email . ')' ) : '—'; ?>
-							<?php endif; ?>
-						</td>
+						<td><?php self::person( get_userdata( $row->user_id ), false ); ?></td>
 						<td><a href="<?php echo esc_url( (string) get_edit_post_link( $row->course_id ) ); ?>"><?php echo esc_html( get_the_title( $row->course_id ) ); ?></a></td>
-						<td>
-							<?php
-							echo 'completed' === $row->status
-								? esc_html__( 'Completed', 'ta3lim' )
-								: esc_html( Progress::percent( (int) $row->user_id, (int) $row->course_id ) . '%' );
-							$cert = 'completed' === $row->status ? \Ta3lim\Certificate::get_for( (int) $row->user_id, (int) $row->course_id ) : null;
-							if ( $cert ) {
-								printf( ' · <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( \Ta3lim\Certificate::url( $cert ) ), esc_html__( 'Certificate', 'ta3lim' ) );
-							}
-							?>
-						</td>
 						<td><?php echo esc_html( ta3lim_date( $row->enrolled_at ) ); ?></td>
-						<?php if ( $actions ) : ?>
-							<td>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Remove this student from the course?', 'ta3lim' ) ) ); ?>);">
-									<?php wp_nonce_field( 'ta3lim_admin_unenroll', '_ta3lim_nonce' ); ?>
-									<input type="hidden" name="action" value="ta3lim_admin_unenroll">
-									<input type="hidden" name="user_id" value="<?php echo (int) $row->user_id; ?>">
-									<input type="hidden" name="course_id" value="<?php echo (int) $row->course_id; ?>">
-									<button class="button-link button-link-delete" type="submit"><?php esc_html_e( 'Remove', 'ta3lim' ); ?></button>
-								</form>
-							</td>
-						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
@@ -173,40 +234,146 @@ class Pages {
 	}
 
 	/**
-	 * Students screen.
+	 * The courses of one student, with their progress and a button to take them out.
+	 *
+	 * @param int      $user_id Student.
+	 * @param object[] $rows    Enrollments.
+	 * @param bool     $open    Unfolded.
+	 */
+	private static function student_courses( $user_id, $rows, $open ) {
+		$done = count( wp_list_filter( $rows, array( 'status' => 'completed' ) ) );
+		$n    = count( $rows );
+		?>
+		<details class="ta3lim-student-courses" <?php echo $open ? 'open' : ''; ?>>
+			<summary>
+				<?php
+				/* translators: %d: number of courses */
+				echo esc_html( sprintf( _n( '%d course', '%d courses', $n, 'ta3lim' ), $n ) );
+				if ( $done ) {
+					/* translators: %d: number of courses */
+					echo ', ' . esc_html( sprintf( _n( '%d completed', '%d completed', $done, 'ta3lim' ), $done ) );
+				}
+				?>
+			</summary>
+			<ul>
+				<?php foreach ( $rows as $row ) : ?>
+					<li>
+						<span>
+							<?php echo esc_html( get_the_title( $row->course_id ) ); ?>:
+							<?php
+							echo 'completed' === $row->status
+								? esc_html__( 'Completed', 'ta3lim' )
+								: esc_html( Progress::percent( $user_id, (int) $row->course_id ) . ' %' );
+							$cert = 'completed' === $row->status ? \Ta3lim\Certificate::get_for( $user_id, (int) $row->course_id ) : null;
+							if ( $cert ) {
+								printf( ' <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( \Ta3lim\Certificate::url( $cert ) ), esc_html__( 'Certificate', 'ta3lim' ) );
+							}
+							?>
+						</span>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Remove this student from the course?', 'ta3lim' ) ) ); ?>);">
+							<?php wp_nonce_field( 'ta3lim_admin_unenroll', '_ta3lim_nonce' ); ?>
+							<input type="hidden" name="action" value="ta3lim_admin_unenroll">
+							<input type="hidden" name="user_id" value="<?php echo (int) $user_id; ?>">
+							<input type="hidden" name="course_id" value="<?php echo (int) $row->course_id; ?>">
+							<button class="button-link button-link-delete" type="submit"><?php esc_html_e( 'Remove from the course', 'ta3lim' ); ?></button>
+						</form>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</details>
+		<?php
+	}
+
+	/**
+	 * Students screen: one line per person.
 	 */
 	public static function students() {
 		$courses = Admin::editable_courses();
-		$mine    = wp_list_pluck( $courses, 'ID' );
-		$filter  = isset( $_GET['course'] ) ? absint( $_GET['course'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( $filter && ! in_array( $filter, array_map( 'intval', $mine ), true ) ) {
-			$filter = 0;
-		}
-		$scope    = $filter ? array( $filter ) : ( current_user_can( 'edit_others_ta3lim_courses' ) ? array() : $mine );
-		$paged    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$mine    = array_map( 'intval', wp_list_pluck( $courses, 'ID' ) );
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
+		$filter = isset( $_GET['course'] ) ? absint( $_GET['course'] ) : 0;
+		$search = isset( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '';
+		$paged  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		// phpcs:enable
+		$all      = current_user_can( 'edit_others_ta3lim_courses' );
+		$filter   = in_array( $filter, $mine, true ) ? $filter : 0;
+		$scope    = $filter ? array( $filter ) : ( $all ? array() : $mine );
 		$per_page = 50;
-		$total    = ( ! $scope && ! current_user_can( 'edit_others_ta3lim_courses' ) ) ? 0 : Enrollment::count( $scope );
-		$rows     = $total ? Enrollment::query( $scope, $per_page, ( $paged - 1 ) * $per_page ) : array();
+		$nobody   = ! $scope && ! $all;
+		$total    = $nobody ? 0 : Enrollment::count_people( $scope, $search );
+		$people   = $total ? Enrollment::people( $scope, $search, $per_page, ( $paged - 1 ) * $per_page ) : array();
+		$groups   = \Ta3lim\Groups::all();
 		?>
 		<div class="wrap ta3lim-admin">
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Students', 'ta3lim' ); ?></h1>
-			<?php if ( \Ta3lim\Students::can_use( get_current_user_id() ) ) : ?>
-				<a class="page-title-action" href="<?php echo esc_url( \Ta3lim\Students::url() ); ?>"><?php esc_html_e( 'Open the student records', 'ta3lim' ); ?></a>
+			<?php if ( $courses ) : ?>
+				<a class="page-title-action" href="#ta3lim-enroll"><?php esc_html_e( 'Enroll students', 'ta3lim' ); ?></a>
 			<?php endif; ?>
 			<hr class="wp-header-end">
 
 			<form method="get" class="ta3lim-admin__filter">
 				<input type="hidden" name="page" value="ta3lim-students">
-				<select name="course">
-					<option value="0"><?php esc_html_e( 'All my courses', 'ta3lim' ); ?></option>
+				<input type="search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Name or e-mail', 'ta3lim' ); ?>" aria-label="<?php esc_attr_e( 'Name or e-mail', 'ta3lim' ); ?>">
+				<select name="course" aria-label="<?php esc_attr_e( 'Course', 'ta3lim' ); ?>">
+					<option value="0"><?php esc_html_e( 'All courses', 'ta3lim' ); ?></option>
 					<?php foreach ( $courses as $course ) : ?>
 						<option value="<?php echo (int) $course->ID; ?>" <?php selected( $filter, (int) $course->ID ); ?>><?php echo esc_html( get_the_title( $course ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<button class="button"><?php esc_html_e( 'Filter', 'ta3lim' ); ?></button>
+				<span class="description">
+					<?php
+					/* translators: %d: number of students */
+					echo esc_html( sprintf( _n( '%d student', '%d students', $total, 'ta3lim' ), $total ) );
+					?>
+				</span>
 			</form>
 
-			<?php self::enrollment_table( $rows, true ); ?>
+			<?php if ( ! $people ) : ?>
+				<p><?php echo $search || $filter ? esc_html__( 'Nobody matches.', 'ta3lim' ) : esc_html__( 'No students yet.', 'ta3lim' ); ?></p>
+			<?php else : ?>
+				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Student', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Courses', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Progress', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Last visit', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Groups', 'ta3lim' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $people as $user_id ) : ?>
+							<?php
+							$rows = Enrollment::user_courses( $user_id );
+							if ( $scope ) {
+								$rows = array_values(
+									array_filter(
+										$rows,
+										static function ( $row ) use ( $scope ) {
+											return in_array( (int) $row->course_id, $scope, true );
+										}
+									)
+								);
+							}
+							$names = array();
+							foreach ( $groups as $group ) {
+								if ( in_array( $user_id, \Ta3lim\Groups::students( $group->ID ), true ) ) {
+									$names[] = get_the_title( $group );
+								}
+							}
+							?>
+							<tr>
+								<td><?php self::person( get_userdata( $user_id ) ); ?></td>
+								<td><?php self::student_courses( $user_id, $rows, (bool) $filter ); ?></td>
+								<td><?php echo (int) Students::progress( $rows, $user_id ); ?> %</td>
+								<td><?php echo esc_html( Students::ago( \Ta3lim\Activity::last_seen( $user_id ) ) ); ?></td>
+								<td><?php echo esc_html( $names ? implode( ', ', $names ) : '—' ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
 
 			<?php
 			if ( $total > $per_page ) {
@@ -226,19 +393,23 @@ class Pages {
 			?>
 
 			<?php if ( $courses ) : ?>
-				<h2><?php esc_html_e( 'Enroll a student', 'ta3lim' ); ?></h2>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ta3lim-admin__filter">
+				<h2 id="ta3lim-enroll"><?php esc_html_e( 'Enroll in a course', 'ta3lim' ); ?></h2>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<?php wp_nonce_field( 'ta3lim_admin_enroll', '_ta3lim_nonce' ); ?>
 					<input type="hidden" name="action" value="ta3lim_admin_enroll">
-					<input type="text" name="user" required placeholder="<?php esc_attr_e( 'Email or username', 'ta3lim' ); ?>" aria-label="<?php esc_attr_e( 'Email or username', 'ta3lim' ); ?>">
-					<select name="course_id" required aria-label="<?php esc_attr_e( 'Course', 'ta3lim' ); ?>">
-						<?php foreach ( $courses as $course ) : ?>
-							<option value="<?php echo (int) $course->ID; ?>" <?php selected( $filter, (int) $course->ID ); ?>><?php echo esc_html( get_the_title( $course ) ); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<button class="button button-primary"><?php esc_html_e( 'Enroll', 'ta3lim' ); ?></button>
+					<p>
+						<label for="ta3lim-enroll-course"><?php esc_html_e( 'Course', 'ta3lim' ); ?></label><br>
+						<select id="ta3lim-enroll-course" name="course_id" required>
+							<?php foreach ( $courses as $course ) : ?>
+								<option value="<?php echo (int) $course->ID; ?>" <?php selected( $filter, (int) $course->ID ); ?>><?php echo esc_html( get_the_title( $course ) ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</p>
+					<p><label for="ta3lim-enroll-users"><?php esc_html_e( 'Students', 'ta3lim' ); ?></label></p>
+					<?php People::field( 'users', 'ta3lim-enroll-users', true ); ?>
+					<p><button class="button button-primary"><?php esc_html_e( 'Enroll in the course', 'ta3lim' ); ?></button></p>
+					<p class="description"><?php esc_html_e( 'Works for closed and full courses too.', 'ta3lim' ); ?></p>
 				</form>
-				<p class="description"><?php esc_html_e( 'Works for closed and full courses too.', 'ta3lim' ); ?></p>
 			<?php endif; ?>
 			<?php
 			/**
@@ -259,13 +430,17 @@ class Pages {
 		if ( 'ta3lim_course' !== get_post_type( $course_id ) || ! current_user_can( 'edit_post', $course_id ) ) {
 			self::back( 'ta3lim-students', 'denied' );
 		}
-		$login = isset( $_POST['user'] ) ? sanitize_text_field( wp_unslash( $_POST['user'] ) ) : '';
-		$user  = is_email( $login ) ? get_user_by( 'email', $login ) : get_user_by( 'login', $login );
-		if ( ! $user ) {
-			self::back( 'ta3lim-students&course=' . $course_id, 'no_user' );
+		// "users" comes from the search by name; "user" was the field before 0.6.
+		$text    = isset( $_POST['users'] ) ? sanitize_textarea_field( wp_unslash( $_POST['users'] ) ) : '';
+		$text   .= isset( $_POST['user'] ) ? "\n" . sanitize_text_field( wp_unslash( $_POST['user'] ) ) : '';
+		$people  = People::read( $text );
+		foreach ( $people['ids'] as $user_id ) {
+			Enrollment::enroll( $user_id, $course_id );
 		}
-		Enrollment::enroll( $user->ID, $course_id );
-		self::back( 'ta3lim-students&course=' . $course_id, 'enrolled' );
+		if ( $people['unknown'] ) {
+			set_transient( 'ta3lim_program_unknown_' . get_current_user_id(), array_slice( $people['unknown'], 0, 50 ), MINUTE_IN_SECONDS );
+		}
+		self::back( 'ta3lim-students&course=' . $course_id, $people['ids'] ? 'enrolled' : 'no_user' );
 	}
 
 	/**
@@ -279,7 +454,10 @@ class Pages {
 			self::back( 'ta3lim-students', 'denied' );
 		}
 		Enrollment::cancel( $user_id, $course_id );
-		self::back( 'ta3lim-students&course=' . $course_id, 'unenrolled' );
+		// Back to the same list, with its filters.
+		$from = wp_get_referer();
+		wp_safe_redirect( add_query_arg( 'ta3lim_done', 'unenrolled', $from ? $from : admin_url( 'admin.php?page=ta3lim-students' ) ) );
+		exit;
 	}
 
 	/**
@@ -309,7 +487,7 @@ class Pages {
 		);
 		?>
 		<div class="wrap ta3lim-admin">
-			<h1><?php esc_html_e( 'Quiz attempts', 'ta3lim' ); ?></h1>
+			<h1><?php esc_html_e( 'Handed-in quizzes', 'ta3lim' ); ?></h1>
 			<ul class="subsubsub">
 				<?php foreach ( $labels as $key => $label ) : ?>
 					<li><a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-attempts' . ( $key ? '&status=' . $key : '' ) ) ); ?>" <?php echo $status === $key ? 'class="current"' : ''; ?>><?php echo esc_html( $label ); ?></a> <?php echo 'failed' === $key ? '' : '|'; ?></li>
@@ -320,6 +498,7 @@ class Pages {
 					<tr>
 						<th><?php esc_html_e( 'Student', 'ta3lim' ); ?></th>
 						<th><?php esc_html_e( 'Quiz', 'ta3lim' ); ?></th>
+						<th><?php esc_html_e( 'Course', 'ta3lim' ); ?></th>
 						<th><?php esc_html_e( 'Date', 'ta3lim' ); ?></th>
 						<th><?php esc_html_e( 'Score', 'ta3lim' ); ?></th>
 						<th><?php esc_html_e( 'Result', 'ta3lim' ); ?></th>
@@ -327,13 +506,15 @@ class Pages {
 				</thead>
 				<tbody>
 					<?php if ( ! $rows ) : ?>
-						<tr><td colspan="5"><?php esc_html_e( 'Nothing here.', 'ta3lim' ); ?></td></tr>
+						<tr><td colspan="6"><?php esc_html_e( 'Nothing here.', 'ta3lim' ); ?></td></tr>
 					<?php endif; ?>
 					<?php foreach ( $rows as $row ) : ?>
 						<?php $user = get_userdata( $row->user_id ); ?>
 						<tr>
 							<td><?php echo $user ? esc_html( $user->display_name ) : '—'; ?></td>
 							<td><a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-attempts&attempt=' . (int) $row->id ) ); ?>"><?php echo esc_html( get_the_title( $row->quiz_id ) ); ?></a></td>
+							<?php $course = ta3lim_item_course( (int) $row->quiz_id ); ?>
+							<td><?php echo $course ? esc_html( get_the_title( $course ) ) : '—'; ?></td>
 							<td><?php echo esc_html( ta3lim_date( $row->finished_at ) ); ?></td>
 							<td><?php echo esc_html( number_format_i18n( $row->score, 1 ) . ' / ' . number_format_i18n( $row->max_score, 1 ) ); ?></td>
 							<td>
@@ -371,7 +552,7 @@ class Pages {
 				echo esc_html( sprintf( __( '%1$s · %2$s', 'ta3lim' ), $user ? $user->display_name : '—', get_the_title( $attempt->quiz_id ) ) );
 				?>
 			</h1>
-			<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-attempts' ) ); ?>">&larr; <?php esc_html_e( 'All attempts', 'ta3lim' ); ?></a></p>
+			<?php Grading::around( admin_url( 'admin.php?page=ta3lim-attempts&attempt=' . (int) $attempt->id ) ); ?>
 			<p>
 				<?php
 				/* translators: 1: score, 2: max score */
@@ -481,7 +662,7 @@ class Pages {
 								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $user->user_email ); ?></td>
 								<td>
 									<?php
-									$n = count_user_posts( $user->ID, 'ta3lim_course' );
+									$n = count( \Ta3lim\Instructors::course_ids( $user->ID ) );
 									/* translators: %d: number of courses */
 									echo esc_html( sprintf( _n( '%d course', '%d courses', $n, 'ta3lim' ), $n ) );
 									?>

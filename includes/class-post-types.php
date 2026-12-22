@@ -157,8 +157,15 @@ class Post_Types {
 			'ta3lim_course',
 			array(
 				'labels'            => array(
-					'name'          => __( 'Course categories', 'ta3lim' ),
-					'singular_name' => __( 'Course category', 'ta3lim' ),
+					'name'          => __( 'Modules', 'ta3lim' ),
+					'singular_name' => __( 'Module', 'ta3lim' ),
+					'add_new_item'  => __( 'Add a module', 'ta3lim' ),
+					'edit_item'     => __( 'Edit the module', 'ta3lim' ),
+					'update_item'   => __( 'Update the module', 'ta3lim' ),
+					'parent_item'   => __( 'Parent module', 'ta3lim' ),
+					'search_items'  => __( 'Search modules', 'ta3lim' ),
+					'not_found'     => __( 'No modules yet.', 'ta3lim' ),
+					'back_to_items' => __( 'Back to the modules', 'ta3lim' ),
 				),
 				'hierarchical'      => true,
 				'show_in_rest'      => true,

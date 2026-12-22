@@ -37,7 +37,6 @@ class Students {
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar' ), 80 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'admin_bar_style' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_bar_style' ) );
-		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ), 21 );
 		add_filter( 'user_row_actions', array( __CLASS__, 'user_row_action' ), 10, 2 );
 	}
 
@@ -70,24 +69,6 @@ class Students {
 			'admin-bar',
 			'@media screen and (max-width:782px){#wpadminbar li#wp-admin-bar-ta3lim-students{display:block}#wpadminbar #wp-admin-bar-ta3lim-students>.ab-item{width:52px;padding:0;text-align:center}#wpadminbar #wp-admin-bar-ta3lim-students .ab-icon{margin:0;padding:0;width:52px;height:46px;font:normal 32px/46px dashicons!important;top:0!important}#wpadminbar #wp-admin-bar-ta3lim-students .ab-label{display:none}}'
 		);
-	}
-
-	/**
-	 * "Student records" in the Ta3lim menu, right after Students. It opens the records on the site.
-	 */
-	public static function admin_menu() {
-		global $submenu;
-		if ( ! self::can_use( get_current_user_id() ) || empty( $submenu['ta3lim'] ) ) {
-			return;
-		}
-		$position = null;
-		foreach ( array_values( $submenu['ta3lim'] ) as $i => $item ) {
-			if ( isset( $item[2] ) && 'ta3lim-students' === $item[2] ) {
-				$position = $i + 1;
-			}
-		}
-		// A full address as the slug, and no callback: WordPress links straight to it.
-		add_submenu_page( 'ta3lim', __( 'Student records', 'ta3lim' ), __( 'Student records', 'ta3lim' ), 'read', self::url(), '', $position );
 	}
 
 	/**

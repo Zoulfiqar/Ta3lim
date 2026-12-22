@@ -89,13 +89,27 @@ class Settings {
 		if ( ! current_user_can( 'manage_ta3lim' ) ) {
 			return;
 		}
+		wp_enqueue_script( 'ta3lim-settings', TA3LIM_URL . 'assets/js/settings.js', array(), TA3LIM_VERSION, true );
+		$sections = array(
+			'general'     => __( 'General', 'ta3lim' ),
+			'courses'     => __( 'Courses', 'ta3lim' ),
+			'quizzes'     => __( 'Quizzes and assignments', 'ta3lim' ),
+			'emails'      => __( 'E-mails', 'ta3lim' ),
+			'instructors' => __( 'Instructors', 'ta3lim' ),
+		);
 		$s = wp_parse_args( get_option( 'ta3lim_settings', array() ), ta3lim_default_settings() );
 		?>
 		<div class="wrap ta3lim-admin">
 			<h1><?php esc_html_e( 'Ta3lim settings', 'ta3lim' ); ?></h1>
 			<?php settings_errors(); ?>
-			<form method="post" action="options.php">
+			<form method="post" action="options.php" class="ta3lim-settings">
 				<?php settings_fields( 'ta3lim' ); ?>
+				<ul class="subsubsub ta3lim-settings__nav">
+					<?php foreach ( $sections as $key => $label ) : ?>
+						<li><a href="#" data-show="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
+				<div data-section="general">
 				<h2><?php esc_html_e( 'Pages', 'ta3lim' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
@@ -137,7 +151,31 @@ class Settings {
 						<td><input type="number" min="1" max="100" class="small-text" id="ta3lim-per-page" name="ta3lim_settings[courses_per_page]" value="<?php echo (int) $s['courses_per_page']; ?>"></td>
 					</tr>
 				</table>
-
+				<h2><?php esc_html_e( 'Look and certificates', 'ta3lim' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="ta3lim-color"><?php esc_html_e( 'Main color', 'ta3lim' ); ?></label></th>
+						<td><input type="color" id="ta3lim-color" name="ta3lim_settings[brand_color]" value="<?php echo esc_attr( $s['brand_color'] ); ?>"></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Certificates', 'ta3lim' ); ?></th>
+						<td>
+							<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-certificate' ) ); ?>"><?php esc_html_e( 'Design the certificate', 'ta3lim' ); ?></a>
+							<?php // Kept from 0.2: the certificate editor reads them until its first save. ?>
+							<input type="hidden" name="ta3lim_settings[certificate_org]" value="<?php echo esc_attr( $s['certificate_org'] ); ?>">
+							<input type="hidden" name="ta3lim_settings[certificate_signer]" value="<?php echo esc_attr( $s['certificate_signer'] ); ?>">
+						</td>
+					</tr>
+				</table>
+				<h2><?php esc_html_e( 'Uninstall', 'ta3lim' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Data', 'ta3lim' ); ?></th>
+						<td><label><input type="checkbox" name="ta3lim_settings[delete_on_uninstall]" value="1" <?php checked( $s['delete_on_uninstall'] ); ?>> <?php esc_html_e( 'Delete all courses, progress and certificates when the plugin is deleted', 'ta3lim' ); ?></label></td>
+					</tr>
+				</table>
+				</div>
+				<div data-section="courses">
 				<h2><?php esc_html_e( 'Courses', 'ta3lim' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
@@ -149,7 +187,7 @@ class Settings {
 						<td>
 							<label><input type="checkbox" name="ta3lim_settings[programs_only]" value="1" <?php checked( $s['programs_only'] ); ?>> <?php esc_html_e( 'Students follow only the programmes you assign them', 'ta3lim' ); ?></label>
 							<p class="description">
-								<?php esc_html_e( 'The “Enroll” button disappears: students are enrolled in the courses of their programmes as these open. Build the programmes in Ta3lim › Programmes.', 'ta3lim' ); ?>
+								<?php esc_html_e( 'The “Enroll” button disappears: students are enrolled in the courses of their programmes as these open. Build the programmes in Ta3lim > Students > Programmes.', 'ta3lim' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -168,7 +206,6 @@ class Settings {
 						</td>
 					</tr>
 				</table>
-
 				<h2><?php esc_html_e( 'Community', 'ta3lim' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
@@ -187,7 +224,8 @@ class Settings {
 						<td><label><input type="checkbox" name="ta3lim_settings[wishlist]" value="1" <?php checked( $s['wishlist'] ); ?>> <?php esc_html_e( 'Students can keep courses for later', 'ta3lim' ); ?></label></td>
 					</tr>
 				</table>
-
+				</div>
+				<div data-section="quizzes">
 				<h2><?php esc_html_e( 'Quizzes and assignments', 'ta3lim' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
@@ -228,7 +266,8 @@ class Settings {
 						</td>
 					</tr>
 				</table>
-
+				</div>
+				<div data-section="emails">
 				<h2><?php esc_html_e( 'E-mails', 'ta3lim' ); ?></h2>
 				<p><?php esc_html_e( 'Notifications always appear in the dashboard. Choose which ones are also sent by e-mail.', 'ta3lim' ); ?></p>
 				<table class="form-table" role="presentation">
@@ -243,7 +282,8 @@ class Settings {
 						</td>
 					</tr>
 				</table>
-
+				</div>
+				<div data-section="instructors">
 				<h2><?php esc_html_e( 'Instructors', 'ta3lim' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
@@ -258,31 +298,7 @@ class Settings {
 						</td>
 					</tr>
 				</table>
-
-				<h2><?php esc_html_e( 'Look and certificates', 'ta3lim' ); ?></h2>
-				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><label for="ta3lim-color"><?php esc_html_e( 'Main color', 'ta3lim' ); ?></label></th>
-						<td><input type="color" id="ta3lim-color" name="ta3lim_settings[brand_color]" value="<?php echo esc_attr( $s['brand_color'] ); ?>"></td>
-					</tr>
-					<tr>
-						<th scope="row"><?php esc_html_e( 'Certificates', 'ta3lim' ); ?></th>
-						<td>
-							<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-certificate' ) ); ?>"><?php esc_html_e( 'Design the certificate', 'ta3lim' ); ?></a>
-							<?php // Kept from 0.2: the certificate editor reads them until its first save. ?>
-							<input type="hidden" name="ta3lim_settings[certificate_org]" value="<?php echo esc_attr( $s['certificate_org'] ); ?>">
-							<input type="hidden" name="ta3lim_settings[certificate_signer]" value="<?php echo esc_attr( $s['certificate_signer'] ); ?>">
-						</td>
-					</tr>
-				</table>
-
-				<h2><?php esc_html_e( 'Uninstall', 'ta3lim' ); ?></h2>
-				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><?php esc_html_e( 'Data', 'ta3lim' ); ?></th>
-						<td><label><input type="checkbox" name="ta3lim_settings[delete_on_uninstall]" value="1" <?php checked( $s['delete_on_uninstall'] ); ?>> <?php esc_html_e( 'Delete all courses, progress and certificates when the plugin is deleted', 'ta3lim' ); ?></label></td>
-					</tr>
-				</table>
+				</div>
 				<?php submit_button(); ?>
 			</form>
 		</div>

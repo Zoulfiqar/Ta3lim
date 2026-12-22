@@ -124,7 +124,7 @@ $ta3lim_f = $args['filters'];
 	</form>
 
 	<?php if ( ! $args['total'] ) : ?>
-		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No students yet. An administrator adds you to a group in Ta3lim > Groups, with its students.', 'ta3lim' ); ?></p>
+		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No students yet. An administrator adds you to a group in Ta3lim > Students > Groups, with its students.', 'ta3lim' ); ?></p>
 	<?php elseif ( ! $args['rows'] ) : ?>
 		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No student matches these filters.', 'ta3lim' ); ?> <a href="<?php echo esc_url( $args['url'] ); ?>"><?php esc_html_e( 'Show all', 'ta3lim' ); ?></a></p>
 	<?php else : ?>

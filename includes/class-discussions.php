@@ -128,10 +128,11 @@ class Discussions {
 	 * @param int  $user_id         Instructor.
 	 * @param bool $unanswered_only Only those no instructor answered yet.
 	 * @param int  $number          How many.
+	 * @param int[]|null $courses   Courses to look at (null: those the instructor teaches).
 	 * @return \WP_Comment[]
 	 */
-	public static function for_instructor( $user_id, $unanswered_only = true, $number = 30 ) {
-		$courses = Instructors::course_ids( $user_id );
+	public static function for_instructor( $user_id, $unanswered_only = true, $number = 30, $courses = null ) {
+		$courses = null === $courses ? Instructors::course_ids( $user_id ) : $courses;
 		if ( ! $courses ) {
 			return array();
 		}

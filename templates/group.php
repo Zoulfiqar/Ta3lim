@@ -48,7 +48,7 @@ $ta3lim_avg = $args['averages'];
 
 	<section class="ta3lim-record__panel">
 		<?php if ( ! $args['count'] ) : ?>
-			<p class="ta3lim-record__none"><?php esc_html_e( 'This group has no students yet. An administrator adds them in Ta3lim > Groups.', 'ta3lim' ); ?></p>
+			<p class="ta3lim-record__none"><?php esc_html_e( 'This group has no students yet. An administrator adds them in Ta3lim > Students > Groups.', 'ta3lim' ); ?></p>
 		<?php else : ?>
 
 			<h2><?php esc_html_e( 'Theme by theme', 'ta3lim' ); ?></h2>
