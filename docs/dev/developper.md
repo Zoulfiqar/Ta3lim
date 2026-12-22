@@ -18,6 +18,8 @@ Copiez un fichier du dossier `templates/` dans `votre-theme/ta3lim/`, puis modif
 
 Le modèle de page plein écran de Ta3lim affiche une page sans l'en-tête ni le pied du thème.
 
+Les couleurs sont des variables CSS, à changer sur `.ta3lim` : `--ta3lim-accent` (boutons), `--ta3lim-accent-text` (textes, traits et barres), `--ta3lim-surface` (cartes), `--ta3lim-line`, `--ta3lim-soft`, `--ta3lim-success`, `--ta3lim-error`, `--ta3lim-error-soft`, `--ta3lim-warn` et `--ta3lim-warn-soft`. Pour une version sombre, donnez-leur d'autres valeurs ; la barre plein écran et le fond de page suivent `--ta3lim-appbar-bg` et `--ta3lim-app-bg`.
+
 ## Options des codes courts
 
 - `[ta3lim_courses]` : `per_page`, `category` (identifiant du module, une catégorie de cours pour WordPress), `orderby` (`date`, `title` ou `menu_order`), `search="no"` pour cacher la recherche.

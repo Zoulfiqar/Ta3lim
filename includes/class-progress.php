@@ -122,6 +122,67 @@ class Progress {
 	}
 
 	/**
+	 * Brings the state of a course back in line with its steps, for everyone who
+	 * had completed it: a step added since opens the course again, a step taken
+	 * away closes it. Work already done, grades and certificates stay.
+	 *
+	 * @param int $course_id Course.
+	 */
+	public static function sync_course( $course_id ) {
+		global $wpdb;
+		$items = ta3lim_course_items( $course_id );
+		if ( ! $items ) {
+			return;
+		}
+		$rows     = Enrollment::table();
+		$progress = self::table();
+		$list     = implode( ',', array_map( 'absint', $items ) );
+		$finished = "SELECT user_id FROM {$progress} WHERE course_id = %d AND item_id IN ({$list}) GROUP BY user_id HAVING COUNT(DISTINCT item_id) = %d";
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders -- own tables and integers only.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$rows} SET status = 'active' WHERE course_id = %d AND status = 'completed' AND user_id NOT IN ({$finished})", $course_id, $course_id, count( $items ) ) );
+		// completed_at stays on a course opened again: it tells who had completed it.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$rows} SET status = 'completed' WHERE course_id = %d AND status = 'active' AND completed_at IS NOT NULL AND user_id IN ({$finished})", $course_id, $course_id, count( $items ) ) );
+		// phpcs:enable
+	}
+
+	/**
+	 * Every course someone has completed (after an update of the plugin).
+	 */
+	public static function sync_all() {
+		global $wpdb;
+		$table = Enrollment::table();
+		foreach ( $wpdb->get_col( "SELECT DISTINCT course_id FROM {$table} WHERE status = 'completed'" ) as $course_id ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			self::sync_course( (int) $course_id );
+		}
+	}
+
+	/**
+	 * The list of steps of a course was saved.
+	 *
+	 * @param int    $meta_id   Row.
+	 * @param int    $course_id Course.
+	 * @param string $key       Meta key.
+	 */
+	public static function curriculum_saved( $meta_id, $course_id, $key ) {
+		if ( '_ta3lim_curriculum' === $key ) {
+			self::sync_course( (int) $course_id );
+		}
+	}
+
+	/**
+	 * A step was published, or taken offline.
+	 *
+	 * @param string   $status New status.
+	 * @param string   $old    Old status.
+	 * @param \WP_Post $post   Post.
+	 */
+	public static function step_published( $status, $old, $post ) {
+		if ( $status !== $old && in_array( 'publish', array( $status, $old ), true ) && in_array( $post->post_type, ta3lim_item_types(), true ) ) {
+			self::sync_course( ta3lim_item_course( $post->ID ) );
+		}
+	}
+
+	/**
 	 * First item not done yet, to continue the course.
 	 *
 	 * @param int $user_id   User.
@@ -144,6 +205,9 @@ class Progress {
 	 */
 	public static function hooks() {
 		add_filter( 'ta3lim_item_locked', array( __CLASS__, 'lock_quiz' ), 10, 3 );
+		add_action( 'added_post_meta', array( __CLASS__, 'curriculum_saved' ), 10, 3 );
+		add_action( 'updated_post_meta', array( __CLASS__, 'curriculum_saved' ), 10, 3 );
+		add_action( 'transition_post_status', array( __CLASS__, 'step_published' ), 10, 3 );
 	}
 
 	/**

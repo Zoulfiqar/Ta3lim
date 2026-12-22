@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '6';
+	const DB_VERSION = '7';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -49,6 +49,8 @@ class Installer {
 		flush_rewrite_rules();
 		// Files handed in before 0.5.3 were in the public media library.
 		Private_Files::protect_old();
+		// Before 0.8.0, a course stayed completed when a step was added to it.
+		Progress::sync_all();
 	}
 
 	/**

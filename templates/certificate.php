@@ -84,7 +84,10 @@ $ta3lim_lines = static function ( $text ) {
 		.is-modern .band { position: absolute; top: 0; bottom: 0; left: 0; width: 18mm; background: var(--accent); }
 		.is-modern .frame { left: 30mm; align-items: flex-start; text-align: left; }
 		.is-modern.has-frame .frame { border-bottom: 3px solid var(--accent); }
-		.is-modern .foot { left: 42mm; right: 22mm; }
+		.is-modern .foot { left: 52mm; right: 34mm; }
+		/* The frame has its line 12mm from the edge: signature and code stay above it. */
+		.has-frame .foot { bottom: 18mm; }
+		.has-frame .frame { padding-bottom: 42mm; }
 		.is-modern h1 { font-size: 50px; font-weight: bold; }
 		/* Simple: no frame, a thin line. */
 		.is-simple .frame { align-items: center; text-align: center; }

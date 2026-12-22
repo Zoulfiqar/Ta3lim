@@ -367,10 +367,46 @@ foreach ( Admin\Menu::lines() as $slug => $line ) {
 	}
 }
 $check( "0\xC2\xA0%" === ta3lim_percent( 0 ) && "67\xC2\xA0%" === ta3lim_percent( 66.7 ), 'a percentage is rounded and written with a space' );
+$sheet = (string) file_get_contents( TA3LIM_DIR . 'templates/certificate.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- a local file.
+$check( preg_match( '/\.frame \{ position: absolute; inset: (\d+)mm/', $sheet, $line ) && preg_match( '/\.has-frame \.foot \{ bottom: (\d+)mm/', $sheet, $foot ) && $foot[1] >= $line[1] + 4, 'the foot of the certificate stays above the line of its frame' );
 $check( 7 === count( Admin\Menu::lines() ), 'the menu has 7 lines' );
 $check( '' === Admin\Menu::line_of( 'edit.php?post_type=page' ), 'the menu leaves the other screens alone' );
 $empty = $make( 'ta3lim_course', 'A course without a quiz', $teacher );
 $check( $course === Admin\Learning::first_graded( array( get_post( $empty ), get_post( $course ) ) ), 'the gradebook opens on a course with grades' );
+
+/* A step added to a completed course. */
+
+$short = $make( 'ta3lim_course', 'A short course', $teacher );
+$steps['alone'] = $make( 'ta3lim_lesson', 'Alone', $teacher );
+$steps['later'] = $make( 'ta3lim_quiz', 'Later', $teacher );
+$list  = static function ( $keys ) use ( $short, $steps ) {
+	$items = array();
+	foreach ( $keys as $key ) {
+		update_post_meta( $steps[ $key ], '_ta3lim_course_id', $short );
+		$items[] = array( 'id' => $steps[ $key ] );
+	}
+	update_post_meta( $short, '_ta3lim_curriculum', wp_json_encode( array( array( 'title' => 'Topic', 'items' => $items ) ) ) );
+};
+$state = static function () use ( $other, $short ) {
+	return Enrollment::get( $other, $short )->status;
+};
+$list( array( 'alone' ) );
+Enrollment::enroll( $other, $short );
+Progress::mark_complete( $other, $steps['alone'] );
+$paper = \Ta3lim\Certificate::get_for( $other, $short );
+$check( 'completed' === $state() && $paper, 'every step done: the course is completed, with its certificate' );
+$list( array( 'alone', 'later' ) );
+$check( 'active' === $state() && 50 === Progress::percent( $other, $short ), 'a quiz added afterwards opens the course again, and the lessons stay done' );
+$check( $paper->code === \Ta3lim\Certificate::get_for( $other, $short )->code, 'the certificate already given stays' );
+wp_update_post( array( 'ID' => $steps['later'], 'post_status' => 'draft' ) );
+$check( 'completed' === $state(), 'the quiz taken offline: the course is completed again' );
+wp_update_post( array( 'ID' => $steps['later'], 'post_status' => 'publish' ) );
+$check( 'active' === $state(), 'and published again: it is to be finished' );
+$wpdb->update( Enrollment::table(), array( 'status' => 'completed' ), array( 'user_id' => $other, 'course_id' => $short ) );
+Progress::sync_all();
+$check( 'active' === $state(), 'the update of the plugin corrects the courses completed too early' );
+Progress::mark_complete( $other, $steps['later'] );
+$check( 'completed' === $state() && $paper->code === \Ta3lim\Certificate::get_for( $other, $short )->code, 'the quiz passed: completed, with the same certificate' );
 
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
