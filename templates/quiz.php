@@ -233,6 +233,8 @@ if ( $args['access'] && ! $args['locked'] ) :
 				++$ta3lim_right_n;
 			}
 		}
+		/* translators: 1: questions right, 2: number of questions */
+		$ta3lim_score  = sprintf( __( '%1$d/%2$d', 'ta3lim' ), $ta3lim_right_n, count( $ta3lim_attempt->questions ) );
 		$ta3lim_titles = array(
 			'passed'  => __( 'Quiz passed', 'ta3lim' ),
 			'failed'  => __( 'Not passed yet', 'ta3lim' ),
@@ -243,7 +245,9 @@ if ( $args['access'] && ! $args['locked'] ) :
 		<div class="ta3lim-result ta3lim-result--<?php echo esc_attr( $ta3lim_attempt->status ); ?>">
 			<p class="ta3lim-result__quiz"><?php echo esc_html( get_the_title( $ta3lim_quiz ) ); ?></p>
 			<div class="ta3lim-result__ring">
-				<svg class="ta3lim-result__arc" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" pathLength="100" style="--p: <?php echo esc_attr( $ta3lim_attempt->questions ? $ta3lim_right_n / count( $ta3lim_attempt->questions ) : 1 ); ?>"/></svg>
+				<?php if ( $ta3lim_right_n || ! $ta3lim_attempt->questions ) : ?>
+					<svg class="ta3lim-result__arc" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" pathLength="100" style="--p: <?php echo esc_attr( $ta3lim_attempt->questions ? $ta3lim_right_n / count( $ta3lim_attempt->questions ) : 1 ); ?>"/></svg>
+				<?php endif; ?>
 				<?php
 				/**
 				 * Inside the ring of the result, above the score (a site's emblem when the quiz is passed, for example).
@@ -253,13 +257,8 @@ if ( $args['access'] && ! $args['locked'] ) :
 				 */
 				do_action( 'ta3lim_quiz_result_ring', $ta3lim_attempt, (int) $ta3lim_quiz->ID );
 				?>
-				<p class="ta3lim-result__score" data-ta3lim-count="<?php echo (int) $ta3lim_right_n; ?>">
-					<?php
-					/* translators: 1: questions right, 2: number of questions */
-					echo esc_html( sprintf( __( '%1$d/%2$d', 'ta3lim' ), $ta3lim_right_n, count( $ta3lim_attempt->questions ) ) );
-					?>
-				</p>
-				<p class="ta3lim-result__percent"><?php echo esc_html( $ta3lim_percent ); ?>%</p>
+				<p class="ta3lim-result__score" data-ta3lim-count="<?php echo (int) $ta3lim_right_n; ?>" style="--chars: <?php echo (int) strlen( $ta3lim_score ); ?>"><?php echo esc_html( $ta3lim_score ); ?></p>
+				<p class="ta3lim-result__percent"><?php echo esc_html( ta3lim_percent( $ta3lim_percent ) ); ?></p>
 			</div>
 			<h2 class="ta3lim-result__title"><?php echo esc_html( isset( $ta3lim_titles[ $ta3lim_attempt->status ] ) ? $ta3lim_titles[ $ta3lim_attempt->status ] : '' ); ?></h2>
 			<?php if ( 'pending' === $ta3lim_attempt->status ) : ?>
@@ -436,7 +435,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 			<form method="post" action="<?php echo esc_url( ta3lim_action_url() ); ?>" data-ta3lim-once>
 				<?php echo ta3lim_form_fields( 'ta3lim_quiz_start' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<input type="hidden" name="quiz_id" value="<?php echo (int) $ta3lim_quiz->ID; ?>">
-				<button type="submit" class="ta3lim-button"><?php echo $args['attempts'] ? esc_html__( 'Try again', 'ta3lim' ) : esc_html__( 'Start the quiz', 'ta3lim' ); ?></button>
+				<button type="submit" class="ta3lim-button ta3lim-button--wide"><?php echo $args['attempts'] ? esc_html__( 'Try again', 'ta3lim' ) : esc_html__( 'Start the quiz', 'ta3lim' ); ?></button>
 			</form>
 		<?php endif; ?>
 
@@ -460,7 +459,7 @@ if ( $args['access'] && ! $args['locked'] ) :
 						<?php $ta3lim_seen = Ta3lim\Quiz::results_visible( $ta3lim_row ); ?>
 						<tr>
 							<td><a href="<?php echo esc_url( add_query_arg( 'attempt', (int) $ta3lim_row->id, get_permalink( $ta3lim_quiz ) ) ); ?>"><?php echo esc_html( ta3lim_date( $ta3lim_row->finished_at ) ); ?></a></td>
-							<td><?php echo esc_html( ! $ta3lim_seen ? '—' : ( $ta3lim_row->max_score > 0 ? round( $ta3lim_row->score * 100 / $ta3lim_row->max_score ) . '%' : '100%' ) ); ?></td>
+							<td><?php echo esc_html( ! $ta3lim_seen ? '—' : ta3lim_percent( $ta3lim_row->max_score > 0 ? $ta3lim_row->score * 100 / $ta3lim_row->max_score : 100 ) ); ?></td>
 							<td><?php echo esc_html( $ta3lim_seen ? $ta3lim_labels[ $ta3lim_row->status ] : __( 'Answers handed in', 'ta3lim' ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>

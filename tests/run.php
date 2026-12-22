@@ -366,6 +366,7 @@ foreach ( Admin\Menu::lines() as $slug => $line ) {
 		$check( $slug === Admin\Menu::line_of( $tab ), 'the tab belongs to one line of the menu: ' . $tab );
 	}
 }
+$check( "0\xC2\xA0%" === ta3lim_percent( 0 ) && "67\xC2\xA0%" === ta3lim_percent( 66.7 ), 'a percentage is rounded and written with a space' );
 $check( 7 === count( Admin\Menu::lines() ), 'the menu has 7 lines' );
 $check( '' === Admin\Menu::line_of( 'edit.php?post_type=page' ), 'the menu leaves the other screens alone' );
 $empty = $make( 'ta3lim_course', 'A course without a quiz', $teacher );

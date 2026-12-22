@@ -293,6 +293,16 @@ function ta3lim_video_html( $url ) {
 }
 
 /**
+ * A percentage, written the same way everywhere ("80 %").
+ *
+ * @param float $value Percentage.
+ * @return string
+ */
+function ta3lim_percent( $value ) {
+	return number_format_i18n( round( $value ) ) . "\xC2\xA0%";
+}
+
+/**
  * Human readable duration from minutes.
  *
  * @param int $minutes Minutes.
@@ -399,7 +409,7 @@ function ta3lim_flash() {
 		'prerequisites' => array( 'error', __( 'Complete the required courses first.', 'ta3lim' ) ),
 		'program'       => array( 'error', __( 'This course is part of a programme. Your teachers enroll you in it.', 'ta3lim' ) ),
 		'no_module'     => array( 'error', __( 'This module is not open to you. Here are your modules.', 'ta3lim' ) ),
-		'quiz_left'     => array( 'error', __( 'You left the quiz: the answers you had given are handed in.', 'ta3lim' ) ),
+		'quiz_left'     => array( 'info', __( 'You left the quiz: the answers you had given are handed in.', 'ta3lim' ) ),
 		'no_attempts'   => array( 'error', __( 'You have no attempts left for this quiz.', 'ta3lim' ) ),
 		'reviewed'      => array( 'success', __( 'Thank you for your review.', 'ta3lim' ) ),
 		'review_held'   => array( 'success', __( 'Thank you. Your review will appear once it is approved.', 'ta3lim' ) ),

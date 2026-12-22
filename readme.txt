@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,12 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.7.1 =
+* Quiz: a long score, such as 30/30, stays inside the ring.
+* Quiz: the timer is centred, and stays visible under the bar when the page scrolls.
+* Buttons keep the same look when the theme writes its own buttons in capitals.
+* Percentages are written the same way everywhere.
 
 = 0.7.0 =
 * Quiz: while a student takes a quiz, the page shows nothing that leads elsewhere, and lessons cannot be opened, even by their address.
