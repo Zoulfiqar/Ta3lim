@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.5.2
+Stable tag: 0.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,15 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.5.3 =
+* Privacy: files handed in by students are no longer in the public media library. They sit in a closed folder, and only the student and the instructors of the course can open them. Files already handed in are moved on the first visit after the update.
+* Privacy: questions and answers no longer show in the comment feeds of WordPress nor in its REST API for people outside the course.
+* Privacy: deleting an account now removes its enrollments, progress, quizzes, assignments and files, certificates and notifications, and takes it out of groups and programmes. The same data is in the export and erasure tools of WordPress.
+* Fix: a locked lesson, quiz or assignment could be read through the REST API by a student of the course.
+* Fix: with "The attempt counts as failed", a student who came back after the time was over could still be graded.
+* Students can edit and delete their questions and answers. Instructors can delete any message in their courses.
+* Automatic tests, run on every change.
 
 = 0.5.2 =
 * Full screen video: a time bar to drag or tap, buttons to go back or forward 10 seconds, the time, and the left and right arrow keys.

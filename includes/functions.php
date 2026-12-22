@@ -257,6 +257,19 @@ function ta3lim_can_access_item( $item_id, $user_id = null ) {
 }
 
 /**
+ * Can this user read a step now? Like its page: open to the user, and not
+ * locked (steps in order, content drip, quizzes after the lessons).
+ *
+ * @param int      $item_id Step.
+ * @param int|null $user_id User, current one by default.
+ * @return bool
+ */
+function ta3lim_can_read_item( $item_id, $user_id = null ) {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	return ta3lim_can_access_item( $item_id, $user_id ) && ! \Ta3lim\Progress::is_locked( $user_id, $item_id );
+}
+
+/**
  * Embed a video from a URL (YouTube, Vimeo... or a direct file).
  *
  * @param string $url Video URL.
@@ -389,6 +402,8 @@ function ta3lim_flash() {
 		'reviewed'      => array( 'success', __( 'Thank you for your review.', 'ta3lim' ) ),
 		'review_held'   => array( 'success', __( 'Thank you. Your review will appear once it is approved.', 'ta3lim' ) ),
 		'posted'        => array( 'success', __( 'Your message is posted.', 'ta3lim' ) ),
+		'post_edited'   => array( 'success', __( 'Your changes are saved.', 'ta3lim' ) ),
+		'post_deleted'  => array( 'success', __( 'The message is deleted.', 'ta3lim' ) ),
 		'wishlisted'    => array( 'success', __( 'Added to your wishlist.', 'ta3lim' ) ),
 		'unwishlisted'  => array( 'success', __( 'Removed from your wishlist.', 'ta3lim' ) ),
 		'reset'         => array( 'success', __( 'Your progress is reset. You can start the course again.', 'ta3lim' ) ),

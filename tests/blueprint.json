@@ -1,0 +1,8 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"steps": [
+		{ "step": "setSiteOptions", "options": { "permalink_structure": "/%postname%/" } },
+		{ "step": "activatePlugin", "pluginPath": "ta3lim/ta3lim.php" },
+		{ "step": "runPHP", "code": "<?php define( 'TA3LIM_TESTS', true ); define( 'WP_DISABLE_FATAL_ERROR_HANDLER', true ); require '/wordpress/wp-load.php'; try { require WP_PLUGIN_DIR . '/ta3lim/tests/run.php'; } catch ( Throwable $e ) { file_put_contents( 'php://stderr', get_class( $e ) . ': ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')' ); exit( 1 ); }" }
+	]
+}

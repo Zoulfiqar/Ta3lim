@@ -489,8 +489,7 @@ class Quiz {
 				continue;
 			}
 			if ( self::is_expired( $attempt ) ) {
-				// Graded with the answers the browser saved along the way.
-				self::submit( $attempt, $attempt->answers );
+				self::submit( $attempt, self::late_answers( $attempt ) );
 				continue;
 			}
 			return $attempt;
@@ -556,6 +555,18 @@ class Quiz {
 	public static function is_expired( $attempt ) {
 		$deadline = self::deadline( $attempt );
 		return $deadline && time() > $deadline + self::GRACE;
+	}
+
+	/**
+	 * Answers that count once the time is over: those the browser saved along
+	 * the way, or none when the site drops late attempts. The same rule whether
+	 * the student hands in late or comes back later.
+	 *
+	 * @param object $attempt Attempt (decoded).
+	 * @return array
+	 */
+	public static function late_answers( $attempt ) {
+		return 'abandon' === ta3lim_option( 'quiz_time_up' ) ? array() : $attempt->answers;
 	}
 
 	/**

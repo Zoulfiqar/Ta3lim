@@ -232,6 +232,10 @@
 .ta3lim-message img { border-radius: 50%; flex: none; }
 .ta3lim-message__head { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .7em; margin: 0 0 .2em; }
 .ta3lim-message__text p { margin: 0 0 .5em; }
+.ta3lim-message > div { flex: 1; min-width: 0; }
+.ta3lim-message__tools { display: flex; flex-wrap: wrap; gap: .2em 1.2em; font-size: .9em; }
+.ta3lim-message__tools summary { cursor: pointer; opacity: .75; padding: .3em 0; }
+.ta3lim-message__tools details[open] { flex: 1 1 100%; }
 .ta3lim-question { margin: 0; }
 .ta3lim-question__answers { margin-left: 2.6em; }
 .ta3lim-question__answers .ta3lim-message { border-top-style: dashed; }

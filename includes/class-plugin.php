@@ -67,6 +67,8 @@ final class Plugin {
 		Activity::hooks();
 		Students::hooks();
 		Coaching::hooks();
+		Private_Files::hooks();
+		Privacy::hooks();
 
 		if ( is_admin() ) {
 			Admin\Admin::hooks();

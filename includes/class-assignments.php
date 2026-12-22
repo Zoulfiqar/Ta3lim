@@ -255,12 +255,16 @@ class Assignments {
 			if ( ! $files ) {
 				$data['files'] = wp_json_encode( $last->files );
 			}
-			$wpdb->update( self::table(), $data, array( 'id' => $last->id ) );
+			$saved = $wpdb->update( self::table(), $data, array( 'id' => $last->id ) );
+			if ( $files && false !== $saved ) {
+				Private_Files::delete( $last->files );
+			}
 			$sub_id = (int) $last->id;
 		} else {
 			$wpdb->insert( self::table(), $data );
 			$sub_id = (int) $wpdb->insert_id;
 		}
+		Private_Files::attach( $files, $sub_id );
 		$user = wp_get_current_user();
 		Notifications::send(
 			ta3lim_course_instructors( ta3lim_item_course( $id ) ),
@@ -274,7 +278,7 @@ class Assignments {
 	}
 
 	/**
-	 * Saves the uploaded files in the media library.
+	 * Saves the uploaded files, out of reach of visitors (see Private_Files).
 	 *
 	 * @param int $max Most files allowed.
 	 * @return int[]|\WP_Error Attachment IDs.
@@ -284,9 +288,6 @@ class Assignments {
 		if ( ! $max || empty( $_FILES['files'] ) || ! is_array( $_FILES['files']['name'] ) ) {
 			return array();
 		}
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
 		$limit = max( 1, absint( ta3lim_option( 'assignment_max_mb' ) ) ) * MB_IN_BYTES;
 		$ids   = array();
 		$raw   = $_FILES['files']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -306,10 +307,12 @@ class Assignments {
 			);
 			$type = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], self::mimes() );
 			if ( UPLOAD_ERR_OK !== $file['error'] || $file['size'] > $limit || empty( $type['ext'] ) ) {
+				Private_Files::delete( $ids );
 				return new \WP_Error( 'ta3lim_file' );
 			}
-			$id = media_handle_sideload( $file, 0, null, array( 'post_author' => get_current_user_id() ) );
+			$id = Private_Files::store( $file, get_current_user_id() );
 			if ( is_wp_error( $id ) ) {
+				Private_Files::delete( $ids );
 				return $id;
 			}
 			$ids[] = (int) $id;
@@ -381,7 +384,7 @@ class Assignments {
 	public static function files_html( $files ) {
 		$items = '';
 		foreach ( $files as $file ) {
-			$url = wp_get_attachment_url( $file );
+			$url = Private_Files::url( $file );
 			if ( $url ) {
 				$items .= '<li><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( basename( (string) get_attached_file( $file ) ) ) . '</a></li>';
 			}

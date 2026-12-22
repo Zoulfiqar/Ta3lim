@@ -37,14 +37,15 @@ class Frontend {
 	}
 
 	/**
-	 * The REST API must not give away lessons to people who are not enrolled.
+	 * The REST API must not give away lessons to people who are not enrolled,
+	 * nor a step that is still locked.
 	 *
 	 * @param \WP_REST_Response $response Response.
 	 * @param \WP_Post          $post     Lesson or quiz.
 	 * @return \WP_REST_Response
 	 */
 	public static function protect_rest( $response, $post ) {
-		if ( ta3lim_can_access_item( $post->ID ) ) {
+		if ( ta3lim_can_read_item( $post->ID ) ) {
 			return $response;
 		}
 		$data = $response->get_data();
@@ -82,7 +83,7 @@ class Frontend {
 	 */
 	public static function protect_excerpt( $excerpt, $post = null ) {
 		$post = get_post( $post );
-		if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+		if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_read_item( $post->ID ) ) {
 			return '';
 		}
 		return $excerpt;
@@ -165,7 +166,7 @@ class Frontend {
 		$main = $post && is_singular() && in_the_loop() && is_main_query() && (int) $post->ID === (int) get_queried_object_id();
 		if ( ! $main ) {
 			// Elsewhere (query loops, widgets...), a lesson's content stays reserved to its students.
-			if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_access_item( $post->ID ) ) {
+			if ( $post && in_array( $post->post_type, ta3lim_item_types(), true ) && ! ta3lim_can_read_item( $post->ID ) ) {
 				return '';
 			}
 			return $content;

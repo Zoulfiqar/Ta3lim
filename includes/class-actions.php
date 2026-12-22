@@ -164,7 +164,7 @@ class Actions {
 			$answers = Quiz::sanitize_answers( $attempt->questions, $raw );
 			// Too late: only what was saved before the end counts, never answers sent afterwards.
 			if ( Quiz::is_expired( $attempt ) ) {
-				$answers = $attempt->answers;
+				$answers = Quiz::late_answers( $attempt );
 			}
 			// "Abandon" mode: answers sent after the time limit do not count.
 			$ta3lim_end = Quiz::deadline( $attempt );

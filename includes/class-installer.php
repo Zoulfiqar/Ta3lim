@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '4';
+	const DB_VERSION = '5';
 
 	/**
 	 * Runs when the plugin is activated.
@@ -47,6 +47,8 @@ class Installer {
 		update_option( 'ta3lim_db_version', self::DB_VERSION );
 		// New content types (assignments, announcements) need their addresses.
 		flush_rewrite_rules();
+		// Files handed in before 0.5.3 were in the public media library.
+		Private_Files::protect_old();
 	}
 
 	/**

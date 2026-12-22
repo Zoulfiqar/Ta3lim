@@ -27,6 +27,20 @@ foreach ( $ta3lim_posts as $ta3lim_id ) {
 	wp_delete_post( $ta3lim_id, true );
 }
 
+// Files handed in by students.
+$ta3lim_files = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'any',
+		'posts_per_page' => -1,
+		'fields'         => 'ids',
+		'meta_key'       => '_ta3lim_submission', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	)
+);
+foreach ( $ta3lim_files as $ta3lim_id ) {
+	wp_delete_attachment( $ta3lim_id, true );
+}
+
 foreach ( array( 'enrollments', 'progress', 'quiz_attempts', 'certificates', 'submissions', 'notifications', 'activity', 'coaching' ) as $ta3lim_table ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}ta3lim_{$ta3lim_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 }
@@ -65,4 +79,6 @@ delete_option( 'ta3lim_settings' );
 delete_option( 'ta3lim_db_version' );
 delete_option( 'ta3lim_students_rules' );
 delete_option( 'ta3lim_certificate' );
-wp_clear_scheduled_hook( 'ta3lim_live_reminder' );
+delete_option( 'ta3lim_files_cursor' );
+wp_unschedule_hook( 'ta3lim_live_reminder' );
+wp_unschedule_hook( 'ta3lim_protect_files' );

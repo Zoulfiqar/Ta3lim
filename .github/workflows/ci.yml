@@ -34,3 +34,16 @@ jobs:
         with:
           name: ta3lim
           path: build/ta3lim.zip
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests in a throwaway WordPress
+        run: npx -y @wp-playground/cli@3.1.68 run-blueprint --php=${{ matrix.php }} --blueprint=tests/blueprint.json --mount-dir . /wordpress/wp-content/plugins/ta3lim
