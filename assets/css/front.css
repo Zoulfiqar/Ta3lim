@@ -27,14 +27,15 @@
 .ta3lim h2 { font-size: 1.3em; margin: 1.6em 0 .6em; }
 .ta3lim-muted { opacity: .7; }
 
-/* Buttons and fields */
+/* Buttons and fields. Hover styles are for a mouse only: a phone keeps them on after a tap. */
+.ta3lim-button, .ta3lim-appbar__quit, .ta3lim-tabs a { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ta3lim-button {
 	display: inline-flex; align-items: center; justify-content: center; gap: .4em;
 	padding: .7em 1.3em; border: 2px solid var(--ta3lim-accent); border-radius: 999px;
 	background: var(--ta3lim-accent); color: #fff !important; font: inherit; font-weight: 600;
 	text-decoration: none !important; cursor: pointer; transition: filter .15s, transform .15s;
 }
-.ta3lim-button:hover { filter: brightness(1.1); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-button:hover { filter: brightness(1.1); } }
 .ta3lim-button:active { transform: translateY(1px); }
 .ta3lim-button:focus-visible, .ta3lim a:focus-visible, .ta3lim-input:focus-visible { outline: 3px solid var(--ta3lim-accent-text); outline-offset: 2px; }
 .ta3lim-button--ghost { background: transparent; border-color: var(--ta3lim-accent-text); color: var(--ta3lim-accent-text) !important; }
@@ -110,7 +111,7 @@
 .ta3lim-items { list-style: none; margin: 0; padding: .3em 0; }
 .ta3lim-item { display: flex; flex-wrap: wrap; align-items: center; gap: .7em; padding: .5em 1em; margin: 0; }
 .ta3lim-item a { color: inherit; text-decoration: none; }
-.ta3lim-item a:hover { color: var(--ta3lim-accent-text); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-item a:hover { color: var(--ta3lim-accent-text); } }
 .ta3lim-item.is-current { background: var(--ta3lim-soft); box-shadow: inset 3px 0 var(--ta3lim-accent-text); font-weight: 600; }
 .ta3lim-item.is-locked { opacity: .55; }
 .ta3lim-item__icon { flex: none; width: 1.2em; height: 1.2em; border-radius: 50%; border: 2px solid var(--ta3lim-line); display: grid; place-items: center; font-size: .75em; line-height: 1; }
@@ -134,10 +135,15 @@
 .ta3lim-learning__course { display: block; font-weight: 600; text-decoration: none; margin-bottom: .5em; }
 .ta3lim-learning__side .ta3lim-item { padding: .45em .8em; font-size: .93em; }
 .ta3lim-gate { text-align: center; padding: 3em 1em; border: 1px dashed var(--ta3lim-line); border-radius: var(--ta3lim-radius); }
+/* A wide table scrolls in its own box, the page stays still. */
+@media (max-width: 600px) {
+	.ta3lim-lesson__content table { display: block; max-width: 100%; overflow-x: auto; }
+}
+.ta3lim-lesson__content .wp-block-table { overflow-x: auto; }
 .ta3lim-lesson__actions { margin: 2em 0; }
 .ta3lim-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin-top: 2.5em; border-top: 1px solid var(--ta3lim-line); padding-top: 1.5em; }
 .ta3lim-pager a { display: flex; flex-direction: column; text-decoration: none; padding: .8em 1em; border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius); color: inherit; }
-.ta3lim-pager a:hover { border-color: var(--ta3lim-accent-text); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-pager a:hover { border-color: var(--ta3lim-accent-text); } }
 .ta3lim-pager small { opacity: .65; }
 .ta3lim-pager__next { grid-column: 2; text-align: right; }
 
@@ -154,7 +160,8 @@
 @media (prefers-reduced-motion: reduce) { .ta3lim-timer.is-urgent { animation: none; } .ta3lim-timer__bar > span { transition: none; } }
 .ta3lim-timer-warning { display: grid; gap: .3em; }
 .ta3lim-timer-warning p { margin: 0; }
-.ta3lim-question { border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius); padding: 1em 1.2em; margin: 0; }
+/* A fieldset is as wide as its content unless told otherwise. */
+.ta3lim-question { min-width: 0; border: 1px solid var(--ta3lim-line); border-radius: var(--ta3lim-radius); padding: 1em 1.2em; margin: 0; }
 .ta3lim-question legend { display: flex; gap: .6em; align-items: center; padding: 0 .4em; }
 .ta3lim-question__number { display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--ta3lim-accent); color: #fff; font-weight: 700; font-size: .9em; }
 .ta3lim-question__points { font-size: .85em; opacity: .7; }
@@ -162,7 +169,7 @@
 .ta3lim-choices { list-style: none; padding: 0; margin: 0; display: grid; gap: .5em; }
 .ta3lim-choices li { margin: 0; }
 .ta3lim-choices label { display: flex; gap: .7em; align-items: center; padding: .6em .9em; border: 1px solid var(--ta3lim-line); border-radius: 8px; cursor: pointer; }
-.ta3lim-choices label:hover { border-color: var(--ta3lim-accent-text); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-choices label:hover { border-color: var(--ta3lim-accent-text); } }
 .ta3lim-choices label:has(input:checked) { border-color: var(--ta3lim-accent-text); background: var(--ta3lim-soft); }
 .ta3lim-result { text-align: center; padding: 2em 1em; border-radius: var(--ta3lim-radius); background: var(--ta3lim-soft); }
 .ta3lim-result__score { font-size: 3em; font-weight: 800; margin: 0; line-height: 1.1; }
@@ -181,7 +188,7 @@
 /* Catalog */
 .ta3lim-grid { display: grid; gap: 1.4em; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .ta3lim-course-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
-.ta3lim-course-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0, 0, 0, .08); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-course-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0, 0, 0, .08); } }
 .ta3lim-course-card__image { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ta3lim-accent); }
 .ta3lim-course-card__image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ta3lim-course-card__placeholder { display: grid; place-items: center; height: 100%; color: #fff; font-size: 3em; font-weight: 800; opacity: .9; }
@@ -197,7 +204,9 @@
 .ta3lim-pagination .current { background: var(--ta3lim-accent); color: #fff; border-color: var(--ta3lim-accent); }
 
 /* Dashboard */
-.ta3lim-dashboard__head { display: flex; align-items: center; gap: 1em; margin-bottom: 1.2em; }
+/* A long name sends "Log out" to the next line instead of off the screen. */
+.ta3lim-dashboard__head { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1em; margin-bottom: 1.2em; }
+.ta3lim-dashboard__head > div { min-width: 0; max-width: calc(100% - 56px - 1em); overflow-wrap: anywhere; }
 .ta3lim-dashboard__head img { border-radius: 50%; }
 .ta3lim-dashboard__head p { margin: 0; }
 .ta3lim-dashboard__logout { margin-left: auto; font-size: .9em; }
@@ -237,7 +246,8 @@
 .ta3lim-rate input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .ta3lim-rate label { cursor: pointer; font-size: 1.8em; line-height: 1; color: var(--ta3lim-line); }
 .ta3lim-rate label::before { content: "\2605"; }
-.ta3lim-rate input:checked ~ label, .ta3lim-rate label:hover, .ta3lim-rate label:hover ~ label { color: #d97706; }
+.ta3lim-rate input:checked ~ label { color: #d97706; }
+@media (hover: hover) and (pointer: fine) { .ta3lim-rate label:hover, .ta3lim-rate label:hover ~ label { color: #d97706; } }
 .ta3lim-rate input:focus-visible + label { outline: 2px solid var(--ta3lim-accent-text); outline-offset: 2px; border-radius: 4px; }
 .ta3lim-message { display: flex; gap: .8em; align-items: flex-start; padding: .9em 0; border-top: 1px solid var(--ta3lim-line); }
 .ta3lim-message img { border-radius: 50%; flex: none; }
@@ -280,10 +290,10 @@
 }
 /* 0.3: images in answers, matching and ordering questions. */
 .ta3lim-choice-image { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; flex: none; }
-.ta3lim-match { list-style: none; padding: 0; margin: 0; display: grid; gap: .5em; }
+.ta3lim-match { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5em; }
 .ta3lim-match li { display: flex; flex-wrap: wrap; gap: .6em 1em; align-items: center; justify-content: space-between; margin: 0; padding: .6em .9em; border: 1px solid var(--ta3lim-line); border-radius: 8px; }
 .ta3lim-match__item { display: flex; gap: .7em; align-items: center; flex: 1 1 12em; }
-.ta3lim-match select { min-width: 10em; max-width: 100%; }
+.ta3lim-match select { min-width: min(10em, 100%); max-width: 100%; text-overflow: ellipsis; }
 .ta3lim-order li { justify-content: flex-start; }
 .ta3lim-order select { min-width: 5em; }.ta3lim-live { border-left: 4px solid var(--ta3lim-accent-text); }
 .ta3lim-live--over { border-left-color: var(--ta3lim-line); }
@@ -345,7 +355,7 @@
 .ta3lim-path__step.is-locked .ta3lim-path__node { border-color: var(--ta3lim-line); color: #8a8a8a; background: var(--ta3lim-soft); }
 .ta3lim-path__body { display: grid; gap: .15em; padding-top: .55em; }
 .ta3lim-path__link { font-weight: 700; text-decoration: none; }
-.ta3lim-path__link:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .ta3lim-path__link:hover { text-decoration: underline; } }
 .ta3lim-path__step.is-locked .ta3lim-path__link { color: inherit; opacity: .7; }
 .ta3lim-path__note { font-size: .88em; opacity: .75; }
 /* Course head: place in the path, one segment per step. */
@@ -760,7 +770,8 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 .ta3lim-coach__kind { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
 .ta3lim-coach__fills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .ta3lim-fill { padding: 6px 12px; border: 1px dashed var(--ta3lim-line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
-.ta3lim-fill:hover, .ta3lim-fill:focus-visible { border-style: solid; border-color: var(--ta3lim-accent-text); }
+.ta3lim-fill:focus-visible { border-style: solid; border-color: var(--ta3lim-accent-text); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-fill:hover { border-style: solid; border-color: var(--ta3lim-accent-text); } }
 .ta3lim-coach__challenge { display: none; gap: 8px; }
 .ta3lim-coach:has(input[name="kind"][value="challenge"]:checked) .ta3lim-coach__challenge { display: grid; }
 .ta3lim-badges { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
@@ -867,12 +878,14 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 .ta3lim-app .ta3lim-duel__people { top: calc(56px + env(safe-area-inset-top, 0px)); }
 .ta3lim-record__panel .ta3lim-duel__marks h2:first-child { margin-top: 22px; }
 
-/* A quiz being taken: the bar and the questions, nothing else of the site. */
+/* A quiz being taken: the bar and the questions, nothing else of the site.
+   Pulling the page down must not reload it: reloading hands the quiz in. */
+html:has(body.ta3lim-in-quiz), body.ta3lim-in-quiz { overscroll-behavior: none; }
 body.ta3lim-in-quiz > *:not(.ta3lim-appbar):not(.ta3lim-app__main) { display: none !important; }
 .ta3lim-in-quiz .ta3lim-app__main { max-width: 640px; }
 .ta3lim-appbar__quit { flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .ta3lim-appbar__quit[hidden] { display: none; }
-.ta3lim-appbar__quit:hover { background: rgba(255, 255, 255, .14); }
+@media (hover: hover) and (pointer: fine) { .ta3lim-appbar__quit:hover { background: rgba(255, 255, 255, .14); } }
 .ta3lim-appbar__quit:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 .ta3lim-quit { box-sizing: border-box; width: min(420px, calc(100vw - 32px)); padding: 24px 20px; border: 0; border-radius: var(--ta3lim-radius, 12px); background: var(--ta3lim-surface, #fff); color: inherit; }
 .ta3lim-quit::backdrop { background: rgba(0, 0, 0, .55); }

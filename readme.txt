@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,13 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.8.1 =
+* Quiz on a phone: pulling the page down no longer reloads it, which handed the quiz in.
+* Quiz: a matching question with long answers stays inside the screen.
+* Lessons: on a phone, a wide table scrolls in its own box instead of moving the whole page.
+* Dashboard: with a long name, "Log out" goes to the next line instead of off the screen.
+* On a touch screen, buttons no longer keep their hover colour after a tap, and a long press no longer selects their text.
 
 = 0.8.0 =
 * A course is completed only while all its steps are done. When a step is added to it, the students who had completed it finish the new step; their work, their grades and their certificate stay. Courses completed too early are corrected by this update.
