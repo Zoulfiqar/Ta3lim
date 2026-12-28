@@ -76,7 +76,7 @@ $ta3lim_lines = static function ( $text ) {
 		.sign { min-width: 60mm; }
 		.sign img { display: block; max-height: 18mm; max-width: 60mm; object-fit: contain; margin-bottom: 1mm; }
 		.sign__line { border-top: 1px solid currentColor; padding-top: 6px; opacity: .85; }
-		.code { font-family: ui-monospace, monospace; font-size: 11px; text-align: right; opacity: .75; word-break: break-all; }
+		.code { font-family: ui-monospace, monospace; font-size: 12px; text-align: right; opacity: .75; word-break: break-all; }
 		/* Classic: double frame, centered. */
 		.is-classic .frame { align-items: center; text-align: center; }
 		.is-classic.has-frame .frame { border: 2px solid var(--accent); outline: 1px solid var(--accent); outline-offset: -8px; }

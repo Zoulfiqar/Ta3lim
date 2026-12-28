@@ -414,6 +414,14 @@ $check( 'active' === $state(), 'the update of the plugin corrects the courses co
 Progress::mark_complete( $other, $steps['later'] );
 $check( 'completed' === $state() && $paper->code === \Ta3lim\Certificate::get_for( $other, $short )->code, 'the quiz passed: completed, with the same certificate' );
 
+/* 0.8.3: small faults found by going through every page. */
+
+$check( 0 === Progress::resume_course( $other, array( 0 ) ), 'an empty course is never proposed to pick up' );
+$check( false === strpos( ta3lim_form_fields( 'ta3lim_test' ), ' id=' ) && false !== strpos( ta3lim_form_fields( 'ta3lim_test' ), wp_create_nonce( 'ta3lim_test' ) ), 'the hidden fields of a form carry no id, so that a page can hold several forms' );
+$check( '<h2 class="a">A</h2><h3>B</h3><hr>' === ta3lim_lower_headings( '<h1 class="a">A</h1><h2>B</h2><hr>' ) && '<h2>B</h2>' === ta3lim_lower_headings( '<h2>B</h2>' ), 'the headings of a lesson leave the first level to its title' );
+$check( '10' === ta3lim_number( 10.0 ) && 1 === preg_match( '/^7[.,]5$/', ta3lim_number( 7.5 ) ), 'points have a decimal only when they need one' );
+$check( get_the_title( $steps['alone'] ) . ' (' . get_the_title( $short ) . ')' === ta3lim_full_title( $steps['alone'] ) && get_the_title( $short ) === ta3lim_full_title( $short ), 'a notice about a question names the course of the lesson' );
+
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
 $path   = get_attached_file( $file );

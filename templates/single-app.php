@@ -40,7 +40,7 @@ defined( 'ABSPATH' ) || exit;
 	while ( have_posts() ) :
 		the_post();
 		?>
-		<?php if ( 'ta3lim_course' !== get_post_type() ) : ?>
+		<?php if ( 'ta3lim_course' !== get_post_type() && ! Ta3lim\Reel::active( get_the_ID() ) ) : // These two carry their own title. ?>
 			<h1 class="ta3lim-app__title"><?php the_title(); ?></h1>
 		<?php endif; ?>
 		<div class="ta3lim-app__content"><?php the_content(); ?></div>

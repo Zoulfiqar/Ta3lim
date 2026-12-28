@@ -33,9 +33,10 @@
 .ta3lim-b-items.is-over { border-color: #2271b1; }
 .ta3lim-b-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 0 0 4px; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; cursor: grab; }
 .ta3lim-b-item.is-dragging { opacity: .4; }
-.ta3lim-b-handle { color: #a7aaad; letter-spacing: -3px; }
+.ta3lim-b-handle { color: #646970; letter-spacing: -3px; }
 .ta3lim-b-title { flex: 1; text-decoration: none; }
-.ta3lim-b-type { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: #e7f0f8; color: #135e96; }
+.ta3lim-program__title { margin: 1.33em 0; font-size: 1em; }
+.ta3lim-b-type { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: #e7f0f8; color: #135e96; }
 .ta3lim-b-type.is-quiz { background: #fcf0e3; color: #8a4b00; }
 .ta3lim-b-status { font-size: 12px; color: #996800; }
 .ta3lim-b-empty { color: #787c82; padding: 8px; font-style: italic; }

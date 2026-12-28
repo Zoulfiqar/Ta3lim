@@ -382,7 +382,13 @@ $ta3lim_course_row = static function ( $row ) {
 			break;
 
 		default:
-			$ta3lim_next = $ta3lim_active ? $ta3lim_active[0] : null;
+			$ta3lim_next = null;
+			$ta3lim_id   = Ta3lim\Progress::resume_course( $ta3lim_user->ID, wp_list_pluck( $ta3lim_active, 'course_id' ) );
+			foreach ( $ta3lim_active as $ta3lim_row ) {
+				if ( (int) $ta3lim_row->course_id === $ta3lim_id ) {
+					$ta3lim_next = $ta3lim_row;
+				}
+			}
 			?>
 			<div class="ta3lim-stats">
 				<div class="ta3lim-stat"><strong><?php echo count( $ta3lim_active ) + count( $ta3lim_completed ); ?></strong><span><?php esc_html_e( 'Enrolled courses', 'ta3lim' ); ?></span></div>

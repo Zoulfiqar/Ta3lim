@@ -350,7 +350,7 @@ class Group_Board {
 			return __( 'No student in this group yet.', 'ta3lim' );
 		}
 		/* translators: 1: active students, 2: all students, 3: number of days */
-		$parts = array( sprintf( _n( '%1$d of %2$d student active in the last %3$d days', '%1$d of %2$d students active in the last %3$d days', $count, 'ta3lim' ), $active, $count, Students::INACTIVE ) );
+		$parts = array( sprintf( _n( '%1$d student active out of %2$d in the last %3$d days', '%1$d students active out of %2$d in the last %3$d days', $active, 'ta3lim' ), $active, $count, Students::INACTIVE ) );
 		if ( null !== $average ) {
 			/* translators: %s: average in percent */
 			$parts[] = sprintf( __( 'quiz average %s', 'ta3lim' ), Gradebook::format( $average ) );

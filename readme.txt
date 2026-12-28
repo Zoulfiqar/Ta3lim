@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.8.2
+Stable tag: 0.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,16 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.8.3 =
+* Dashboard: "Pick up where you left off" proposes the last course worked in, never an empty course.
+* Curriculum: a long title stays beside its circle on a phone.
+* Dashboard on a phone: the tabs are on one line that scrolls. Links and buttons are easier to press.
+* The log in button of the learning space has the style of the other buttons.
+* A question or an answer in the notifications names the course of the lesson.
+* Points are written without a useless decimal: "5 / 10".
+* Video lessons: only the information of the video loads before it plays, and the image of the lesson shows meanwhile.
+* Screen readers: one main title per page, no jump between the levels of the titles, no id used twice.
 
 = 0.8.2 =
 * A lesson or a quiz in the trash no longer appears in the list of the course for the instructors. Students never saw it.

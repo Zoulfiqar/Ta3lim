@@ -32,7 +32,7 @@ $ta3lim_text   = has_excerpt( $ta3lim_lesson ) ? get_the_excerpt( $ta3lim_lesson
 		<div class="ta3lim-reel__backdrop" aria-hidden="true"></div>
 		<div class="ta3lim-reel__player">
 			<?php if ( 'file' === $ta3lim_source['kind'] ) : ?>
-				<video class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>" playsinline preload="auto"></video>
+				<video class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>"<?php echo has_post_thumbnail( $ta3lim_lesson ) ? ' poster="' . esc_url( get_the_post_thumbnail_url( $ta3lim_lesson, 'large' ) ) . '"' : ''; ?> playsinline preload="metadata"></video>
 			<?php else : ?>
 				<iframe class="ta3lim-reel__media" data-ta3lim-media src="<?php echo esc_url( $ta3lim_source['src'] ); ?>" title="<?php echo esc_attr( get_the_title( $ta3lim_lesson ) ); ?>" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 			<?php endif; ?>

@@ -32,7 +32,7 @@ $ta3lim_sub = $args['submission'];
 	<li>
 		<?php
 		/* translators: 1: points to pass, 2: total points */
-		echo esc_html( sprintf( __( 'Pass with %1$s out of %2$s points', 'ta3lim' ), number_format_i18n( $ta3lim_s['pass'], 1 ), number_format_i18n( $ta3lim_s['points'], 1 ) ) );
+		echo esc_html( sprintf( __( 'Pass with %1$s out of %2$s points', 'ta3lim' ), ta3lim_number( $ta3lim_s['pass'] ), ta3lim_number( $ta3lim_s['points'] ) ) );
 		?>
 	</li>
 	<?php if ( $args['deadline'] ) : ?>
@@ -64,7 +64,7 @@ $ta3lim_sub = $args['submission'];
 			<p class="ta3lim-badge <?php echo Ta3lim\Assignments::passed( $ta3lim_sub ) ? 'ta3lim-badge--success' : 'ta3lim-badge--error'; ?>">
 				<?php
 				/* translators: 1: grade, 2: total points */
-				echo esc_html( sprintf( __( 'Grade: %1$s / %2$s', 'ta3lim' ), number_format_i18n( (float) $ta3lim_sub->grade, 1 ), number_format_i18n( $ta3lim_s['points'], 1 ) ) );
+				echo esc_html( sprintf( __( 'Grade: %1$s / %2$s', 'ta3lim' ), ta3lim_number( (float) $ta3lim_sub->grade ), ta3lim_number( $ta3lim_s['points'] ) ) );
 				?>
 			</p>
 			<?php if ( $ta3lim_sub->feedback ) : ?>

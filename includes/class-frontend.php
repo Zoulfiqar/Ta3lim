@@ -246,7 +246,9 @@ class Frontend {
 					'finishFirst' => __( 'Finish this lesson first', 'ta3lim' ),
 				)
 			);
-			return ta3lim_template( 'reel', Reel::data( $post, $content ) );
+			$data            = Reel::data( $post, $content );
+			$data['content'] = ta3lim_lower_headings( $data['content'] );
+			return ta3lim_template( 'reel', $data );
 		}
 		$user_id   = get_current_user_id();
 		$course_id = ta3lim_item_course( $post->ID );
@@ -254,7 +256,7 @@ class Frontend {
 			'lesson',
 			array(
 				'lesson'    => $post,
-				'content'   => $content,
+				'content'   => ta3lim_lower_headings( $content ),
 				'course_id' => $course_id,
 				'user_id'   => $user_id,
 				'access'    => ta3lim_can_access_item( $post->ID ),
@@ -281,7 +283,7 @@ class Frontend {
 			'assignment',
 			array(
 				'assignment' => $post,
-				'content'    => $content,
+				'content'    => ta3lim_lower_headings( $content ),
 				'course_id'  => $course_id,
 				'user_id'    => $user_id,
 				'access'     => ta3lim_can_access_item( $post->ID ),

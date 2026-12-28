@@ -354,7 +354,7 @@ $ta3lim_kinds  = array(
 									<small class="ta3lim-record__feedback"><?php echo esc_html( $ta3lim_task['feedback'] ); ?></small>
 								<?php endif; ?>
 							</span>
-							<strong><?php echo esc_html( null === $ta3lim_task['grade'] ? __( 'to grade', 'ta3lim' ) : number_format_i18n( $ta3lim_task['grade'], 1 ) . ' / ' . $ta3lim_task['points'] ); ?></strong>
+							<strong><?php echo esc_html( null === $ta3lim_task['grade'] ? __( 'to grade', 'ta3lim' ) : ta3lim_number( $ta3lim_task['grade'] ) . ' / ' . ta3lim_number( $ta3lim_task['points'] ) ); ?></strong>
 						</li>
 					<?php endforeach; ?>
 				</ul>

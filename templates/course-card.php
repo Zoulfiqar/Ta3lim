@@ -31,7 +31,7 @@ $ta3lim_percent = $ta3lim_joined ? Ta3lim\Progress::percent( $ta3lim_user, $ta3l
 		<?php if ( $ta3lim_level && isset( $ta3lim_levels[ $ta3lim_level ] ) ) : ?>
 			<span class="ta3lim-tag"><?php echo esc_html( $ta3lim_levels[ $ta3lim_level ] ); ?></span>
 		<?php endif; ?>
-		<h3 class="ta3lim-course-card__title"><a href="<?php echo esc_url( get_permalink( $ta3lim_id ) ); ?>"><?php echo esc_html( get_the_title( $ta3lim_id ) ); ?></a></h3>
+		<h2 class="ta3lim-course-card__title"><a href="<?php echo esc_url( get_permalink( $ta3lim_id ) ); ?>"><?php echo esc_html( get_the_title( $ta3lim_id ) ); ?></a></h2>
 		<?php if ( ta3lim_show( 'author' ) ) : ?>
 			<p class="ta3lim-muted"><?php echo esc_html( get_the_author_meta( 'display_name', $ta3lim_course->post_author ) ); ?></p>
 		<?php endif; ?>

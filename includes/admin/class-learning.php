@@ -95,15 +95,15 @@ class Learning {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="ta3lim_assignment_grade">
 					<input type="hidden" name="submission_id" value="<?php echo (int) $sub->id; ?>">
-					<?php wp_nonce_field( 'ta3lim_assignment_grade_' . $sub->id, '_ta3lim_nonce' ); ?>
+					<?php echo ta3lim_nonce_field( 'ta3lim_assignment_grade_' . $sub->id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<p>
 						<label for="ta3lim-grade"><strong><?php esc_html_e( 'Grade', 'ta3lim' ); ?></strong></label><br>
 						<input type="number" id="ta3lim-grade" name="grade" min="0" max="<?php echo esc_attr( $s['points'] ); ?>" step="0.5" class="small-text" value="<?php echo esc_attr( null === $sub->grade ? '' : (float) $sub->grade ); ?>" required>
-						/ <?php echo esc_html( number_format_i18n( $s['points'], 1 ) ); ?>
+						/ <?php echo esc_html( ta3lim_number( $s['points'] ) ); ?>
 						<span class="description">
 							<?php
 							/* translators: %s: points */
-							echo esc_html( sprintf( __( 'Passes with %s', 'ta3lim' ), number_format_i18n( $s['pass'], 1 ) ) );
+							echo esc_html( sprintf( __( 'Passes with %s', 'ta3lim' ), ta3lim_number( $s['pass'] ) ) );
 							?>
 						</span>
 					</p>
@@ -162,7 +162,7 @@ class Learning {
 					<td>
 						<?php
 						if ( 'graded' === $row->status ) {
-							echo esc_html( number_format_i18n( (float) $row->grade, 1 ) . ' / ' . number_format_i18n( Assignments::settings( (int) $row->assignment_id )['points'], 1 ) );
+							echo esc_html( ta3lim_number( (float) $row->grade ) . ' / ' . ta3lim_number( Assignments::settings( (int) $row->assignment_id )['points'] ) );
 						} else {
 							echo '<a class="button button-small" href="' . esc_url( admin_url( 'admin.php?page=ta3lim-assignments&submission=' . (int) $row->id ) ) . '">' . esc_html__( 'Grade', 'ta3lim' ) . '</a>';
 						}
@@ -198,7 +198,7 @@ class Learning {
 				<h2><?php esc_html_e( 'New announcement', 'ta3lim' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="ta3lim_announce">
-					<?php wp_nonce_field( 'ta3lim_announce', '_ta3lim_nonce' ); ?>
+					<?php echo ta3lim_nonce_field( 'ta3lim_announce' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<p>
 						<label for="course_id"><strong><?php esc_html_e( 'Course', 'ta3lim' ); ?></strong></label><br>
 						<?php self::course_filter( 'course_id', 0, false ); ?>

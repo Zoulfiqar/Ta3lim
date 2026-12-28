@@ -479,3 +479,11 @@
 		}
 	}
 }() );
+
+// On a phone the tabs are one line that scrolls: show the open one.
+( function () {
+	var tab = document.querySelector( '.ta3lim-tabs a[aria-current]' );
+	if ( tab && tab.parentNode.scrollWidth > tab.parentNode.clientWidth ) {
+		tab.parentNode.scrollLeft = tab.offsetLeft - tab.parentNode.offsetLeft - ( tab.parentNode.clientWidth - tab.offsetWidth ) / 2;
+	}
+}() );

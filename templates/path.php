@@ -23,11 +23,13 @@ $ta3lim_state_labels = array(
 	'open'    => __( 'Open', 'ta3lim' ),
 	'locked'  => __( 'Locked', 'ta3lim' ),
 );
+// Full screen, the page has no other title.
+$ta3lim_tag = Ta3lim\App_Page::is_app() ? 'h1' : 'h2';
 ?>
 <section class="ta3lim ta3lim-path" aria-labelledby="ta3lim-path-<?php echo (int) $ta3lim_term->term_id; ?>">
 	<header class="ta3lim-path__head" style="view-transition-name: ta3lim-module-<?php echo (int) $ta3lim_term->term_id; ?>">
 		<p class="ta3lim-path__kicker"><?php esc_html_e( 'Learning path', 'ta3lim' ); ?></p>
-		<h2 class="ta3lim-path__title" id="ta3lim-path-<?php echo (int) $ta3lim_term->term_id; ?>"><?php echo esc_html( $ta3lim_term->name ); ?></h2>
+		<<?php echo esc_attr( $ta3lim_tag ); ?> class="ta3lim-path__title" id="ta3lim-path-<?php echo (int) $ta3lim_term->term_id; ?>"><?php echo esc_html( $ta3lim_term->name ); ?></<?php echo esc_attr( $ta3lim_tag ); ?>>
 		<?php if ( $ta3lim_term->description ) : ?>
 			<p class="ta3lim-path__intro"><?php echo esc_html( $ta3lim_term->description ); ?></p>
 		<?php endif; ?>

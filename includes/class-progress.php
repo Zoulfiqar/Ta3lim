@@ -306,6 +306,31 @@ class Progress {
 	}
 
 	/**
+	 * The course to pick up again: the last one the student worked in, among
+	 * those that still have a step to do. An empty course is never proposed.
+	 *
+	 * @param int   $user_id    User.
+	 * @param int[] $course_ids Courses in progress, the default order.
+	 * @return int Course, or 0.
+	 */
+	public static function resume_course( $user_id, $course_ids ) {
+		global $wpdb;
+		$open = array();
+		foreach ( array_map( 'intval', $course_ids ) as $course_id ) {
+			if ( self::next_item( $user_id, $course_id ) ) {
+				$open[] = $course_id;
+			}
+		}
+		if ( ! $open ) {
+			return 0;
+		}
+		$table = self::table();
+		$last  = $wpdb->get_col( $wpdb->prepare( "SELECT course_id FROM {$table} WHERE user_id = %d GROUP BY course_id ORDER BY MAX(completed_at) DESC, MAX(id) DESC", $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$seen  = array_values( array_intersect( array_map( 'intval', $last ), $open ) );
+		return $seen ? $seen[0] : $open[0];
+	}
+
+	/**
 	 * Previous and next items around one item.
 	 *
 	 * @param int $item_id Item.

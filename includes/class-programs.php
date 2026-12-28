@@ -490,7 +490,7 @@ class Programs {
 		);
 		?>
 		<p><?php esc_html_e( 'Its students are enrolled in these courses as they open: all at once in a module, one after the other in a module set to “Open the courses one after the other”.', 'ta3lim' ); ?></p>
-		<h4><?php esc_html_e( 'Whole modules', 'ta3lim' ); ?></h4>
+		<h3 class="ta3lim-program__title"><?php esc_html_e( 'Whole modules', 'ta3lim' ); ?></h3>
 		<?php if ( ! $terms || is_wp_error( $terms ) ) : ?>
 			<p class="description"><?php esc_html_e( 'No modules yet. Create them in Ta3lim > Courses > Modules.', 'ta3lim' ); ?></p>
 		<?php else : ?>
@@ -510,7 +510,7 @@ class Programs {
 				<?php endforeach; ?>
 			</fieldset>
 		<?php endif; ?>
-		<h4><?php esc_html_e( 'Single courses', 'ta3lim' ); ?></h4>
+		<h3 class="ta3lim-program__title"><?php esc_html_e( 'Single courses', 'ta3lim' ); ?></h3>
 		<?php if ( ! $courses ) : ?>
 			<p class="description"><?php esc_html_e( 'No published courses yet.', 'ta3lim' ); ?></p>
 		<?php else : ?>
@@ -694,7 +694,7 @@ class Programs {
 		<h2 id="ta3lim-module-students"><?php esc_html_e( 'Enroll in a module', 'ta3lim' ); ?></h2>
 		<p><?php esc_html_e( 'The students are enrolled in all the courses of the module as these open. For a whole group with several modules, a programme is easier.', 'ta3lim' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-			<?php wp_nonce_field( 'ta3lim_module_students', '_ta3lim_nonce' ); ?>
+			<?php echo ta3lim_nonce_field( 'ta3lim_module_students' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<input type="hidden" name="action" value="ta3lim_module_students">
 			<p>
 				<label for="ta3lim-module-pick"><?php esc_html_e( 'Module', 'ta3lim' ); ?></label><br>

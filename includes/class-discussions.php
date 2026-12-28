@@ -211,7 +211,7 @@ class Discussions {
 				array_diff( ta3lim_course_instructors( $course ), array( $user_id ) ),
 				'question',
 				/* translators: 1: student name, 2: lesson or course title */
-				sprintf( __( '%1$s asked a question on “%2$s”.', 'ta3lim' ), $user->display_name, get_the_title( $post_id ) ),
+				sprintf( __( '%1$s asked a question on “%2$s”.', 'ta3lim' ), $user->display_name, ta3lim_full_title( $post_id ) ),
 				$link,
 				$text
 			);
@@ -224,7 +224,7 @@ class Discussions {
 					(int) $question->user_id,
 					'answer',
 					/* translators: 1: name, 2: lesson or course title */
-					sprintf( __( '%1$s answered your question on “%2$s”.', 'ta3lim' ), $user->display_name, get_the_title( $post_id ) ),
+					sprintf( __( '%1$s answered your question on “%2$s”.', 'ta3lim' ), $user->display_name, ta3lim_full_title( $post_id ) ),
 					$link,
 					$text
 				);

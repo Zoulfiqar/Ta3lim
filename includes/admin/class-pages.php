@@ -272,7 +272,7 @@ class Pages {
 							?>
 						</span>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm(<?php echo esc_attr( wp_json_encode( __( 'Remove this student from the course?', 'ta3lim' ) ) ); ?>);">
-							<?php wp_nonce_field( 'ta3lim_admin_unenroll', '_ta3lim_nonce' ); ?>
+							<?php echo ta3lim_nonce_field( 'ta3lim_admin_unenroll' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<input type="hidden" name="action" value="ta3lim_admin_unenroll">
 							<input type="hidden" name="user_id" value="<?php echo (int) $user_id; ?>">
 							<input type="hidden" name="course_id" value="<?php echo (int) $row->course_id; ?>">
@@ -396,7 +396,7 @@ class Pages {
 			<?php if ( $courses ) : ?>
 				<h2 id="ta3lim-enroll"><?php esc_html_e( 'Enroll in a course', 'ta3lim' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<?php wp_nonce_field( 'ta3lim_admin_enroll', '_ta3lim_nonce' ); ?>
+					<?php echo ta3lim_nonce_field( 'ta3lim_admin_enroll' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<input type="hidden" name="action" value="ta3lim_admin_enroll">
 					<p>
 						<label for="ta3lim-enroll-course"><?php esc_html_e( 'Course', 'ta3lim' ); ?></label><br>
@@ -517,7 +517,7 @@ class Pages {
 							<?php $course = ta3lim_item_course( (int) $row->quiz_id ); ?>
 							<td><?php echo $course ? esc_html( get_the_title( $course ) ) : '—'; ?></td>
 							<td><?php echo esc_html( ta3lim_date( $row->finished_at ) ); ?></td>
-							<td><?php echo esc_html( number_format_i18n( $row->score, 1 ) . ' / ' . number_format_i18n( $row->max_score, 1 ) ); ?></td>
+							<td><?php echo esc_html( ta3lim_number( $row->score ) . ' / ' . ta3lim_number( $row->max_score ) ); ?></td>
 							<td>
 								<?php if ( 'pending' === $row->status ) : ?>
 									<a class="button button-small button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=ta3lim-attempts&attempt=' . (int) $row->id ) ); ?>"><?php esc_html_e( 'Grade', 'ta3lim' ); ?></a>
@@ -561,7 +561,7 @@ class Pages {
 			<p>
 				<?php
 				/* translators: 1: score, 2: max score */
-				echo esc_html( sprintf( __( 'Current score: %1$s / %2$s', 'ta3lim' ), number_format_i18n( $attempt->score, 1 ), number_format_i18n( $attempt->max_score, 1 ) ) );
+				echo esc_html( sprintf( __( 'Current score: %1$s / %2$s', 'ta3lim' ), ta3lim_number( $attempt->score ), ta3lim_number( $attempt->max_score ) ) );
 				?>
 			</p>
 			<?php if ( 'left' === $attempt->end_reason ) : ?>
@@ -569,7 +569,7 @@ class Pages {
 			<?php endif; ?>
 			<p><a class="button" href="<?php echo esc_url( Quiz_Copy::url( $attempt->id ) ); ?>" target="_blank"><?php esc_html_e( 'See the copy (PDF)', 'ta3lim' ); ?></a></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<?php wp_nonce_field( 'ta3lim_review', '_ta3lim_nonce' ); ?>
+				<?php echo ta3lim_nonce_field( 'ta3lim_review' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<input type="hidden" name="action" value="ta3lim_review">
 				<input type="hidden" name="attempt_id" value="<?php echo (int) $attempt->id; ?>">
 				<ol class="ta3lim-admin__answers">
@@ -627,7 +627,7 @@ class Pages {
 		$button      = static function ( $user_id, $decision, $label, $class ) {
 			?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
-				<?php wp_nonce_field( 'ta3lim_instructor', '_ta3lim_nonce' ); ?>
+				<?php echo ta3lim_nonce_field( 'ta3lim_instructor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<input type="hidden" name="action" value="ta3lim_instructor">
 				<input type="hidden" name="user_id" value="<?php echo (int) $user_id; ?>">
 				<input type="hidden" name="decision" value="<?php echo esc_attr( $decision ); ?>">

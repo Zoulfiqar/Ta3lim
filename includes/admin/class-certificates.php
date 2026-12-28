@@ -100,7 +100,7 @@ class Certificates {
 			<div class="ta3lim-cert-editor">
 				<form id="ta3lim-cert-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="ta3lim_certificate_save">
-					<?php wp_nonce_field( 'ta3lim_certificate_save', '_ta3lim_nonce' ); ?>
+					<?php echo ta3lim_nonce_field( 'ta3lim_certificate_save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<input type="hidden" id="ta3lim-cert-preview-nonce" value="<?php echo esc_attr( wp_create_nonce( 'ta3lim_certificate_preview' ) ); ?>">
 
 					<fieldset>

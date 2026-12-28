@@ -354,12 +354,66 @@ function ta3lim_dashboard_url( $tab = '' ) {
 }
 
 /**
+ * Points without a useless decimal: "5", "7,5".
+ *
+ * @param float $value Points.
+ * @return string
+ */
+function ta3lim_number( $value ) {
+	$value = round( (float) $value, 1 );
+	return number_format_i18n( $value, floor( $value ) === $value ? 0 : 1 );
+}
+
+/**
+ * The title of the page is its only first-level title: the headings of a text
+ * that uses that level go down one step.
+ *
+ * @param string $html Content of a lesson or an assignment.
+ * @return string
+ */
+function ta3lim_lower_headings( $html ) {
+	if ( ! preg_match( '/<h1[\s>]/i', $html ) ) {
+		return $html;
+	}
+	return preg_replace_callback(
+		'#<(/?)h([1-5])(?=[\s>])#i',
+		static function ( $m ) {
+			return '<' . $m[1] . 'h' . ( (int) $m[2] + 1 );
+		},
+		$html
+	);
+}
+
+/**
+ * A step with its course, for a message read away from the page: "Lesson (Course)".
+ *
+ * @param int $post_id Step or course.
+ * @return string
+ */
+function ta3lim_full_title( $post_id ) {
+	$title  = get_the_title( $post_id );
+	$course = 'ta3lim_course' === get_post_type( $post_id ) ? 0 : ta3lim_item_course( $post_id );
+	return $course ? $title . ' (' . get_the_title( $course ) . ')' : $title;
+}
+
+/**
  * URL of a form handler (admin-post.php) action.
  *
  * @return string
  */
 function ta3lim_action_url() {
 	return admin_url( 'admin-post.php' );
+}
+
+/**
+ * The nonce of a form. wp_nonce_field() gives its field an id, and a page can
+ * hold several forms: this one has none.
+ *
+ * @param string $action Action name.
+ * @return string HTML.
+ */
+function ta3lim_nonce_field( $action ) {
+	return '<input type="hidden" name="_ta3lim_nonce" value="' . esc_attr( wp_create_nonce( $action ) ) . '">' . wp_referer_field( false );
 }
 
 /**
@@ -370,7 +424,7 @@ function ta3lim_action_url() {
  */
 function ta3lim_form_fields( $action ) {
 	return '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">'
-		. wp_nonce_field( $action, '_ta3lim_nonce', true, false );
+		. ta3lim_nonce_field( $action );
 }
 
 /**

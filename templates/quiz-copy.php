@@ -17,15 +17,6 @@ $ta3lim_states = array(
 	'pending' => __( 'To grade', 'ta3lim' ),
 );
 
-/**
- * Points without useless decimals.
- *
- * @param float $n Number.
- * @return string
- */
-$ta3lim_number = static function ( $n ) {
-	return number_format_i18n( $n, floor( $n ) == $n ? 0 : 1 ); // phpcs:ignore Universal.Operators.StrictComparisons
-};
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -93,7 +84,7 @@ $ta3lim_number = static function ( $n ) {
 			<dl class="facts">
 				<div><dt><?php esc_html_e( 'Handed in on', 'ta3lim' ); ?></dt><dd><?php echo esc_html( $args['date'] ); ?></dd></div>
 				<div><dt><?php esc_html_e( 'Time spent', 'ta3lim' ); ?></dt><dd><?php echo esc_html( Ta3lim\Activity::words( $args['seconds'] ) ); ?></dd></div>
-				<div><dt><?php esc_html_e( 'Score', 'ta3lim' ); ?></dt><dd><?php echo esc_html( $ta3lim_number( $args['score'] ) . ' / ' . $ta3lim_number( $args['max'] ) . ' (' . $args['percent'] . ' %)' ); ?></dd></div>
+				<div><dt><?php esc_html_e( 'Score', 'ta3lim' ); ?></dt><dd><?php echo esc_html( ta3lim_number( $args['score'] ) . ' / ' . ta3lim_number( $args['max'] ) . ' (' . $args['percent'] . ' %)' ); ?></dd></div>
 				<div><dt><?php esc_html_e( 'Result', 'ta3lim' ); ?></dt><dd><?php echo esc_html( isset( $ta3lim_states[ $args['status'] ] ) ? $ta3lim_states[ $args['status'] ] : '' ); ?></dd></div>
 			</dl>
 			<?php if ( $args['left'] ) : ?>
@@ -108,7 +99,7 @@ $ta3lim_number = static function ( $n ) {
 					<div class="top">
 						<div dir="auto"><?php echo wp_kses_post( wpautop( $ta3lim_q['text'] ) ); ?></div>
 						<span class="points">
-							<?php echo esc_html( $ta3lim_number( $ta3lim_q['points'] ) . ' / ' . $ta3lim_number( $ta3lim_q['max'] ) ); ?>
+							<?php echo esc_html( ta3lim_number( $ta3lim_q['points'] ) . ' / ' . ta3lim_number( $ta3lim_q['max'] ) ); ?>
 							<small><?php echo esc_html( null === $ta3lim_q['correct'] ? __( 'To grade', 'ta3lim' ) : ( $ta3lim_q['correct'] ? __( 'Right', 'ta3lim' ) : ( $ta3lim_q['points'] > 0 ? __( 'Partly right', 'ta3lim' ) : ( $ta3lim_q['given'] ? __( 'Wrong', 'ta3lim' ) : __( 'No answer', 'ta3lim' ) ) ) ) ); ?></small>
 						</span>
 					</div>
