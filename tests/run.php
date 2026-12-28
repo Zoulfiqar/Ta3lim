@@ -422,6 +422,24 @@ $check( '<h2 class="a">A</h2><h3>B</h3><hr>' === ta3lim_lower_headings( '<h1 cla
 $check( '10' === ta3lim_number( 10.0 ) && 1 === preg_match( '/^7[.,]5$/', ta3lim_number( 7.5 ) ), 'points have a decimal only when they need one' );
 $check( get_the_title( $steps['alone'] ) . ' (' . get_the_title( $short ) . ')' === ta3lim_full_title( $steps['alone'] ) && get_the_title( $short ) === ta3lim_full_title( $short ), 'a notice about a question names the course of the lesson' );
 
+/* 0.8.4: a plugin can choose the course to pick up. */
+
+$pick = static function () use ( $short ) {
+	return $short;
+};
+add_filter( 'ta3lim_resume_course', $pick );
+$check( 0 === Progress::resume_course( $other, array( 0 ) ), 'the filter never proposes a course that is not in progress' );
+$check( $short === Progress::resume_course( $other, array( $short ) ), 'the course chosen by the filter is proposed' );
+remove_filter( 'ta3lim_resume_course', $pick );
+
+/* 0.8.5: one viewport tag on the full screen pages, ours. */
+
+add_action( 'wp_head', '_block_template_viewport_meta_tag', 0 );
+\Ta3lim\App_Page::own_viewport( '/theme/page.php' );
+$check( 0 === has_action( 'wp_head', '_block_template_viewport_meta_tag' ), 'the other pages keep the viewport tag of WordPress' );
+\Ta3lim\App_Page::own_viewport( TA3LIM_DIR . 'templates/single-app.php' );
+$check( false === has_action( 'wp_head', '_block_template_viewport_meta_tag' ), 'the full screen pages keep only their own' );
+
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
 $path   = get_attached_file( $file );

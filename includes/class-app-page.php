@@ -23,6 +23,8 @@ class App_Page {
 	public static function hooks() {
 		add_filter( 'theme_page_templates', array( __CLASS__, 'register' ) );
 		add_filter( 'template_include', array( __CLASS__, 'template' ), 20 );
+		// After every template of the plugin is chosen, the one of a quiz being taken (99) included.
+		add_filter( 'template_include', array( __CLASS__, 'own_viewport' ), 1000 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 	}
 
@@ -89,6 +91,20 @@ class App_Page {
 		}
 		$override = locate_template( 'ta3lim/' . $file );
 		return $override ? $override : TA3LIM_DIR . 'templates/' . $file;
+	}
+
+	/**
+	 * Our full screen files write their own viewport tag. With a block theme,
+	 * WordPress adds a second one, which wins and turns the safe areas off.
+	 *
+	 * @param string $template Template file.
+	 * @return string The same file.
+	 */
+	public static function own_viewport( $template ) {
+		if ( in_array( basename( $template ), array( 'page-app.php', 'path-archive.php', 'single-app.php', 'quiz-app.php' ), true ) ) {
+			remove_action( 'wp_head', '_block_template_viewport_meta_tag', 0 );
+		}
+		return $template;
 	}
 
 	/**

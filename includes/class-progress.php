@@ -327,7 +327,15 @@ class Progress {
 		$table = self::table();
 		$last  = $wpdb->get_col( $wpdb->prepare( "SELECT course_id FROM {$table} WHERE user_id = %d GROUP BY course_id ORDER BY MAX(completed_at) DESC, MAX(id) DESC", $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$seen  = array_values( array_intersect( array_map( 'intval', $last ), $open ) );
-		return $seen ? $seen[0] : $open[0];
+		/**
+		 * The course the dashboard proposes to pick up again.
+		 *
+		 * @param int   $course_id Course chosen: the last one with a step done.
+		 * @param int   $user_id   User.
+		 * @param int[] $open      Courses in progress with a step to do.
+		 */
+		$chosen = (int) apply_filters( 'ta3lim_resume_course', $seen ? $seen[0] : $open[0], $user_id, $open );
+		return in_array( $chosen, $open, true ) ? $chosen : $open[0];
 	}
 
 	/**

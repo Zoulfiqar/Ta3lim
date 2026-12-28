@@ -587,7 +587,7 @@ a.ta3lim-module__card:focus-visible { outline: 3px solid var(--ta3lim-accent-tex
 body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ta3lim-app-bg, #f5f4f0); }
 .ta3lim-appbar {
 	position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-	min-height: 56px; padding: env(safe-area-inset-top, 0px) 16px 0; box-sizing: border-box;
+	min-height: 56px; padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); box-sizing: border-box;
 	background: var(--ta3lim-appbar-bg, var(--ta3lim-brand, #2547B5)); color: var(--ta3lim-appbar-text, #fff);
 }
 .admin-bar .ta3lim-appbar { top: var(--wp-admin--admin-bar--height, 32px); }
@@ -600,7 +600,7 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 .ta3lim-app__title { margin: 0 0 18px; font-size: 1.8em; line-height: 1.15; }
 .ta3lim-app__content > :first-child { margin-top: 0; }
 /* Courses and their steps need room for the curriculum beside the lesson. */
-.ta3lim-app--single .ta3lim-app__main { max-width: 1120px; }
+.ta3lim-app--single .ta3lim-app__main { max-width: 1120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 .ta3lim-course__title { margin: 0; font-size: 1.8em; line-height: 1.15; }
 
 /* Motion. One curve, short and calm; nothing loops for ever. */
