@@ -239,7 +239,8 @@ class Course_Builder {
 		foreach ( $topics as $topic ) {
 			$items = array();
 			foreach ( (array) ( isset( $topic['items'] ) ? $topic['items'] : array() ) as $item ) {
-				if ( ! empty( $item['id'] ) && get_post( (int) $item['id'] ) ) {
+				$status = empty( $item['id'] ) ? false : get_post_status( (int) $item['id'] );
+				if ( $status && 'trash' !== $status ) {
 					$items[] = array( 'id' => (int) $item['id'] );
 				}
 			}

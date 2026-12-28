@@ -188,7 +188,7 @@ function ta3lim_curriculum( $course_id ) {
  * The lessons and quizzes of a course, in order, as post IDs.
  *
  * @param int  $course_id     Course ID.
- * @param bool $published_only Leave out drafts (used for progress).
+ * @param bool $published_only Leave out drafts (used for progress). What is in the trash is always left out.
  * @return int[]
  */
 function ta3lim_course_items( $course_id, $published_only = true ) {
@@ -203,7 +203,7 @@ function ta3lim_course_items( $course_id, $published_only = true ) {
 			if ( ! $post || ! in_array( $post->post_type, ta3lim_item_types(), true ) ) {
 				continue;
 			}
-			if ( $published_only && 'publish' !== $post->post_status ) {
+			if ( 'trash' === $post->post_status || ( $published_only && 'publish' !== $post->post_status ) ) {
 				continue;
 			}
 			$ids[] = $id;
