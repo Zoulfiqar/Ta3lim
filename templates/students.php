@@ -173,7 +173,7 @@ $ta3lim_f = $args['filters'];
 						</span>
 						<span class="ta3lim-roster__path">
 							<span class="ta3lim-roster__now"><?php echo esc_html( $ta3lim_row['now'] ); ?></span>
-							<strong class="ta3lim-roster__percent"><?php echo (int) $ta3lim_row['progress']; ?> %<span class="screen-reader-text"> <?php esc_html_e( 'progress', 'ta3lim' ); ?></span></strong>
+							<strong class="ta3lim-roster__percent"><?php echo (int) $ta3lim_row['progress']; ?> % <small><?php esc_html_e( 'overall', 'ta3lim' ); ?></small></strong>
 							<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_row['progress']; ?>%"></span></span>
 						</span>
 						<span class="ta3lim-roster__figures">

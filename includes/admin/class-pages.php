@@ -172,10 +172,11 @@ class Pages {
 		$totals = \Ta3lim\Activity::totals( $ids );
 		$rows   = array();
 		foreach ( $ids as $user_id ) {
-			$rows[ $user_id ] = isset( $totals[ $user_id ] ) ? $totals[ $user_id ] : array( 'seconds' => 0, 'last_seen' => null );
+			$rows[ $user_id ]              = isset( $totals[ $user_id ] ) ? $totals[ $user_id ] : array( 'seconds' => 0, 'last_seen' => null );
+			$rows[ $user_id ]['last_seen'] = Students::last_visit( $user_id, $rows[ $user_id ]['last_seen'] );
 		}
 		if ( $limit ) {
-			// The short list shows who worked last.
+			// The short list shows who came last.
 			uasort(
 				$rows,
 				static function ( $a, $b ) {
@@ -198,7 +199,7 @@ class Pages {
 					<?php $overview = Students::overview( $user_id ); ?>
 					<tr>
 						<td><?php self::person( get_userdata( $user_id ), false ); ?></td>
-						<td><?php echo (int) $overview['progress']; ?> %<br><span class="description"><?php echo esc_html( Students::now( $overview, $time['seconds'] ) ); ?></span></td>
+						<td><?php echo (int) $overview['progress']; ?> % <?php esc_html_e( 'overall', 'ta3lim' ); ?><br><span class="description"><?php echo esc_html( Students::now( $overview, $time['seconds'] ) ); ?></span></td>
 						<td><?php echo esc_html( Students::ago( $time['last_seen'] ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>
@@ -481,7 +482,7 @@ class Pages {
 								<td><?php self::person( get_userdata( $user_id ) ); ?></td>
 								<td><?php self::student_courses( $user_id, $rows, (bool) $filter ); ?></td>
 								<td><?php echo (int) Students::progress( $rows, $user_id ); ?> %</td>
-								<td><?php echo esc_html( Students::ago( \Ta3lim\Activity::last_seen( $user_id ) ) ); ?></td>
+								<td><?php echo esc_html( Students::ago( Students::last_visit( $user_id, \Ta3lim\Activity::last_seen( $user_id ) ) ) ); ?></td>
 								<td><?php echo esc_html( $names ? implode( ', ', $names ) : '—' ); ?></td>
 							</tr>
 						<?php endforeach; ?>

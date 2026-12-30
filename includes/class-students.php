@@ -503,6 +503,7 @@ class Students {
 
 	/**
 	 * Average of a student's quiz scores (each quiz counted once, with the site's grading method).
+	 * A quiz taken out of its course no longer counts, as in the average of the theme.
 	 *
 	 * @param int $user_id Student.
 	 * @return float|null
@@ -510,6 +511,9 @@ class Students {
 	public static function quiz_average( $user_id ) {
 		$scores = array();
 		foreach ( self::quiz_ids( $user_id ) as $quiz_id ) {
+			if ( ! in_array( $quiz_id, Gradebook::graded_items( ta3lim_item_course( $quiz_id ) ), true ) ) {
+				continue;
+			}
 			$score = Gradebook::quiz( $user_id, $quiz_id );
 			if ( null !== $score ) {
 				$scores[] = $score;
@@ -637,6 +641,18 @@ class Students {
 	}
 
 	/**
+	 * Last visit of a student: the last activity, or the last login when it is more recent.
+	 *
+	 * @param int         $user_id Student.
+	 * @param string|null $seen    Last activity (UTC).
+	 * @return string|null
+	 */
+	public static function last_visit( $user_id, $seen ) {
+		$login = get_user_meta( $user_id, 'ta3lim_last_login', true );
+		return self::latest( $seen, $login ? $login : null );
+	}
+
+	/**
 	 * "Today", "yesterday", "5 days ago", "never".
 	 *
 	 * @param string|null $gmt UTC datetime.
@@ -720,7 +736,7 @@ class Students {
 			}
 			$time       = isset( $totals[ $user_id ] ) ? $totals[ $user_id ] : array( 'seconds' => 0, 'last_seen' => null );
 			$login      = get_user_meta( $user_id, 'ta3lim_last_login', true );
-			$last       = self::latest( $time['last_seen'], $login ? $login : null );
+			$last       = self::last_visit( $user_id, $time['last_seen'] );
 			$average    = self::quiz_average( $user_id );
 			$idle       = self::days_since( $last );
 			$inactive   = null === $idle || $idle >= self::INACTIVE;

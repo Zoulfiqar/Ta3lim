@@ -80,7 +80,7 @@ $ta3lim_kinds  = array(
 					}
 					?>
 				</span>
-				<strong class="ta3lim-roster__percent"><?php echo (int) $args['progress']; ?> %<span class="screen-reader-text"> <?php esc_html_e( 'progress', 'ta3lim' ); ?></span></strong>
+				<strong class="ta3lim-roster__percent"><?php echo (int) $args['progress']; ?> % <small><?php esc_html_e( 'overall', 'ta3lim' ); ?></small></strong>
 				<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $args['progress']; ?>%"></span></span>
 			</span>
 		</li>

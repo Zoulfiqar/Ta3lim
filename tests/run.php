@@ -404,6 +404,18 @@ $check( ! in_array( $colleague, Groups::trainers( $group ), true ), 'and leaving
 $check( Students::can_view( $colleague, $student ) && Groups::of_trainer( $colleague ), 'or every student and every group' );
 $check( ! Students::can_view( $colleague, $teacher ) && ! Students::can_view( $colleague, $admin ), 'but not their colleagues' );
 
+$seen = get_user_meta( $student, 'ta3lim_last_login', true );
+update_user_meta( $student, 'ta3lim_last_login', '2099-01-01 10:00:00' );
+$check( '2099-01-01 10:00:00' === Students::last_visit( $student, '2026-01-01 10:00:00' ) && '2099-01-02 10:00:00' === Students::last_visit( $student, '2099-01-02 10:00:00' ), 'the last visit is the most recent of the activity and the login' );
+$seen ? update_user_meta( $student, 'ta3lim_last_login', $seen ) : delete_user_meta( $student, 'ta3lim_last_login' );
+
+$old_quiz = wp_insert_post( array( 'post_type' => 'ta3lim_quiz', 'post_status' => 'publish', 'post_title' => 'Old quiz' ) );
+$before   = Students::quiz_average( $student );
+$wpdb->insert( Quiz::table(), array( 'user_id' => $student, 'quiz_id' => $old_quiz, 'status' => 'failed', 'score' => 1, 'max_score' => 100, 'started_at' => '2026-01-01 10:00:00', 'finished_at' => '2026-01-01 10:01:00', 'questions' => '[]', 'answers' => '[]', 'results' => '[]' ) );
+$check( in_array( $old_quiz, Students::quiz_ids( $student ), true ) && $before === Students::quiz_average( $student ), 'a quiz out of its course does not count in the average' );
+$wpdb->delete( Quiz::table(), array( 'quiz_id' => $old_quiz ) );
+wp_delete_post( $old_quiz, true );
+
 $extras   = static function () {
 	return array(
 		array(
