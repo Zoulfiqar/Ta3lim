@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Installer {
 
-	const DB_VERSION = '7';
+	const DB_VERSION = '8';
 
 	/**
 	 * Runs when the plugin is activated.

@@ -69,8 +69,23 @@ $ta3lim_kinds  = array(
 	</div>
 
 	<ul class="ta3lim-record__numbers">
+		<li class="is-wide">
+			<span class="ta3lim-roster__path">
+				<span class="ta3lim-roster__now">
+					<?php
+					echo esc_html( $args['now'] );
+					if ( $args['overview']['current'] && '' !== $args['overview']['current']['step'] && ( $args['overview']['started'] || $args['seconds'] ) ) {
+						/* translators: %s: lesson or quiz */
+						echo '<small>' . esc_html( sprintf( __( 'Next step: %s', 'ta3lim' ), $args['overview']['current']['step'] ) ) . '</small>';
+					}
+					?>
+				</span>
+				<strong class="ta3lim-roster__percent"><?php echo (int) $args['progress']; ?> %<span class="screen-reader-text"> <?php esc_html_e( 'progress', 'ta3lim' ); ?></span></strong>
+				<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $args['progress']; ?>%"></span></span>
+			</span>
+		</li>
 		<li><strong><?php echo esc_html( Activity::words( $args['seconds'] ) ); ?></strong><span><?php esc_html_e( 'time in all', 'ta3lim' ); ?></span></li>
-		<li><strong><?php echo (int) $args['validated']; ?></strong><span><?php esc_html_e( 'themes validated', 'ta3lim' ); ?></span></li>
+		<li><strong><?php echo esc_html( $args['overview']['total'] ? $args['validated'] . ' / ' . $args['overview']['total'] : '—' ); ?></strong><span><?php esc_html_e( 'themes validated', 'ta3lim' ); ?></span></li>
 		<li><strong><?php echo (int) $args['lessons']; ?></strong><span><?php esc_html_e( 'lessons done', 'ta3lim' ); ?></span></li>
 		<li><strong><?php echo esc_html( Gradebook::format( $args['average'] ) ); ?></strong><span><?php esc_html_e( 'quiz average', 'ta3lim' ); ?></span></li>
 	</ul>
@@ -88,6 +103,50 @@ $ta3lim_kinds  = array(
 	switch ( $args['tab'] ) :
 		case 'summary':
 			?>
+			<?php if ( $args['modules'] || $args['overview']['extras'] ) : ?>
+				<h2><?php esc_html_e( 'Progress by module', 'ta3lim' ); ?></h2>
+				<ul class="ta3lim-record__modules">
+					<?php
+					foreach ( $args['modules'] as $ta3lim_module ) :
+						$ta3lim_all     = count( $ta3lim_module['themes'] );
+						$ta3lim_ok      = count( wp_list_filter( $ta3lim_module['themes'], array( 'status' => 'validated' ) ) );
+						$ta3lim_percent = (int) round( array_sum( wp_list_pluck( $ta3lim_module['themes'], 'percent' ) ) / $ta3lim_all );
+						$ta3lim_doing   = wp_list_pluck( wp_list_filter( $ta3lim_module['themes'], array( 'status' => 'in_progress' ) ), 'title' );
+						?>
+						<li>
+							<a class="ta3lim-roster__path" href="<?php echo esc_url( add_query_arg( 'tab', 'path', $args['url'] ) . '#ta3lim-module-' . (int) $ta3lim_module['id'] ); ?>">
+								<span class="ta3lim-roster__now">
+									<strong><?php echo esc_html( $ta3lim_module['title'] ); ?></strong>
+									<small>
+										<?php
+										/* translators: 1: themes validated, 2: all the themes */
+										echo esc_html( sprintf( _n( '%1$d theme validated out of %2$d', '%1$d themes validated out of %2$d', $ta3lim_ok, 'ta3lim' ), $ta3lim_ok, $ta3lim_all ) );
+										if ( $ta3lim_doing ) {
+											/* translators: %s: themes */
+											echo ' · ' . esc_html( sprintf( __( 'in progress: %s', 'ta3lim' ), implode( ', ', array_slice( $ta3lim_doing, 0, 3 ) ) . ( count( $ta3lim_doing ) > 3 ? '…' : '' ) ) );
+										}
+										?>
+									</small>
+								</span>
+								<strong class="ta3lim-roster__percent"><?php echo (int) $ta3lim_percent; ?> %</strong>
+								<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_percent; ?>%"></span></span>
+							</a>
+						</li>
+					<?php endforeach; ?>
+					<?php foreach ( $args['overview']['extras'] as $ta3lim_extra ) : ?>
+						<li>
+							<a class="ta3lim-roster__path" href="<?php echo esc_url( add_query_arg( 'tab', $ta3lim_extra['tab'], $args['url'] ) ); ?>">
+								<span class="ta3lim-roster__now">
+									<strong><?php echo esc_html( $ta3lim_extra['title'] ); ?></strong>
+									<small><?php echo esc_html( $ta3lim_extra['text'] ); ?></small>
+								</span>
+								<strong class="ta3lim-roster__percent"><?php echo (int) $ta3lim_extra['percent']; ?> %</strong>
+								<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_extra['percent']; ?>%"></span></span>
+							</a>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
 			<h2><?php esc_html_e( 'Strong points', 'ta3lim' ); ?></h2>
 			<?php if ( $args['strong'] ) : ?>
 				<ul class="ta3lim-record__marks">
@@ -157,7 +216,7 @@ $ta3lim_kinds  = array(
 			endif;
 			foreach ( $args['modules'] as $ta3lim_module ) :
 				?>
-				<h2><?php echo esc_html( $ta3lim_module['title'] ); ?></h2>
+				<h2 id="ta3lim-module-<?php echo (int) $ta3lim_module['id']; ?>"><?php echo esc_html( $ta3lim_module['title'] ); ?></h2>
 				<ul class="ta3lim-record__themes">
 					<?php foreach ( $ta3lim_module['themes'] as $ta3lim_theme ) : ?>
 						<li class="ta3lim-theme is-<?php echo esc_attr( $ta3lim_theme['status'] ); ?>">

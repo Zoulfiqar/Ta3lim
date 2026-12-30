@@ -327,18 +327,24 @@ class Students {
 	public static function visible_ids( $viewer ) {
 		static $cache = array();
 		$viewer = (int) $viewer;
-		if ( isset( $cache[ $viewer ] ) ) {
-			return $cache[ $viewer ];
+		$all    = Follow::all( $viewer );
+		$key    = $viewer . '-' . ( $all ? 'all' : implode( ',', Follow::students( $viewer ) ) );
+		if ( isset( $cache[ $key ] ) ) {
+			return $cache[ $key ];
 		}
 		$ids = array();
 		if ( user_can( $viewer, 'manage_ta3lim' ) ) {
-			global $wpdb;
-			$table = Enrollment::table();
-			$ids   = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT user_id FROM {$table} WHERE status IN ('active','completed')" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			foreach ( Groups::all() as $group ) {
-				$ids = array_merge( $ids, Groups::students( $group->ID ) );
-			}
+			$ids = self::everyone();
+		} elseif ( $all ) {
+			// The colleagues who try a course are not students.
+			$ids = array_filter(
+				self::everyone(),
+				static function ( $user_id ) {
+					return ! Roles::is_instructor( $user_id );
+				}
+			);
 		} elseif ( Roles::is_instructor( $viewer ) ) {
+			$ids = Follow::students( $viewer );
 			foreach ( Groups::of_trainer( $viewer ) as $group ) {
 				$ids = array_merge( $ids, Groups::students( $group->ID ) );
 			}
@@ -351,8 +357,33 @@ class Students {
 				'fields'  => array( 'ID' ),
 			)
 		) : array();
-		$cache[ $viewer ] = array_map( 'intval', wp_list_pluck( $users, 'ID' ) );
-		return $cache[ $viewer ];
+		$cache[ $key ] = array_map( 'intval', wp_list_pluck( $users, 'ID' ) );
+		return $cache[ $key ];
+	}
+
+	/**
+	 * Every student of the site: enrolled in a course, in a group or in a programme.
+	 *
+	 * @return int[]
+	 */
+	private static function everyone() {
+		global $wpdb;
+		$table = Enrollment::table();
+		$ids   = array_map( 'intval', $wpdb->get_col( "SELECT DISTINCT user_id FROM {$table} WHERE status IN ('active','completed')" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( Groups::all() as $group ) {
+			$ids = array_merge( $ids, Groups::students( $group->ID ) );
+		}
+		foreach ( Programs::all() as $program ) {
+			$ids = array_merge( $ids, Programs::students( $program->ID ) );
+		}
+		// A module given one by one may hold no course yet: no enrollment tells it.
+		$direct = array_filter(
+			get_users( array( 'meta_key' => Programs::DIRECT, 'fields' => 'ID', 'number' => 1000 ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			static function ( $user_id ) {
+				return array_filter( (array) get_user_meta( $user_id, Programs::DIRECT, true ) );
+			}
+		);
+		return array_values( array_unique( array_merge( $ids, array_map( 'intval', $direct ) ) ) );
 	}
 
 	/**
@@ -506,6 +537,92 @@ class Students {
 	}
 
 	/**
+	 * Where a student stands, over all the themes they see, started or not: the
+	 * same count as the record, without its heavy figures.
+	 *
+	 * @param int $user_id Student.
+	 * @return array progress (percent), extras, validated, total, started, current (id, title, percent, step) or null.
+	 */
+	public static function overview( $user_id ) {
+		$ids    = array();
+		$active = array();
+		$rows   = array();
+		foreach ( Programs::modules_of_user( $user_id ) as $term_id ) {
+			$ids = array_merge( $ids, wp_list_pluck( Path::courses( $term_id ), 'ID' ) );
+		}
+		foreach ( Enrollment::user_courses( $user_id ) as $row ) {
+			$ids[]                          = $row->course_id;
+			$rows[ (int) $row->course_id ] = $row;
+		}
+		$percents  = array();
+		$validated = 0;
+		foreach ( array_unique( array_map( 'intval', $ids ) ) as $course_id ) {
+			$row     = isset( $rows[ $course_id ] ) && 'cancelled' !== $rows[ $course_id ]->status ? $rows[ $course_id ] : null;
+			$percent = 0;
+			if ( $row && 'completed' === $row->status ) {
+				$percent = 100;
+				++$validated;
+			} elseif ( $row ) {
+				$percent  = (int) Progress::percent( $user_id, $course_id );
+				$active[] = $course_id;
+			}
+			$percents[ $course_id ] = $percent;
+		}
+		/**
+		 * What the student learns outside the courses (a reading, a memorisation…).
+		 *
+		 * @param array[] $extras  Each with title, text ("2 rules of 6"), percent and tab (of the record).
+		 * @param int     $user_id Student.
+		 */
+		$extras  = (array) apply_filters( 'ta3lim_student_extras', array(), $user_id );
+		$shares  = $percents ? $percents : wp_list_pluck( $extras, 'percent' );
+		$current = $active ? Progress::resume_course( $user_id, $active ) : 0;
+		$step    = $current ? Progress::next_item( $user_id, $current ) : 0;
+		return array(
+			'progress'  => $shares ? (int) round( array_sum( $shares ) / count( $shares ) ) : 0,
+			'extras'    => $extras,
+			'validated' => $validated,
+			'total'     => count( $percents ),
+			'started'   => array_sum( $percents ) > 0,
+			'current'   => $current ? array(
+				'id'      => $current,
+				'title'   => get_the_title( $current ),
+				'percent' => isset( $percents[ $current ] ) ? $percents[ $current ] : 0,
+				'step'    => $step ? get_the_title( $step ) : '',
+			) : null,
+		);
+	}
+
+	/**
+	 * Where a student stands, in a few words: "Now on: Taharah", "Not started yet"…
+	 *
+	 * @param array $overview Result of overview().
+	 * @param int   $seconds  Time spent.
+	 * @return string
+	 */
+	public static function now( $overview, $seconds = 0 ) {
+		if ( ! $overview['total'] && $overview['extras'] ) {
+			$extra = reset( $overview['extras'] );
+			/* translators: 1: what the student learns, 2: where they stand */
+			return sprintf( __( '%1$s: %2$s', 'ta3lim' ), $extra['title'], $extra['text'] );
+		}
+		if ( ! $overview['total'] ) {
+			return __( 'No theme open yet', 'ta3lim' );
+		}
+		if ( $overview['validated'] === $overview['total'] ) {
+			return __( 'All the themes are validated', 'ta3lim' );
+		}
+		if ( ! $overview['started'] && ! $seconds ) {
+			return __( 'Not started yet', 'ta3lim' );
+		}
+		if ( ! $overview['current'] ) {
+			return __( 'Waiting for the next theme', 'ta3lim' );
+		}
+		/* translators: %s: theme */
+		return sprintf( __( 'Now on: %s', 'ta3lim' ), $overview['current']['title'] );
+	}
+
+	/**
 	 * The most recent of two UTC datetimes.
 	 *
 	 * @param string|null $a Date.
@@ -565,11 +682,13 @@ class Students {
 	public static function listing( $viewer ) {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only filters.
 		$filters = array(
-			'q'          => isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '',
+			// Not "q" in the address: some servers put the path of the page in it.
+			'q'          => isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '',
 			'group'      => isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0,
 			'module'     => isset( $_GET['module'] ) ? absint( $_GET['module'] ) : 0,
 			'inactive'   => ! empty( $_GET['inactive'] ),
 			'struggling' => ! empty( $_GET['struggling'] ),
+			'sort'       => isset( $_GET['sort'] ) ? sanitize_key( wp_unslash( $_GET['sort'] ) ) : '',
 		);
 		// phpcs:enable
 		$ids    = self::visible_ids( $viewer );
@@ -609,17 +728,33 @@ class Students {
 			if ( ( $filters['inactive'] && ! $inactive ) || ( $filters['struggling'] && ! $struggling ) ) {
 				continue;
 			}
-			$rows[] = array(
+			$overview = self::overview( $user_id );
+			$rows[]   = array(
 				'user'       => $user,
 				'url'        => self::url( $user_id ),
 				'id'         => (int) $user_id,
 				'last'       => $last,
 				'login'      => $login ? $login : null,
-				'progress'   => self::progress( $enrolled, $user_id ),
+				'progress'   => $overview['progress'],
+				'validated'  => $overview['validated'],
+				'themes'     => $overview['total'],
+				'now'        => self::now( $overview, $time['seconds'] ),
 				'seconds'    => $time['seconds'],
 				'average'    => $average,
 				'inactive'   => $inactive,
 				'struggling' => $struggling,
+			);
+		}
+		if ( in_array( $filters['sort'], array( 'behind', 'ahead', 'away' ), true ) ) {
+			$sort = $filters['sort'];
+			usort(
+				$rows,
+				static function ( $a, $b ) use ( $sort ) {
+					if ( 'away' === $sort ) {
+						return strcmp( (string) $a['last'], (string) $b['last'] );
+					}
+					return 'behind' === $sort ? $a['progress'] - $b['progress'] : $b['progress'] - $a['progress'];
+				}
 			);
 		}
 		$terms = $modules ? get_terms(
@@ -1053,8 +1188,9 @@ class Students {
 	 * @return array
 	 */
 	public static function record( $user_id, $viewer ) {
-		$user    = get_userdata( $user_id );
-		$figures = self::figures( $user_id );
+		$user     = get_userdata( $user_id );
+		$figures  = self::figures( $user_id );
+		$overview = self::overview( $user_id );
 
 		// Neighbours in the instructor's list.
 		$ids  = self::visible_ids( $viewer );
@@ -1096,6 +1232,9 @@ class Students {
 			'login'     => $figures['login'],
 			'streak'    => $figures['streak'],
 			'seconds'   => $figures['seconds'],
+			'progress'  => $overview['progress'],
+			'overview'  => $overview,
+			'now'       => self::now( $overview, $figures['seconds'] ),
 			'validated' => $figures['validated'],
 			'lessons'   => $figures['lessons'],
 			'average'   => $figures['average'],

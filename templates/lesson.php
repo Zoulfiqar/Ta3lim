@@ -96,7 +96,7 @@ if ( $ta3lim_files ) :
 			<input type="hidden" name="item_id" value="<?php echo (int) $ta3lim_lesson->ID; ?>">
 			<button type="submit" class="ta3lim-button"><?php esc_html_e( 'Mark as complete and continue', 'ta3lim' ); ?></button>
 		</form>
-	<?php elseif ( ! ta3lim_can_manage_course( $ta3lim_course_id ) ) : ?>
+	<?php elseif ( ! ta3lim_can_manage_course( $ta3lim_course_id ) && ! ta3lim_is_reader( $ta3lim_course_id ) ) : ?>
 		<a class="ta3lim-button" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>"><?php esc_html_e( 'Enroll to follow your progress', 'ta3lim' ); ?></a>
 	<?php endif; ?>
 </div>

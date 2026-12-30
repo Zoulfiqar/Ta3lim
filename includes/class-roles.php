@@ -72,9 +72,25 @@ class Roles {
 			}
 		}
 		if ( ! get_role( self::INSTRUCTOR ) ) {
-			add_role( self::INSTRUCTOR, __( 'Instructor', 'ta3lim' ), array( 'read' => true ) );
+			add_role( self::INSTRUCTOR, __( 'Ta3lim instructor', 'ta3lim' ), array( 'read' => true ) );
 		}
+		self::rename_instructor();
 		self::sync_instructor();
+	}
+
+	/**
+	 * Gives the role its current name on sites that already have it. WordPress keeps
+	 * the name in the database, and other plugins may have an instructor role too.
+	 */
+	private static function rename_instructor() {
+		$roles = wp_roles();
+		$name  = __( 'Ta3lim instructor', 'ta3lim' );
+		if ( ! isset( $roles->roles[ self::INSTRUCTOR ] ) || $name === $roles->roles[ self::INSTRUCTOR ]['name'] ) {
+			return;
+		}
+		$roles->roles[ self::INSTRUCTOR ]['name'] = $name;
+		$roles->role_names[ self::INSTRUCTOR ]    = $name;
+		update_option( $roles->role_key, $roles->roles );
 	}
 
 	/**

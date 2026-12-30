@@ -17,7 +17,9 @@ $ta3lim_user      = get_current_user_id();
 $ta3lim_manager   = ta3lim_can_manage_course( $ta3lim_course_id );
 $ta3lim_enrolled  = Ta3lim\Enrollment::is_enrolled( $ta3lim_user, $ta3lim_course_id );
 $ta3lim_visible   = ta3lim_course_items( $ta3lim_course_id, ! $ta3lim_manager );
-$ta3lim_seq       = get_post_meta( $ta3lim_course_id, '_ta3lim_sequential', true ) && ! $ta3lim_manager;
+$ta3lim_seq       = get_post_meta( $ta3lim_course_id, '_ta3lim_sequential', true ) && ! $ta3lim_manager && ! ta3lim_is_reader( $ta3lim_course_id );
+// The instructors of the team open the lessons; the quizzes stay for the students.
+$ta3lim_reader    = ta3lim_is_reader( $ta3lim_course_id );
 $ta3lim_blocked   = false;
 $ta3lim_next_set  = false;
 $ta3lim_topics    = ta3lim_curriculum( $ta3lim_course_id );
@@ -74,7 +76,7 @@ if ( ! $ta3lim_topics || ! $ta3lim_visible ) {
 					$ta3lim_preview  = 'lesson' === $ta3lim_kind && get_post_meta( $ta3lim_id, '_ta3lim_preview', true );
 					$ta3lim_opens    = $ta3lim_enrolled ? Ta3lim\Drip::opens_at( $ta3lim_user, $ta3lim_id ) : 0;
 					$ta3lim_left     = $ta3lim_enrolled ? Ta3lim\Progress::lessons_left( $ta3lim_user, $ta3lim_id ) : 0;
-					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview ) && ! ( $ta3lim_blocked && ! $ta3lim_preview ) && ! $ta3lim_opens && ! $ta3lim_left;
+					$ta3lim_is_open  = ( $ta3lim_manager || $ta3lim_enrolled || $ta3lim_preview || ( $ta3lim_reader && 'lesson' === $ta3lim_kind ) ) && ! ( $ta3lim_blocked && ! $ta3lim_preview ) && ! $ta3lim_opens && ! $ta3lim_left;
 					$ta3lim_classes  = array( 'ta3lim-item', 'is-' . $ta3lim_kind );
 					if ( $ta3lim_is_done ) {
 						$ta3lim_classes[] = 'is-done';

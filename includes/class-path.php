@@ -169,7 +169,8 @@ class Path {
 				$state = 'done';
 			} else {
 				$locked = false;
-				if ( ! $enrolled ) {
+				$reader = ! $enrolled && ta3lim_is_reader( $course->ID, $user_id );
+				if ( ! $enrolled && ! $reader ) {
 					if ( $in_order && $previous && 'done' !== $previous['state'] ) {
 						$locked = true;
 						$after  = $previous['course'];
@@ -179,6 +180,9 @@ class Path {
 				}
 				if ( $locked ) {
 					$state = 'locked';
+				} elseif ( $reader ) {
+					// An instructor of the team opens any course: none is "the next one".
+					$state = 'open';
 				} else {
 					$state   = $current ? 'open' : 'current';
 					$current = true;

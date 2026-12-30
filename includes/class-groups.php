@@ -113,7 +113,8 @@ class Groups {
 	}
 
 	/**
-	 * The groups an instructor follows (all of them for an administrator).
+	 * The groups an instructor follows (all of them for an administrator, or for
+	 * an instructor who follows every student).
 	 *
 	 * @param int $user_id User.
 	 * @return \WP_Post[]
@@ -122,7 +123,7 @@ class Groups {
 		if ( ! $user_id ) {
 			return array();
 		}
-		if ( user_can( $user_id, 'manage_ta3lim' ) ) {
+		if ( user_can( $user_id, 'manage_ta3lim' ) || Follow::all( $user_id ) ) {
 			return self::all();
 		}
 		return array_values(
@@ -178,7 +179,7 @@ class Groups {
 		?>
 		<p><?php esc_html_e( 'They read the record of each student of the group: progress, time spent, quizzes. They change nothing in the accounts or the courses.', 'ta3lim' ); ?></p>
 		<?php if ( ! $people ) : ?>
-			<p class="description"><?php esc_html_e( 'No instructors yet. Give the Instructor role from the user profile.', 'ta3lim' ); ?></p>
+			<p class="description"><?php esc_html_e( 'No instructors yet. Give the Ta3lim instructor role from the user profile.', 'ta3lim' ); ?></p>
 		<?php else : ?>
 			<fieldset class="ta3lim-program__choices">
 				<?php foreach ( $people as $person ) : ?>

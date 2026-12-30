@@ -10,11 +10,13 @@
  * @package Ta3lim
  */
 
+use Ta3lim\Activity;
 use Ta3lim\Admin;
 use Ta3lim\Assignments;
 use Ta3lim\Discussions;
 use Ta3lim\Enrollment;
 use Ta3lim\Exam;
+use Ta3lim\Follow;
 use Ta3lim\Groups;
 use Ta3lim\Notifications;
 use Ta3lim\Privacy;
@@ -23,6 +25,7 @@ use Ta3lim\Programs;
 use Ta3lim\Progress;
 use Ta3lim\Quiz;
 use Ta3lim\Quiz_Copy;
+use Ta3lim\Students;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -73,6 +76,14 @@ $teacher = $person( 'teacher', 'ta3lim_instructor' );
 $student = $person( 'student' );
 $other   = $person( 'classmate' );
 $outside = $person( 'outsider' );
+
+// A site from before 0.8.6 kept the short name of the role.
+$roles = wp_roles();
+$roles->roles['ta3lim_instructor']['name'] = 'Instructor';
+\Ta3lim\Roles::install();
+$stored = get_option( $roles->role_key );
+$check( __( 'Ta3lim instructor', 'ta3lim' ) === $stored['ta3lim_instructor']['name'], 'the role gets its new name on a site that had the old one' );
+$check( user_can( $teacher, 'edit_ta3lim_courses' ), 'renaming the role keeps its rights' );
 
 $make = static function ( $type, $title, $author, $content = '' ) {
 	return wp_insert_post(
@@ -321,6 +332,8 @@ $question = $say( $student, 'LAST QUESTION' );
 $theirs   = $say( $other, 'Of a classmate' );
 $reply    = $say( $student, 'Reply of the student', $theirs );
 
+Follow::save( $teacher, false, array( $group ), array( $student ) );
+
 $export = Privacy::export( 'student@example.test' );
 $text   = (string) wp_json_encode( $export['data'] );
 foreach ( array( 'homework.png', 'My work', 'True?' ) as $word ) {
@@ -360,6 +373,76 @@ $check( in_array( 'classmate', $found( 'classm', $teacher ), true ), 'but finds 
 $check( '' === Admin\People::find( 'classm', $teacher )[0]['email'], 'without their e-mail' );
 $read = Admin\People::read( "classmate\nclassmate@example.test, nobody-here" );
 $check( array( $other ) === $read['ids'] && array( 'nobody-here' ) === $read['unknown'], 'names and e-mails are read, each person once' );
+
+/* Instructors who share the lessons and the students. */
+
+$settings  = get_option( 'ta3lim_settings', array() );
+$colleague = $person( 'colleague', 'ta3lim_instructor' );
+$taught    = array( $steps['first'], $steps['quiz'] );
+$readers   = static function () use ( $colleague, $taught ) {
+	return array_map(
+		static function ( $id ) use ( $colleague ) {
+			return ta3lim_can_read_item( $id, $colleague );
+		},
+		$taught
+	);
+};
+$check( array( false, false ) === $readers(), 'alone, an instructor does not read the lessons of a colleague' );
+$check( array() === Students::visible_ids( $colleague ) && array() === Groups::of_trainer( $colleague ), 'nor follows the students of a colleague' );
+update_option( 'ta3lim_settings', array_merge( $settings, array( 'instructors_read' => 1 ) ) );
+$check( array( true, false ) === $readers(), 'with the setting, they read every lesson, but not the quizzes' );
+$check( ! ta3lim_can_manage_course( $course, $colleague ), 'and still do not edit the course' );
+$check( ! Activity::measured( $colleague, $steps['first'] ), 'their time on a lesson is not counted' );
+$check( ! ta3lim_can_read_item( $steps['first'], $outside ), 'it opens nothing to the others' );
+$check( array() === Students::visible_ids( $colleague ), 'reading the lessons gives no student' );
+Follow::save( $colleague, false, array(), array( $other ) );
+$check( array( $other ) === Students::visible_ids( $colleague ), 'an instructor may follow one student' );
+Follow::save( $colleague, false, array( $group ), array() );
+$check( in_array( $colleague, Groups::trainers( $group ), true ) && in_array( $teacher, Groups::trainers( $group ), true ), 'choosing a group keeps its other instructors' );
+Follow::save( $colleague, true, array(), array() );
+$check( ! in_array( $colleague, Groups::trainers( $group ), true ), 'and leaving it takes only this one out' );
+$check( Students::can_view( $colleague, $student ) && Groups::of_trainer( $colleague ), 'or every student and every group' );
+$check( ! Students::can_view( $colleague, $teacher ) && ! Students::can_view( $colleague, $admin ), 'but not their colleagues' );
+
+$extras   = static function () {
+	return array(
+		array(
+			'title'   => 'Reading',
+			'text'    => '2 of 4',
+			'percent' => 50,
+			'tab'     => 'summary',
+		),
+	);
+};
+$newcomer = wp_insert_user(
+	array(
+		'user_login' => 'newcomer',
+		'user_pass'  => wp_generate_password(),
+		'user_email' => 'newcomer@example.test',
+	)
+);
+add_filter( 'ta3lim_student_extras', $extras );
+$overview = Students::overview( $newcomer );
+$check( 50 === $overview['progress'] && 'Reading: 2 of 4' === Students::now( $overview, 0 ), 'a student without a course shows what they learn elsewhere' );
+remove_filter( 'ta3lim_student_extras', $extras );
+require_once ABSPATH . 'wp-admin/includes/user.php';
+wp_delete_user( $newcomer );
+wp_set_current_user( $colleague );
+$check( array( 'author' => $colleague ) === Admin\Admin::own_media( array() ), 'the media library shows an instructor their own files' );
+$check( Admin\Admin::follows_only(), 'without a course, they only have the screens about the students' );
+wp_set_current_user( $teacher );
+$check( ! Admin\Admin::follows_only(), 'someone who teaches keeps every screen' );
+wp_set_current_user( 0 );
+$_GET = array( 'q' => '/instructor/' );
+$list = Students::listing( $colleague );
+$check( $list['total'] === count( $list['rows'] ) && $list['total'] > 0, 'a "q" put in the address by the server does not filter the list' );
+$_GET = array( 'search' => 'classm' );
+$check( array( $other ) === wp_list_pluck( Students::listing( $colleague )['rows'], 'id' ), 'the search finds a student' );
+$_GET = array();
+foreach ( $list['rows'] as $row ) {
+	$check( $row['progress'] === Students::figures( $row['id'] )['progress'], 'the list and the record give the same progress: ' . $row['user']->user_login );
+}
+update_option( 'ta3lim_settings', $settings );
 
 foreach ( Admin\Menu::lines() as $slug => $line ) {
 	foreach ( array_keys( $line['tabs'] ) as $tab ) {
@@ -452,6 +535,7 @@ $check( ! is_file( $path ) && ! get_post( $file ), 'its files are deleted' );
 $check( ! get_comment( $question ), 'its question is deleted' );
 $check( get_comment( $reply ) && ! (int) get_comment( $reply )->user_id && false === strpos( get_comment( $reply )->comment_author, 'student' ), 'its answer to someone else has no name left' );
 $check( array( $other ) === array_map( 'intval', get_post_meta( $group, Groups::STUDENTS, true ) ), 'it leaves its group' );
+$check( array() === Follow::students( $teacher ), 'and the instructors who followed it' );
 $check( array( $other ) === array_map( 'intval', get_post_meta( $program, Programs::STUDENTS, true ) ), 'it leaves its programme' );
 $check( 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Notifications::table() . ' WHERE url LIKE %s', '%&submission=' . $sub ) ), 'the notices about its work are deleted' );
 $check( is_file( get_attached_file( $picture ) ), 'a picture of the media library is never deleted' );

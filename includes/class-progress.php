@@ -290,7 +290,7 @@ class Progress {
 	 */
 	public static function is_waiting( $user_id, $item_id ) {
 		$course_id = ta3lim_item_course( $item_id );
-		if ( ! $course_id || ! get_post_meta( $course_id, '_ta3lim_sequential', true ) || ta3lim_can_manage_course( $course_id, $user_id ) ) {
+		if ( ! $course_id || ! get_post_meta( $course_id, '_ta3lim_sequential', true ) || ta3lim_can_manage_course( $course_id, $user_id ) || ta3lim_is_reader( $course_id, $user_id ) ) {
 			return false;
 		}
 		$done = self::completed_items( $user_id, $course_id );

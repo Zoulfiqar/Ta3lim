@@ -76,7 +76,7 @@ class Activity {
 		}
 		$course_id = ta3lim_item_course( $item_id );
 		// The people who build the course are not its students.
-		if ( ! $course_id || ta3lim_can_manage_course( $course_id, $user_id ) ) {
+		if ( ! $course_id || ta3lim_can_manage_course( $course_id, $user_id ) || ta3lim_is_reader( $course_id, $user_id ) ) {
 			return false;
 		}
 		return ta3lim_can_access_item( $item_id, $user_id );

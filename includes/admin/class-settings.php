@@ -74,6 +74,7 @@ class Settings {
 			'dashboard_page'      => isset( $input['dashboard_page'] ) ? absint( $input['dashboard_page'] ) : 0,
 			'courses_per_page'    => isset( $input['courses_per_page'] ) ? max( 1, min( 100, absint( $input['courses_per_page'] ) ) ) : 12,
 			'instructor_publish'  => empty( $input['instructor_publish'] ) ? 0 : 1,
+			'instructors_read'    => empty( $input['instructors_read'] ) ? 0 : 1,
 			'allow_applications'  => empty( $input['allow_applications'] ) ? 0 : 1,
 			'brand_color'         => $color ? $color : '#2547B5',
 			'certificate_org'     => isset( $input['certificate_org'] ) ? sanitize_text_field( $input['certificate_org'] ) : '',
@@ -289,6 +290,13 @@ class Settings {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Applications', 'ta3lim' ); ?></th>
 						<td><label><input type="checkbox" name="ta3lim_settings[allow_applications]" value="1" <?php checked( $s['allow_applications'] ); ?>> <?php esc_html_e( 'Students can apply to teach from their dashboard', 'ta3lim' ); ?></label></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Reading', 'ta3lim' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="ta3lim_settings[instructors_read]" value="1" <?php checked( $s['instructors_read'] ); ?>> <?php esc_html_e( 'Every instructor reads all the lessons, those of the other courses too', 'ta3lim' ); ?></label>
+							<p class="description"><?php esc_html_e( 'They only edit their own courses, and the quizzes stay for the students. The students of each instructor are chosen in Ta3lim > Instructors.', 'ta3lim' ); ?></p>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Publishing', 'ta3lim' ); ?></th>

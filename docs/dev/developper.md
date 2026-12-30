@@ -64,6 +64,7 @@ Les couleurs sont des variables CSS, à changer sur `.ta3lim` : `--ta3lim-accent
 | `ta3lim_modules_url` | La page où revient un élève si un module lui est fermé |
 | `ta3lim_modules_soon_for_all` | Montrer à tous les modules encore vides |
 | `ta3lim_students_slugs` | Les mots des adresses des fiches élèves |
+| `ta3lim_student_extras` | Ce qu'un élève apprend hors des cours, avec son avancement, sur sa fiche et dans la liste |
 | `ta3lim_student_tabs` | Les onglets de la fiche d'un élève |
 | `ta3lim_badges` | Les badges qu'un formateur peut donner |
 | `ta3lim_encouragements` | Les messages tout prêts de la fiche |

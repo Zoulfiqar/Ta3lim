@@ -54,7 +54,12 @@ $ta3lim_outline = apply_filters( 'ta3lim_learning_outline', true, $ta3lim_course
 	</aside>
 	<div class="ta3lim-learning__main">
 		<?php echo ta3lim_flash(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		<?php if ( ! $args['access'] ) : ?>
+		<?php if ( ! $args['access'] && ta3lim_is_reader( $ta3lim_course_id ) ) : ?>
+			<div class="ta3lim-gate">
+				<p><?php esc_html_e( 'This step is for the students. Their answers and their results are in their records.', 'ta3lim' ); ?></p>
+				<a class="ta3lim-button" href="<?php echo esc_url( Ta3lim\Students::url() ); ?>"><?php esc_html_e( 'My students', 'ta3lim' ); ?></a>
+			</div>
+		<?php elseif ( ! $args['access'] ) : ?>
 			<div class="ta3lim-gate">
 				<p><?php esc_html_e( 'This step is reserved for the students of the course.', 'ta3lim' ); ?></p>
 				<a class="ta3lim-button" href="<?php echo esc_url( get_permalink( $ta3lim_course_id ) ); ?>"><?php esc_html_e( 'See the course', 'ta3lim' ); ?></a>

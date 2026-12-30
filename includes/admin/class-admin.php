@@ -33,6 +33,8 @@ class Admin {
 		add_filter( 'manage_ta3lim_assignment_posts_columns', array( __CLASS__, 'item_columns' ) );
 		add_action( 'manage_ta3lim_assignment_posts_custom_column', array( __CLASS__, 'item_column' ), 10, 2 );
 		add_action( 'pre_get_posts', array( __CLASS__, 'own_content_only' ) );
+		add_filter( 'ajax_query_attachments_args', array( __CLASS__, 'own_media' ) );
+		add_filter( 'wp_count_posts', array( __CLASS__, 'own_counts' ), 10, 2 );
 		add_filter( 'plugin_action_links_' . plugin_basename( TA3LIM_FILE ), array( __CLASS__, 'plugin_links' ) );
 	}
 
@@ -96,10 +98,59 @@ class Admin {
 			return;
 		}
 		$type = $query->get( 'post_type' );
+		if ( 'attachment' === $type && \Ta3lim\Roles::is_instructor( get_current_user_id() ) && ! current_user_can( 'edit_others_posts' ) ) {
+			$query->set( 'author', get_current_user_id() );
+			return;
+		}
 		if ( is_string( $type ) && in_array( $type, array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ), true ) ) {
 			$ids = self::my_ids( $type );
 			$query->set( 'post__in', $ids ? $ids : array( 0 ) );
 		}
+	}
+
+	/**
+	 * In the media library, an instructor finds their own files, not those of the
+	 * whole site.
+	 *
+	 * @param array $query Query of the library.
+	 * @return array
+	 */
+	public static function own_media( $query ) {
+		if ( \Ta3lim\Roles::is_instructor( get_current_user_id() ) && ! current_user_can( 'edit_others_ta3lim_courses' ) && ! current_user_can( 'edit_others_posts' ) ) {
+			$query['author'] = get_current_user_id();
+		}
+		return $query;
+	}
+
+	/**
+	 * The numbers above these lists ("All (3)") count the same courses, lessons and
+	 * quizzes as the lists.
+	 *
+	 * @param object $counts Number of posts by status.
+	 * @param string $type   Post type.
+	 * @return object
+	 */
+	public static function own_counts( $counts, $type ) {
+		$screen = is_admin() && function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'edit' !== $screen->base || current_user_can( 'edit_others_ta3lim_courses' ) || ! in_array( $type, array_merge( array( 'ta3lim_course' ), ta3lim_item_types() ), true ) ) {
+			return $counts;
+		}
+		$own = (object) array_fill_keys( array_keys( (array) $counts ), 0 );
+		foreach ( (array) self::my_ids( $type ) as $id ) {
+			$status         = get_post_status( $id );
+			$own->{$status} = ( isset( $own->{$status} ) ? $own->{$status} : 0 ) + 1;
+		}
+		return $own;
+	}
+
+	/**
+	 * Does the current user follow the students without teaching a course of their
+	 * own? In a team, such an instructor only needs the screens about the students.
+	 *
+	 * @return bool
+	 */
+	public static function follows_only() {
+		return ta3lim_instructors_read() && ! current_user_can( 'edit_others_ta3lim_courses' ) && ! self::my_ids( 'ta3lim_course' );
 	}
 
 	/**

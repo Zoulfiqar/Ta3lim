@@ -215,6 +215,7 @@ class Frontend {
 				'enrolled'    => $enrolled,
 				'enrollment'  => $row,
 				'manager'     => ta3lim_can_manage_course( $post->ID ),
+				'reader'      => ta3lim_is_reader( $post->ID ),
 				'percent'     => $enrolled ? Progress::percent( $user_id, $post->ID ) : 0,
 				'done'        => $enrolled ? Progress::completed_items( $user_id, $post->ID ) : array(),
 				'next'        => $enrolled ? Progress::next_item( $user_id, $post->ID ) : 0,

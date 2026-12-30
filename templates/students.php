@@ -77,11 +77,30 @@ $ta3lim_f = $args['filters'];
 		</section>
 	<?php endif; ?>
 
+	<?php if ( $args['total'] ) : ?>
 	<form class="ta3lim-roster__filters" method="get" action="<?php echo esc_url( $args['url'] ); ?>" role="search">
 		<label class="ta3lim-roster__search">
 			<span class="screen-reader-text"><?php esc_html_e( 'Search a student', 'ta3lim' ); ?></span>
-			<input type="search" name="q" value="<?php echo esc_attr( $ta3lim_f['q'] ); ?>" placeholder="<?php esc_attr_e( 'Search a student', 'ta3lim' ); ?>" autocomplete="off">
+			<input type="search" name="search" value="<?php echo esc_attr( $ta3lim_f['q'] ); ?>" placeholder="<?php esc_attr_e( 'Search a student', 'ta3lim' ); ?>" autocomplete="off">
 		</label>
+		<?php
+		$ta3lim_sorts = array(
+			''       => __( 'By name', 'ta3lim' ),
+			'behind' => __( 'Least advanced first', 'ta3lim' ),
+			'ahead'  => __( 'Most advanced first', 'ta3lim' ),
+			'away'   => __( 'Longest away first', 'ta3lim' ),
+		);
+		?>
+		<label class="ta3lim-roster__sort">
+			<span class="screen-reader-text"><?php esc_html_e( 'Order', 'ta3lim' ); ?></span>
+			<select name="sort" data-ta3lim-auto>
+				<?php foreach ( $ta3lim_sorts as $ta3lim_key => $ta3lim_label ) : ?>
+					<option value="<?php echo esc_attr( $ta3lim_key ); ?>" <?php selected( $ta3lim_f['sort'], $ta3lim_key ); ?>><?php echo esc_html( $ta3lim_label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</label>
+		<details class="ta3lim-roster__more"<?php echo $ta3lim_f['group'] || $ta3lim_f['module'] || $ta3lim_f['inactive'] || $ta3lim_f['struggling'] ? ' open' : ''; ?>>
+		<summary><?php esc_html_e( 'Filter', 'ta3lim' ); ?></summary>
 		<div class="ta3lim-roster__selects">
 			<?php if ( $args['groups'] ) : ?>
 				<label>
@@ -120,11 +139,13 @@ $ta3lim_f = $args['filters'];
 				?>
 			</span></label>
 		</div>
+		</details>
 		<noscript><button type="submit" class="ta3lim-button"><?php esc_html_e( 'Filter', 'ta3lim' ); ?></button></noscript>
 	</form>
+	<?php endif; ?>
 
 	<?php if ( ! $args['total'] ) : ?>
-		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No students yet. An administrator adds you to a group in Ta3lim > Students > Groups, with its students.', 'ta3lim' ); ?></p>
+		<p class="ta3lim-roster__empty"><?php esc_html_e( 'You follow no student yet. Ask the person in charge of the site which students are yours: they will appear here.', 'ta3lim' ); ?></p>
 	<?php elseif ( ! $args['rows'] ) : ?>
 		<p class="ta3lim-roster__empty"><?php esc_html_e( 'No student matches these filters.', 'ta3lim' ); ?> <a href="<?php echo esc_url( $args['url'] ); ?>"><?php esc_html_e( 'Show all', 'ta3lim' ); ?></a></p>
 	<?php else : ?>
@@ -139,7 +160,7 @@ $ta3lim_f = $args['filters'];
 								<span class="ta3lim-roster__seen">
 									<?php
 									/* translators: %s: today, yesterday, 5 days ago */
-									echo esc_html( sprintf( __( 'Seen %s', 'ta3lim' ), Students::ago( $ta3lim_row['last'] ) ) );
+									echo esc_html( $ta3lim_row['last'] ? sprintf( __( 'Seen %s', 'ta3lim' ), Students::ago( $ta3lim_row['last'] ) ) : __( 'Has not come yet', 'ta3lim' ) );
 									?>
 									<?php if ( $ta3lim_row['inactive'] ) : ?>
 										<span class="ta3lim-flag ta3lim-flag--idle"><?php esc_html_e( 'inactive', 'ta3lim' ); ?></span>
@@ -150,11 +171,15 @@ $ta3lim_f = $args['filters'];
 								</span>
 							</span>
 						</span>
+						<span class="ta3lim-roster__path">
+							<span class="ta3lim-roster__now"><?php echo esc_html( $ta3lim_row['now'] ); ?></span>
+							<strong class="ta3lim-roster__percent"><?php echo (int) $ta3lim_row['progress']; ?> %<span class="screen-reader-text"> <?php esc_html_e( 'progress', 'ta3lim' ); ?></span></strong>
+							<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_row['progress']; ?>%"></span></span>
+						</span>
 						<span class="ta3lim-roster__figures">
 							<span class="ta3lim-roster__figure">
-								<strong><?php echo (int) $ta3lim_row['progress']; ?> %</strong>
-								<span><?php esc_html_e( 'progress', 'ta3lim' ); ?></span>
-								<span class="ta3lim-bar" aria-hidden="true"><span style="width:<?php echo (int) $ta3lim_row['progress']; ?>%"></span></span>
+								<strong><?php echo esc_html( $ta3lim_row['themes'] ? $ta3lim_row['validated'] . ' / ' . $ta3lim_row['themes'] : '—' ); ?></strong>
+								<span><?php esc_html_e( 'themes validated', 'ta3lim' ); ?></span>
 							</span>
 							<span class="ta3lim-roster__figure">
 								<strong><?php echo esc_html( Activity::words( $ta3lim_row['seconds'] ) ); ?></strong>

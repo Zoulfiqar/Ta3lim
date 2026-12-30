@@ -150,7 +150,12 @@ class Menu {
 		}
 		self::$allowed = $items;
 		$menu          = array();
-		foreach ( self::lines() as $slug => $line ) {
+		$lines         = self::lines();
+		if ( Admin::follows_only() ) {
+			// No course: nothing to grade, to announce or to report.
+			$lines = array_intersect_key( $lines, array_flip( array( 'ta3lim', 'ta3lim-students' ) ) );
+		}
+		foreach ( $lines as $slug => $line ) {
 			if ( isset( $items[ $slug ] ) ) {
 				$item    = $items[ $slug ];
 				$item[0] = $line['label'] . ( 'ta3lim-grading' === $slug ? Grading::bubble() : '' );

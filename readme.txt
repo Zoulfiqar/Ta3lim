@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.8.5
+Stable tag: 0.8.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,16 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.8.6 =
+* Ta3lim > Instructors: choose who each instructor follows, all the students, some groups or a few students.
+* New setting (Settings > Instructors): every instructor reads all the lessons, without editing them. The quizzes stay for the students.
+* My students: each student shows the theme in progress, the progress over all the themes and the number of themes validated. The list can be sorted by progress or by last visit. The record starts with where the student stands, module by module.
+* My students: on a phone the students come first, the filters open under a button, and the page has a title.
+* Developers: the ta3lim_student_extras filter adds what a student learns outside the courses to their progress.
+* My students: the list no longer opens filtered on the servers that add a "q" to the address.
+* Dashboard of WordPress: an instructor finds their students there. The numbers above the lists of courses, lessons and quizzes only count their own, and the media library shows their own files.
+* The "Instructor" role is now called "Ta3lim instructor".
 
 = 0.8.5 =
 * Full screen pages on a phone: the page runs under the notch and the home bar again with a block theme, which used to add a second "viewport" tag. On its side, nothing hides behind the notch.

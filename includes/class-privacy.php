@@ -90,6 +90,7 @@ class Privacy {
 
 		$removed += self::leave( $user_id, 'ta3lim_group', Groups::STUDENTS );
 		$removed += self::leave( $user_id, 'ta3lim_program', Programs::STUDENTS );
+		$removed += Follow::forget( $user_id );
 		return $removed > 0;
 	}
 

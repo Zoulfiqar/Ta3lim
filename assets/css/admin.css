@@ -135,3 +135,10 @@
 	.ta3lim-todo li { padding: 12px; }
 	.ta3lim-admin table.widefat { display: block; overflow-x: auto; }
 }
+
+/* Instructors: the students each one follows. */
+.ta3lim-follow { max-width: 520px; }
+.ta3lim-follow__some { min-width: 0; margin: 0 0 12px 24px; }
+.ta3lim-follow__some legend { font-weight: 600; margin-bottom: 4px; }
+.ta3lim-follow:has(input[value="all"]:checked) .ta3lim-follow__some { display: none; }
+.ta3lim-admin details > summary { cursor: pointer; color: #2271b1; }

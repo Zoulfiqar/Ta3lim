@@ -265,7 +265,12 @@ $ta3lim_titled   = Ta3lim\App_Page::is_single();
 					<?php if ( $ta3lim_items ) : ?>
 						<a class="ta3lim-button ta3lim-button--ghost" href="<?php echo esc_url( get_permalink( $ta3lim_items[0] ) ); ?>"><?php esc_html_e( 'Preview lessons', 'ta3lim' ); ?></a>
 					<?php endif; ?>
-				<?php elseif ( ! $args['user_id'] ) : ?>
+				<?php elseif ( ! empty( $args['reader'] ) ) : ?>
+				<?php if ( $ta3lim_items && 'lesson' === ta3lim_item_kind( $ta3lim_items[0] ) ) : ?>
+					<a class="ta3lim-button" href="<?php echo esc_url( get_permalink( $ta3lim_items[0] ) ); ?>"><?php esc_html_e( 'Read the lessons', 'ta3lim' ); ?></a>
+				<?php endif; ?>
+				<a class="ta3lim-button ta3lim-button--ghost" href="<?php echo esc_url( Ta3lim\Students::url() ); ?>"><?php esc_html_e( 'My students', 'ta3lim' ); ?></a>
+			<?php elseif ( ! $args['user_id'] ) : ?>
 					<p class="ta3lim-price"><?php esc_html_e( 'Free', 'ta3lim' ); ?></p>
 					<a class="ta3lim-button" href="<?php echo esc_url( wp_login_url( get_permalink( $ta3lim_id ) ) ); ?>"><?php esc_html_e( 'Log in to enroll', 'ta3lim' ); ?></a>
 					<?php if ( get_option( 'users_can_register' ) ) : ?>
@@ -283,7 +288,7 @@ $ta3lim_titled   = Ta3lim\App_Page::is_single();
 				<?php endif; ?>
 
 				<?php
-				if ( $args['user_id'] && ! $args['enrolled'] && ! $args['manager'] ) {
+				if ( $args['user_id'] && ! $args['enrolled'] && ! $args['manager'] && empty( $args['reader'] ) ) {
 					echo Ta3lim\Wishlist::button( $ta3lim_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				?>

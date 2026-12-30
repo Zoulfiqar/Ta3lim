@@ -29,7 +29,9 @@ class Pages {
 		add_action( 'admin_post_ta3lim_admin_unenroll', array( __CLASS__, 'handle_unenroll' ) );
 		add_action( 'admin_post_ta3lim_review', array( __CLASS__, 'handle_review' ) );
 		add_action( 'admin_post_ta3lim_instructor', array( __CLASS__, 'handle_instructor' ) );
+		add_action( 'admin_post_ta3lim_follow', array( __CLASS__, 'handle_follow' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
+		add_action( 'wp_dashboard_setup', array( __CLASS__, 'widget' ) );
 	}
 
 	/**
@@ -43,6 +45,8 @@ class Pages {
 			'reviewed'   => array( 'success', __( 'The grade is saved.', 'ta3lim' ) ),
 			'approved'   => array( 'success', __( 'This user is now an instructor.', 'ta3lim' ) ),
 			'rejected'   => array( 'success', __( 'The application was declined.', 'ta3lim' ) ),
+			'follows'    => array( 'success', __( 'The students of this instructor are saved.', 'ta3lim' ) ),
+			'follows_no' => array( 'warning', __( 'Saved, but some names match no account.', 'ta3lim' ) ),
 			'revoked'    => array( 'success', __( 'This user is no longer an instructor.', 'ta3lim' ) ),
 			'module_in'  => array( 'success', __( 'The students are enrolled in the module.', 'ta3lim' ) ),
 			'module_out' => array( 'success', __( 'The students were taken out of the module. Their progress is kept.', 'ta3lim' ) ),
@@ -135,9 +139,101 @@ class Pages {
 	}
 
 	/**
+	 * On the WordPress dashboard, an instructor finds their students first.
+	 */
+	public static function widget() {
+		$viewer = get_current_user_id();
+		if ( Students::can_use( $viewer ) && ! current_user_can( 'manage_ta3lim' ) ) {
+			wp_add_dashboard_widget(
+				'ta3lim_students',
+				__( 'My students', 'ta3lim' ),
+				static function () {
+					self::followed( 8 );
+				},
+				null,
+				null,
+				'normal',
+				'high'
+			);
+		}
+	}
+
+	/**
+	 * The students the current user follows, each with where they stand.
+	 *
+	 * @param int $limit Number of lines (0: all).
+	 */
+	private static function followed( $limit = 0 ) {
+		$ids = Students::visible_ids( get_current_user_id() );
+		if ( ! $ids ) {
+			echo '<p>' . esc_html__( 'You follow no student yet. Ask the person in charge of the site which students are yours: they will appear here.', 'ta3lim' ) . '</p>';
+			return;
+		}
+		$totals = \Ta3lim\Activity::totals( $ids );
+		$rows   = array();
+		foreach ( $ids as $user_id ) {
+			$rows[ $user_id ] = isset( $totals[ $user_id ] ) ? $totals[ $user_id ] : array( 'seconds' => 0, 'last_seen' => null );
+		}
+		if ( $limit ) {
+			// The short list shows who worked last.
+			uasort(
+				$rows,
+				static function ( $a, $b ) {
+					return strcmp( (string) $b['last_seen'], (string) $a['last_seen'] );
+				}
+			);
+			$rows = array_slice( $rows, 0, $limit, true );
+		}
+		?>
+		<table class="widefat striped ta3lim-followed">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Student', 'ta3lim' ); ?></th>
+					<th><?php esc_html_e( 'Progress', 'ta3lim' ); ?></th>
+					<th><?php esc_html_e( 'Last visit', 'ta3lim' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $rows as $user_id => $time ) : ?>
+					<?php $overview = Students::overview( $user_id ); ?>
+					<tr>
+						<td><?php self::person( get_userdata( $user_id ), false ); ?></td>
+						<td><?php echo (int) $overview['progress']; ?> %<br><span class="description"><?php echo esc_html( Students::now( $overview, $time['seconds'] ) ); ?></span></td>
+						<td><?php echo esc_html( Students::ago( $time['last_seen'] ) ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<p>
+			<a class="button button-primary" href="<?php echo esc_url( Students::url() ); ?>">
+				<?php
+				/* translators: %d: number of students */
+				echo esc_html( sprintf( _n( 'See my %d student', 'See my %d students', count( $ids ), 'ta3lim' ), count( $ids ) ) );
+				?>
+			</a>
+		</p>
+		<?php
+	}
+
+	/**
 	 * Home: what there is to do, then a few figures.
 	 */
 	public static function overview() {
+		if ( Admin::follows_only() ) {
+			$to_do = self::to_do();
+			?>
+			<div class="wrap ta3lim-admin">
+				<h1><?php esc_html_e( 'Home', 'ta3lim' ); ?></h1>
+				<?php if ( $to_do ) : ?>
+					<h2><?php esc_html_e( 'To do', 'ta3lim' ); ?></h2>
+					<?php self::to_do_list( $to_do ); ?>
+				<?php endif; ?>
+				<h2><?php esc_html_e( 'My students', 'ta3lim' ); ?></h2>
+				<?php self::followed( 8 ); ?>
+			</div>
+			<?php
+			return;
+		}
 		$mine    = Admin::my_ids( 'ta3lim_course' );
 		$courses = null === $mine ? (int) wp_count_posts( 'ta3lim_course' )->publish : count( $mine );
 		$people  = null === $mine ? Enrollment::count_people( array() ) : ( $mine ? Enrollment::count_people( $mine ) : 0 );
@@ -156,11 +252,7 @@ class Pages {
 			<?php elseif ( ! $to_do ) : ?>
 				<p class="ta3lim-admin__lead"><?php esc_html_e( 'Nothing is waiting for you.', 'ta3lim' ); ?></p>
 			<?php else : ?>
-				<ul class="ta3lim-todo">
-					<?php foreach ( $to_do as $item ) : ?>
-						<li><span><?php echo esc_html( $item['text'] ); ?></span> <a class="button" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['button'] ); ?></a></li>
-					<?php endforeach; ?>
-				</ul>
+				<?php self::to_do_list( $to_do ); ?>
 			<?php endif; ?>
 
 			<div class="ta3lim-admin__stats">
@@ -178,6 +270,21 @@ class Pages {
 				<a href="<?php echo esc_url( ta3lim_dashboard_url() ); ?>"><?php esc_html_e( 'View the learning dashboard', 'ta3lim' ); ?></a>
 			</p>
 		</div>
+		<?php
+	}
+
+	/**
+	 * What there is to do, one line and one button each.
+	 *
+	 * @param array[] $to_do Result of to_do().
+	 */
+	private static function to_do_list( $to_do ) {
+		?>
+		<ul class="ta3lim-todo">
+			<?php foreach ( $to_do as $item ) : ?>
+				<li><span><?php echo esc_html( $item['text'] ); ?></span> <a class="button" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['button'] ); ?></a></li>
+			<?php endforeach; ?>
+		</ul>
 		<?php
 	}
 
@@ -289,6 +396,12 @@ class Pages {
 	 * Students screen: one line per person.
 	 */
 	public static function students() {
+		if ( Admin::follows_only() ) {
+			echo '<div class="wrap ta3lim-admin"><h1>' . esc_html__( 'Students', 'ta3lim' ) . '</h1>';
+			self::followed();
+			echo '</div>';
+			return;
+		}
 		$courses = Admin::editable_courses();
 		$mine    = array_map( 'intval', wp_list_pluck( $courses, 'ID' ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
@@ -665,10 +778,19 @@ class Pages {
 				<p><?php esc_html_e( 'No instructor yet. Administrators can always create courses.', 'ta3lim' ); ?></p>
 			<?php else : ?>
 				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Instructor', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Students followed', 'ta3lim' ); ?></th>
+							<th><?php esc_html_e( 'Courses', 'ta3lim' ); ?></th>
+							<th></th>
+						</tr>
+					</thead>
 					<tbody>
 						<?php foreach ( $instructors as $user ) : ?>
 							<tr>
 								<td><strong><?php echo esc_html( $user->display_name ); ?></strong><br><?php echo esc_html( $user->user_email ); ?></td>
+								<td><?php \Ta3lim\Follow::form( $user->ID ); ?></td>
 								<td>
 									<?php
 									$n = count( \Ta3lim\Instructors::course_ids( $user->ID ) );
@@ -685,6 +807,28 @@ class Pages {
 			<p class="description"><?php esc_html_e( 'You can also give the Instructor role from the user profile.', 'ta3lim' ); ?></p>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Records which students an instructor follows.
+	 */
+	public static function handle_follow() {
+		self::verify( 'ta3lim_follow' );
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		if ( ! current_user_can( 'manage_ta3lim' ) || ! Roles::is_instructor( $user_id ) ) {
+			self::back( 'ta3lim-instructors', 'denied' );
+		}
+		$list  = static function ( $key ) {
+			return isset( $_POST[ $key ] ) ? array_map( 'absint', (array) wp_unslash( $_POST[ $key ] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+		};
+		$added = People::read( isset( $_POST['add'] ) ? sanitize_textarea_field( wp_unslash( $_POST['add'] ) ) : '' );
+		\Ta3lim\Follow::save(
+			$user_id,
+			isset( $_POST['follow'] ) && 'all' === $_POST['follow'],
+			$list( 'groups' ),
+			array_merge( $list( 'keep' ), $added['ids'] )
+		);
+		self::back( 'ta3lim-instructors', $added['unknown'] ? 'follows_no' : 'follows' );
 	}
 
 	/**

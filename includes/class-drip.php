@@ -45,7 +45,7 @@ class Drip {
 	public static function opens_at( $user_id, $item_id ) {
 		$course = ta3lim_item_course( $item_id );
 		$mode   = $course ? self::mode( $course ) : '';
-		if ( '' === $mode || ta3lim_can_manage_course( $course, $user_id ) ) {
+		if ( '' === $mode || ta3lim_can_manage_course( $course, $user_id ) || ta3lim_is_reader( $course, $user_id ) ) {
 			return 0;
 		}
 		$time = self::planned( $user_id, $item_id, $mode, $course );

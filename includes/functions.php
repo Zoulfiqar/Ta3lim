@@ -18,6 +18,7 @@ function ta3lim_default_settings() {
 		'dashboard_page'       => 0,
 		'courses_per_page'     => 12,
 		'instructor_publish'   => 0,
+		'instructors_read'     => 0,
 		'allow_applications'   => 1,
 		'brand_color'          => '#2547B5',
 		'certificate_org'      => '',
@@ -235,6 +236,32 @@ function ta3lim_can_manage_course( $course_id, $user_id = null ) {
 }
 
 /**
+ * Does every instructor read every lesson, the courses of the others included?
+ *
+ * @return bool
+ */
+function ta3lim_instructors_read() {
+	return (bool) ta3lim_option( 'instructors_read' );
+}
+
+/**
+ * Does this user read the lessons of a course as an instructor of the school:
+ * without managing it and without being one of its students?
+ *
+ * @param int      $course_id Course ID.
+ * @param int|null $user_id   User, current one by default.
+ * @return bool
+ */
+function ta3lim_is_reader( $course_id, $user_id = null ) {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	return $user_id && $course_id && ta3lim_instructors_read()
+		&& 'publish' === get_post_status( $course_id )
+		&& \Ta3lim\Roles::is_instructor( $user_id )
+		&& ! ta3lim_can_manage_course( $course_id, $user_id )
+		&& ! \Ta3lim\Enrollment::is_enrolled( $user_id, $course_id );
+}
+
+/**
  * Can this user open a lesson or a quiz?
  *
  * @param int      $item_id Lesson or quiz ID.
@@ -251,6 +278,10 @@ function ta3lim_can_access_item( $item_id, $user_id = null ) {
 		return true;
 	}
 	if ( 'ta3lim_lesson' === get_post_type( $item_id ) && get_post_meta( $item_id, '_ta3lim_preview', true ) ) {
+		return true;
+	}
+	// They read the lessons, not the quizzes: a quiz page is made to be taken.
+	if ( 'ta3lim_lesson' === get_post_type( $item_id ) && ta3lim_is_reader( $course_id, $user_id ) ) {
 		return true;
 	}
 	return $user_id && \Ta3lim\Enrollment::is_enrolled( $user_id, $course_id );
