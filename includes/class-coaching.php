@@ -208,6 +208,8 @@ class Coaching {
 			/* translators: 1: person, 2: quiz */
 			'published'  => __( '%1$s published the results of “%2$s”', 'ta3lim' ),
 			/* translators: %1$s: person */
+			'photo'      => __( '%1$s changed the photo', 'ta3lim' ),
+			/* translators: %1$s: person */
 			'export'     => __( '%1$s exported the record (CSV)', 'ta3lim' ),
 			/* translators: 1: person, 2: challenge */
 			'done'       => __( '%1$s met the challenge: %2$s', 'ta3lim' ),

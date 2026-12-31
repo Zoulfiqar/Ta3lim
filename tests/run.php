@@ -13,6 +13,7 @@
 use Ta3lim\Activity;
 use Ta3lim\Admin;
 use Ta3lim\Assignments;
+use Ta3lim\Avatar;
 use Ta3lim\Discussions;
 use Ta3lim\Enrollment;
 use Ta3lim\Exam;
@@ -544,6 +545,15 @@ $check( false === strpos( get_avatar_url( $teacher, array( 'force_default' => tr
 update_user_meta( $teacher, '_tutor_profile_photo', 999999 );
 $check( false !== strpos( get_avatar_url( $teacher ), 'gravatar.com' ), 'a photo since deleted leaves no broken image' );
 
+/* 0.8.9: the photo an instructor adds. */
+
+$before_photo = (int) wp_count_posts( 'attachment' )->inherit;
+$check( Avatar::save( $student, get_attached_file( $picture ) ), 'an instructor adds a photo' );
+$photo = wp_upload_dir()['basedir'] . '/ta3lim-photos/' . Avatar::own( $student );
+$check( is_file( $photo ) && false !== strpos( get_avatar_url( $student ), Avatar::own( $student ) ), 'and it shows' );
+$check( (int) wp_count_posts( 'attachment' )->inherit === $before_photo, 'it stays out of the media library' );
+$check( ! Avatar::save( $student, __FILE__ ) && is_file( $photo ), 'a file that is not an image changes nothing' );
+
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
 $path   = get_attached_file( $file );
@@ -553,6 +563,7 @@ wp_delete_user( $student, $admin );
 $check( 0 === $count( $student ), 'a deleted account leaves no row' );
 $check( $before === $count( $other ), 'the data of the others does not move' );
 $check( ! is_file( $path ) && ! get_post( $file ), 'its files are deleted' );
+$check( ! is_file( $photo ), 'its photo too' );
 $check( ! get_comment( $question ), 'its question is deleted' );
 $check( get_comment( $reply ) && ! (int) get_comment( $reply )->user_id && false === strpos( get_comment( $reply )->comment_author, 'student' ), 'its answer to someone else has no name left' );
 $check( array( $other ) === array_map( 'intval', get_post_meta( $group, Groups::STUDENTS, true ) ), 'it leaves its group' );

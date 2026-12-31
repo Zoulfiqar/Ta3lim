@@ -65,6 +65,16 @@ foreach ( array( 'courses_page', 'dashboard_page' ) as $ta3lim_key ) {
 	}
 }
 
+// Photos added by instructors.
+$ta3lim_uploads = wp_upload_dir( null, false );
+$ta3lim_photos  = $ta3lim_uploads['basedir'] . '/ta3lim-photos';
+foreach ( (array) glob( $ta3lim_photos . '/*' ) as $ta3lim_photo ) {
+	wp_delete_file( $ta3lim_photo );
+}
+if ( is_dir( $ta3lim_photos ) ) {
+	rmdir( $ta3lim_photos ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+}
+
 $wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE '\_ta3lim\_%' OR meta_key = 'ta3lim_last_login'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 remove_role( 'ta3lim_instructor' );

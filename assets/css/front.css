@@ -703,6 +703,10 @@ body.ta3lim-app { margin: 0; min-height: 100vh; min-height: 100dvh; background: 
 .ta3lim-record__arrows .is-off { opacity: .3; }
 .ta3lim-record__who { display: flex; align-items: center; gap: 14px; }
 .ta3lim-record__name { margin: 0; font-size: 26px; line-height: 1.1; }
+.ta3lim-record__photo { position: relative; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; }
+.ta3lim-record__photo label, .ta3lim .ta3lim-record__photo button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ta3lim-record__photo input:focus-visible + label { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.ta3lim-record__photo.is-sending { opacity: .6; pointer-events: none; }
 .ta3lim-record__groups { margin: 2px 0 0; font-size: 14px; opacity: .85; }
 .ta3lim-record__sentence { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
 .ta3lim-record__facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 0; font-size: 13px; }

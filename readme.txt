@@ -4,7 +4,7 @@ Tags: lms, courses, e-learning, quiz, certificate
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 0.8.8
+Stable tag: 0.8.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,9 @@ Ta3lim turns a WordPress site into a school. Everything is free, with no paid ad
 3. Go to Ta3lim > Courses > Add course.
 
 == Changelog ==
+
+= 0.8.9 =
+* Student record: an instructor can add, change or remove the photo of a student. It is cropped, cleared of the data phones write in it, and kept out of the media library.
 
 = 0.8.8 =
 * The profile photos chosen in Tutor LMS show again, even when Tutor is turned off.

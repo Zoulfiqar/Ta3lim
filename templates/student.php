@@ -11,6 +11,7 @@
 defined( 'ABSPATH' ) || exit;
 
 use Ta3lim\Activity;
+use Ta3lim\Avatar;
 use Ta3lim\Coaching;
 use Ta3lim\Gradebook;
 use Ta3lim\Students;
@@ -55,6 +56,16 @@ $ta3lim_kinds  = array(
 				<?php if ( $args['groups'] ) : ?>
 					<p class="ta3lim-record__groups"><?php echo esc_html( implode( ' · ', wp_list_pluck( $args['groups'], 'post_title' ) ) ); ?></p>
 				<?php endif; ?>
+				<form class="ta3lim-record__photo" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php echo ta3lim_form_fields( 'ta3lim_photo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<input type="hidden" name="student" value="<?php echo (int) $ta3lim_user->ID; ?>">
+					<input class="screen-reader-text" type="file" id="ta3lim-photo" name="photo" accept="image/jpeg,image/png,image/webp" data-ta3lim-send>
+					<label for="ta3lim-photo"><?php echo esc_html( Avatar::url( $ta3lim_user->ID ) ? __( 'Change the photo', 'ta3lim' ) : __( 'Add a photo', 'ta3lim' ) ); ?></label>
+					<noscript><button><?php esc_html_e( 'Save', 'ta3lim' ); ?></button></noscript>
+					<?php if ( Avatar::own( $ta3lim_user->ID ) ) : ?>
+						<button name="remove" value="1"><?php esc_html_e( 'Remove', 'ta3lim' ); ?></button>
+					<?php endif; ?>
+				</form>
 			</div>
 		</div>
 		<p class="ta3lim-record__sentence"><?php echo esc_html( $args['sentence'] ); ?></p>

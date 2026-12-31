@@ -81,6 +81,7 @@ class Privacy {
 			wp_cache_delete( $user_id . ':' . $course_id, 'ta3lim_progress' );
 		}
 
+		Avatar::remove( $user_id );
 		foreach ( array_keys( (array) get_user_meta( $user_id ) ) as $key ) {
 			if ( 0 === strpos( $key, '_ta3lim_' ) ) {
 				delete_user_meta( $user_id, $key );
@@ -322,6 +323,9 @@ class Privacy {
 						__( 'Date', 'ta3lim' )          => get_date_from_gmt( $row->created_at ),
 					)
 				);
+			}
+			if ( Avatar::own( $user->ID ) ) {
+				$data[] = self::entry( 'photo', array( __( 'Photo', 'ta3lim' ) => Avatar::url( $user->ID ) ) );
 			}
 		}
 		return array(
