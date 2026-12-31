@@ -487,23 +487,3 @@
 		tab.parentNode.scrollLeft = tab.offsetLeft - tab.parentNode.offsetLeft - ( tab.parentNode.clientWidth - tab.offsetWidth ) / 2;
 	}
 }() );
-
-// Student record: the photo is sent as soon as it is chosen.
-( function () {
-	'use strict';
-
-	var field = document.querySelector( '[data-ta3lim-send]' );
-	if ( ! field ) {
-		return;
-	}
-	field.addEventListener( 'change', function () {
-		if ( field.files.length ) {
-			field.form.classList.add( 'is-sending' );
-			field.form.submit();
-		}
-	} );
-	// Back button: the form can be used again.
-	window.addEventListener( 'pageshow', function () {
-		field.form.classList.remove( 'is-sending' );
-	} );
-}() );

@@ -551,6 +551,7 @@ $before_photo = (int) wp_count_posts( 'attachment' )->inherit;
 $check( Avatar::save( $student, get_attached_file( $picture ) ), 'an instructor adds a photo' );
 $photo = wp_upload_dir()['basedir'] . '/ta3lim-photos/' . Avatar::own( $student );
 $check( is_file( $photo ) && false !== strpos( get_avatar_url( $student ), Avatar::own( $student ) ), 'and it shows' );
+$check( false !== strpos( file_get_contents( TA3LIM_DIR . 'assets/js/record.js' ), 'data-ta3lim-send' ), 'the script of the record sends it' );
 $check( (int) wp_count_posts( 'attachment' )->inherit === $before_photo, 'it stays out of the media library' );
 $check( ! Avatar::save( $student, __FILE__ ) && is_file( $photo ), 'a file that is not an image changes nothing' );
 
