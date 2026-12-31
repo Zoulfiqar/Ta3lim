@@ -71,6 +71,7 @@ Ajouté pour la 0.2. Les clés marquées « vu » ont été retrouvées le 2026-
 - Questions et réponses : commentaires de type `tutor_q_and_a` (vu). Une réponse a pour parent la question.
 - Annonces : posts `tutor_announcements` (vu) dont le `post_parent` est le cours.
 - Liste d'envies : métadonnée utilisateur `_tutor_course_wishlist` (vu), une ligne par cours (`add_user_meta`).
+- Photo de profil : métadonnée utilisateur `_tutor_profile_photo` (vu), l'identifiant d'un média. Elle n'est pas recopiée : `Ta3lim\Avatar` la lit et la donne à WordPress.
 - Fichiers d'une leçon : `_tutor_attachments`, une liste d'identifiants de médias. Ils vont dans `_ta3lim_files`.
 
 Chaque commentaire recopié garde `_ta3lim_tutor_id`, pour ne pas le doubler au second import.

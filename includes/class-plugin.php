@@ -42,6 +42,7 @@ final class Plugin {
 		add_action( 'init', array( 'Ta3lim\\Installer', 'maybe_upgrade' ), 20 );
 
 		Roles::hooks();
+		Avatar::hooks();
 		Post_Types::hooks();
 		Actions::hooks();
 		Exam::hooks();

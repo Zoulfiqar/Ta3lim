@@ -535,6 +535,15 @@ $check( 0 === has_action( 'wp_head', '_block_template_viewport_meta_tag' ), 'the
 \Ta3lim\App_Page::own_viewport( TA3LIM_DIR . 'templates/single-app.php' );
 $check( false === has_action( 'wp_head', '_block_template_viewport_meta_tag' ), 'the full screen pages keep only their own' );
 
+/* 0.8.8: the profile photo chosen in Tutor. */
+
+$check( false !== strpos( get_avatar_url( $teacher ), 'gravatar.com' ), 'without a photo on the site, WordPress keeps its own' );
+update_user_meta( $teacher, '_tutor_profile_photo', $picture );
+$check( wp_get_attachment_image_url( $picture, 'thumbnail' ) === get_avatar_url( $teacher ), 'the photo chosen in Tutor shows again' );
+$check( false === strpos( get_avatar_url( $teacher, array( 'force_default' => true ) ), 'picture' ), 'the settings page still shows the default image' );
+update_user_meta( $teacher, '_tutor_profile_photo', 999999 );
+$check( false !== strpos( get_avatar_url( $teacher ), 'gravatar.com' ), 'a photo since deleted leaves no broken image' );
+
 Progress::mark_complete( $other, $steps['first'] );
 $before = $count( $other );
 $path   = get_attached_file( $file );
